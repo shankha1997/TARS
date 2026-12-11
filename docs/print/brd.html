@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TARS — Business Requirements Document</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tars-print.css">
+<style>
+  .ic { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .flow { display: flex; align-items: stretch; gap: 0; }
+  .flow .st { flex: 1; border: 1px solid var(--border); border-radius: 9px; padding: 8px 9px; font-size: 9.8px; line-height: 1.4; background: var(--surface); color: var(--ink-2); position: relative; }
+  .flow .st b { display: block; font-size: 8.5px; font-family: var(--mono); color: var(--ink-4); margin-bottom: 2px; }
+  .flow .ar { width: 14px; display: grid; place-items: center; color: var(--ink-4); flex: none; font-size: 11px; }
+  .flow.bad .st { background: #fbfbfb; }
+  .flow.bad .st.pain { border-color: var(--danger-border); background: var(--danger-bg); color: var(--danger); }
+  .flow.good .st { border-color: var(--accent-border); background: var(--accent-softer); color: var(--ink); }
+  .flow.good .st b { color: var(--accent); }
+  .heat { display: grid; grid-template-columns: 22px repeat(3, 1fr); grid-template-rows: repeat(3, 52px) 18px; gap: 4px; }
+  .heat .cell { border-radius: 7px; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 3px; padding: 3px; }
+  .heat .cell span { font-family: var(--mono); font-size: 8.5px; font-weight: 700; background: #fff; border-radius: 4px; padding: 0 4px; color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+  .heat .ax { font-size: 8px; color: var(--ink-3); display: grid; place-items: center; text-transform: uppercase; letter-spacing: .06em; }
+  .heat .ax.v { writing-mode: vertical-rl; transform: rotate(180deg); }
+  .h1c { background: rgba(36,150,63,.16); } .h2c { background: rgba(233,181,1,.22); } .h3c { background: rgba(239,79,95,.22); } .h4c { background: rgba(226,55,68,.42); }
+  .raci td.c b { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; font-family: var(--mono); font-size: 9px; }
+  .raci .R { background: var(--accent-soft); color: var(--accent); }
+  .raci .A { background: var(--night); color: #fff; }
+  .raci .C { background: var(--focus-soft); color: var(--focus); }
+  .raci .I { background: var(--chrome); color: var(--ink-3); }
+  .scope-col { border-radius: var(--r-md); padding: 12px 14px; border: 1px solid var(--border); }
+  .scope-col.in { border-color: var(--success-border); background: linear-gradient(180deg, var(--success-bg), #fff 55%); }
+  .scope-col.out { background: var(--canvas); }
+  .scope-col h3 { display: flex; align-items: center; gap: 6px; }
+  .scope-col li { font-size: 10.4px; margin: 1px 0 !important; line-height: 1.45; }
+  .value-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .kpi-bar { height: 6px; border-radius: 6px; background: var(--chrome); overflow: hidden; margin-top: 4px; }
+  .kpi-bar i { display: block; height: 100%; background: var(--accent-gradient); border-radius: 6px; }
+</style>
+</head>
+<body>
+
+<!-- ============ 1. COVER ============ -->
+<section class="page cover">
+  <div class="grid-lines"></div>
+  <div class="glow"></div>
+  <div class="glow two"></div>
+  <svg style="position:absolute; right:16mm; bottom:50mm; width:66mm; height:66mm; opacity:.95" viewBox="0 0 64 64" aria-hidden="true">
+    <defs>
+      <linearGradient id="lane" x1="8" y1="0" x2="56" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ef4f5f"/><stop offset="1" stop-color="#ff9aa3" stop-opacity=".25"/></linearGradient>
+    </defs>
+    <g stroke="url(#lane)" stroke-width="5" stroke-linecap="round" fill="none">
+      <path d="M12 12v40"/><path d="M12 12h40"/><path d="M12 32h22"/><path d="M12 52h40"/>
+    </g>
+    <path d="M45 24.5l2.3 5.2 5.2 2.3-5.2 2.3L45 39.5l-2.3-5.2-5.2-2.3 5.2-2.3Z" fill="#fff"/>
+  </svg>
+  <div class="inner">
+    <div class="top">
+      <div class="logo"><img src="img/tars-logo.svg" alt=""><div><b>TARS</b><span>AI support · BRD triage · QA</span></div></div>
+      <div class="doc-tag">BRD · v1.0</div>
+    </div>
+    <div class="lanes">
+      <div class="kicker">Business Requirements Document</div>
+      <h1>Every HRMS issue,<br><span class="grad">answered by the rules</span><br>it was built on.</h1>
+      <p class="sub">The business case, objectives, scope, process and requirements for TARS — an AI support agent that triages HRMS issues against the module's own BRD/PRD, reproduces bugs automatically and closes the loop with developers and reporters.</p>
+      <div class="chips" style="max-width:112mm">
+        <span><b>3-way</b> AI triage</span><span><b>BRD-grounded</b> answers</span><span><b>Playwright</b> reproduction</span><span><b>2-click</b> fix confirmation</span>
+      </div>
+    </div>
+    <div class="meta">
+      <div><div class="l">Version</div><div class="v">1.0 · Baseline</div></div>
+      <div><div class="l">Date</div><div class="v">28 November 2026</div></div>
+      <div><div class="l">Owner</div><div class="v">Product owner, TARS</div></div>
+      <div><div class="l">Classification</div><div class="v">Internal</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. CONTROL + TOC ============ -->
+<section class="page">
+  <header class="page-head"><div class="brand"><img src="img/tars-logo.svg" alt="">TARS <span>· Business Requirements Document</span></div><div class="section">Document control</div></header>
+  <div class="body">
+    <div class="grid g2" style="gap:16px">
+      <div>
+        <div class="label mb-8">Document information</div>
+        <table class="tbl compact">
+          <tr><td class="k nw">Product</td><td>TARS — AI support agent for HRMS applications</td></tr>
+          <tr><td class="k nw">Document</td><td>Business Requirements Document (BRD)</td></tr>
+          <tr><td class="k nw">Version</td><td>1.0 — baselined after pilot</td></tr>
+          <tr><td class="k nw">Status</td><td><span class="pill success">Baselined</span></td></tr>
+          <tr><td class="k nw">Companion</td><td>Product Requirements Document (PRD) v1.0</td></tr>
+          <tr><td class="k nw">Sources</td><td><span class="chip">docs/sdd/SPEC.md</span> <span class="chip">PLAN.md</span> <span class="chip">DECISIONS.md</span> <span class="chip">FLOW_AND_UX_PLAN.md</span></td></tr>
+        </table>
+      </div>
+      <div>
+        <div class="label mb-8">Revision history</div>
+        <table class="tbl compact">
+          <tr><th>Ver.</th><th>Date</th><th>Change</th></tr>
+          <tr><td class="mono nw">0.1</td><td class="nw">2026-11-28</td><td>Draft from product spec and flow plan</td></tr>
+          <tr><td class="mono nw">0.5</td><td class="nw">2026-11-28</td><td>BRD reader (OCR) and help assistant added</td></tr>
+          <tr><td class="mono nw">1.0</td><td class="nw">2026-11-28</td><td>Pilot evidence, risks and KPIs baselined</td></tr>
+        </table>
+        <div class="label mb-8 mt-12">Distribution</div>
+        <div class="row" style="flex-wrap:wrap; gap:5px">
+          <span class="pill nodot">Business sponsor</span><span class="pill nodot">Product owner</span><span class="pill nodot">Support lead</span><span class="pill nodot">Engineering lead</span><span class="pill nodot">QA lead</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="row between mt-20" style="margin-bottom:6px"><h2 style="margin:0">Contents</h2><span class="label">Page</span></div>
+    <ol class="toc">
+      <li><span class="n">01</span><span class="t">Executive summary<small>The problem, the answer and pilot evidence on one page</small></span><span class="p" data-toc="s1"></span></li>
+      <li><span class="n">02</span><span class="t">Business context<small>Problem statement, current pain, as-is versus to-be</small></span><span class="p" data-toc="s2"></span></li>
+      <li><span class="n">03</span><span class="t">Objectives &amp; success metrics<small>Four business objectives and how each is measured</small></span><span class="p" data-toc="s3"></span></li>
+      <li><span class="n">04</span><span class="t">Scope &amp; stakeholders<small>What is in, what is out, who is responsible (RACI)</small></span><span class="p" data-toc="s4"></span></li>
+      <li><span class="n">05</span><span class="t">To-be business process<small>Swimlane from report to confirmed fix</small></span><span class="p" data-toc="s5"></span></li>
+      <li><span class="n">06</span><span class="t">Business requirements<small>BR-01 – BR-16 with priority and PRD traceability</small></span><span class="p" data-toc="s6"></span></li>
+      <li><span class="n">07</span><span class="t">Business rules<small>Non-negotiable rules the product must enforce</small></span><span class="p" data-toc="s7"></span></li>
+      <li><span class="n">08</span><span class="t">Assumptions, constraints &amp; dependencies<small>What must hold true, limits and external services</small></span><span class="p" data-toc="s8"></span></li>
+      <li><span class="n">09</span><span class="t">Risks &amp; mitigations<small>Heat map and response plan</small></span><span class="p" data-toc="s9"></span></li>
+      <li><span class="n">10</span><span class="t">Benefits &amp; roadmap<small>Value drivers, illustrative model, delivery phases</small></span><span class="p" data-toc="s10"></span></li>
+      <li><span class="n">11</span><span class="t">Approval &amp; glossary</span><span class="p" data-toc="s11"></span></li>
+    </ol>
+  </div>
+  <footer class="page-foot"><span>TARS BRD v1.0 · Internal</span><span class="pn"><span class="total"></span></span></footer>
+</section>
+
+<!-- ============ 3. EXECUTIVE SUMMARY ============ -->
+<section class="page">
+  <header class="page-head"><div class="brand"><img src="img/tars-logo.svg" alt="">TARS <span>· Business Requirements Document</span></div><div class="section">01 · Executive summary</div></header>
+  <div class="body">
+    <div class="chapter" id="s1"><span class="no">01</span><h1>Executive summary</h1></div>
+    <p class="lead">HRMS support today is a manual relay: a user describes a problem in free text, a support person guesses whether it is a bug, and a developer tries to reproduce it days later. TARS replaces the relay with an agent that reads the same BRD/PRD the module was built from.</p>
+
+    <div class="band">
+      <div class="label">The idea in one sentence</div>
+      <p class="quote mt-4">Users report from the page they are on; TARS matches the page to a module, retrieves that module's <em>business rules</em>, decides <em>expected behaviour, change request or bug</em>, reproduces read-only bugs with a real browser, and drives the fix to a <em>confirmed close</em>.</p>
+    </div>
+
+    <h2>Pilot snapshot <span class="muted small" style="font-weight:500">· live data from the pilot database, 28 Nov 2026</span></h2>
+    <div class="grid g4">
+      <div class="stat hero"><div class="v">100<small>%</small></div><div class="k">of 17 reports triaged automatically</div></div>
+      <div class="stat"><div class="v">20</div><div class="k">Playwright verification runs, each with cURL + screenshot</div></div>
+      <div class="stat"><div class="v">52<small>%</small></div><div class="k">of 50 help questions answered from the BRD — no ticket raised</div></div>
+      <div class="stat"><div class="v">1.4–1.9<small>s</small></div><div class="k">help-assistant answer time, measured</div></div>
+    </div>
+
+    <div class="grid g2 mt-16">
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24" class="ic"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></div>
+        <h3>The business problem</h3>
+        <ul class="ticks grey">
+          <li>Many "bugs" are <strong>expected behaviour</strong> written in the BRD, yet they consume developer time.</li>
+          <li>Real bugs reach developers <strong>without reproduction</strong> — no failing request, no screenshot, no rule.</li>
+          <li>Change requests are mixed with defects and reach the lead late.</li>
+          <li>Fixes are <strong>rarely confirmed</strong> with the person who reported them.</li>
+        </ul>
+      </div>
+      <div class="card accent">
+        <div class="icon"><svg viewBox="0 0 24 24" class="ic"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+        <h3>What TARS delivers</h3>
+        <ul class="ticks">
+          <li><strong>Self-service first:</strong> a help assistant answers "how do I…?" from the BRD/PRD.</li>
+          <li><strong>Rule-based triage</strong> with the violated BRD rule cited by section and page.</li>
+          <li><strong>Evidence-ready bugs:</strong> automatic read-only reproduction with cURL and screenshot.</li>
+          <li><strong>Closed loop:</strong> developer reply by email, automatic retest, reporter confirms in two clicks.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2>Decision requested</h2>
+    <div class="callout">
+      <strong>Approve this BRD as the baseline</strong> for Phase 3 (hardening: admin sign-in, secrets in a vault, automated tests, CI) and for rolling TARS out to further HRMS modules. Phases 1 and 2 — the core agent, the TARS identity and the AI-driven engineering setup — are complete and running in the pilot.
+    </div>
+
+    <h2>Three guarantees built into the product</h2>
+    <div class="grid g3">
+      <div class="card soft" style="text-align:center"><div class="stat" style="border:0; padding:0; background:none"><div class="v" style="color:var(--accent)">0</div></div><p class="small"><b style="color:var(--ink)">write replays</b> against a live HRMS — enforced in code</p></div>
+      <div class="card soft" style="text-align:center"><div class="stat" style="border:0; padding:0; background:none"><div class="v" style="color:var(--accent)">6</div></div><p class="small"><b style="color:var(--ink)">approved AI touchpoints</b> — no hidden model calls</p></div>
+      <div class="card soft" style="text-align:center"><div class="stat" style="border:0; padding:0; background:none"><div class="v" style="color:var(--accent)">2</div></div><p class="small"><b style="color:var(--ink)">clicks</b> for a reporter to confirm or reject a fix</p></div>
+    </div>
+  </div>
+  <footer class="page-foot"><span>TARS BRD v1.0 · Internal</span><span class="pn"><span class="total"></span></span></footer>
+</section>
+
+<!-- ============ 4. BUSINESS CONTEXT ============ -->
+<section class="page">
+  <header class="page-head"><div class="brand"><img src="img/tars-logo.svg" alt="">TARS <span>· Business Requirements Document</span></div><div class="section">02 · Business context</div></header>
+  <div class="body">
+    <div class="chapter" id="s2"><span class="no">02</span><h1>Business context</h1></div>
+    <p class="lead">An HRMS encodes policy — leave balances, approvals, requisitions. When users hit a policy they do not know, it feels like a bug. When they hit a real bug, nobody captures what the browser actually did.</p>
+
+    <h2><span class="num">2.1</span> Problem statement</h2>
+    <div class="callout info">
+      <strong>For</strong> HRMS users, support teams and developers, <strong>who</strong> handle issue reports written in free text, <strong>the problem is</strong> that every report is triaged by hand against documents nobody has open, <strong>which causes</strong> developer time spent on expected behaviour, bugs without evidence and fixes that are never confirmed. <strong>TARS</strong> triages each report against the module's own BRD/PRD, attaches reproduction evidence and closes the loop by email.
+    </div>
+
+    <h2><span class="num">2.2</span> Pain points in the current process</h2>
+    <table class="tbl compact zebra">
+      <tr><th style="width:30%">Pain point</th><th>Business impact</th><th style="width:26%">Who feels it</th></tr>
+      <tr><td class="k">Free-text reports, no page context</td><td>Back-and-forth to learn which page, which user role, which data</td><td>Support, reporter</td></tr>
+      <tr><td class="k">BRD rules not consulted</td><td>Expected behaviour is logged as a defect and reaches development</td><td>Developers, team lead</td></tr>
+      <tr><td class="k">No reproduction evidence</td><td>Developers re-create the scenario; "cannot reproduce" closes real bugs</td><td>Developers, QA</td></tr>
+      <tr><td class="k">Change requests mixed with bugs</td><td>Scope decisions arrive late; leads see them only in escalations</td><td>Team lead, sponsor</td></tr>
+      <tr><td class="k">"How do I…?" questions become tickets</td><td>Support load for answers already written in the PRD</td><td>Support, users</td></tr>
+      <tr><td class="k">Fix never confirmed</td><td>Tickets close on the developer's word; reopened issues erode trust</td><td>Reporter, sponsor</td></tr>
+    </table>
+
+    <h2><span class="num">2.3</span> As-is versus to-be</h2>
+    <div class="label mb-8">As-is — manual relay</div>
+    <div class="flow bad">
+      <div class="st"><b>01</b>User emails or calls support</div><div class="ar">›</div>
+      <div class="st pain"><b>02</b>Support asks for page, role, screenshot</div><div class="ar">›</div>
+      <div class="st"><b>03</b>Someone checks the BRD — maybe</div><div class="ar">›</div>
+      <div class="st pain"><b>04</b>Forwarded to a developer without repro</div><div class="ar">›</div>
+      <div class="st pain"><b>05</b>Developer reproduces or asks again</div><div class="ar">›</div>
+      <div class="st pain"><b>06</b>Closed without the reporter's confirmation</div>
+    </div>
+    <div class="label mb-8 mt-12">To-be — with TARS</div>
+    <div class="flow good">
+      <div class="st"><b>01</b>Help assistant answers from the BRD</div><div class="ar">›</div>
+      <div class="st"><b>02</b>Report from the page; context captured</div><div class="ar">›</div>
+      <div class="st"><b>03</b>Module matched, rules retrieved</div><div class="ar">›</div>
+      <div class="st"><b>04</b>AI triage with the rule cited</div><div class="ar">›</div>
+      <div class="st"><b>05</b>Bug reproduced: cURL + screenshot</div><div class="ar">›</div>
+      <div class="st"><b>06</b>Retest and 2-click reporter confirmation</div>
+    </div>
+
+    <h2><span class="num">2.4</span> Why now</h2>
+    <div class="grid g3">
+      <div class="card soft"><h3>Documents already exist</h3><p class="small">Every HRMS module ships with a BRD/PRD — the cheapest source of truth the organisation owns.</p></div>
+      <div class="card soft"><h3>AI is affordable</h3><p class="small">Embeddings, triage and OCR run on Gemini's tiered models with fallbacks; the pilot runs on free-tier quotas.</p></div>
+      <div class="card soft"><h3>Browsers automate safely</h3><p class="small">Playwright replays read-only steps with a test login and captures the failing request as sent.</p></div>
+    </div>
+  </div>
+  <footer class="page-foot"><span>TARS BRD v1.0 · Internal</span><span class="pn"><span class="total"></span></span></footer>
+</section>
+
+<!-- ============ 5. OBJECTIVES ============ -->
+<section class="page">
+  <header class="page-head"><div class="brand"><img src="img/tars-logo.svg" alt="">TARS <span>· Business Requirements Document</span></div><div class="section">03 · Objectives &amp; metrics</div></header>
+  <div class="body">
+    <div class="chapter" id="s3"><span class="no">03</span><h1>Objectives &amp; success metrics</h1></div>
+    <p class="lead">Four objectives, each tied to a number the product itself records — tickets, verification runs and help questions are all stored in <span class="code">SupportAgentDb</span> and readable through the read-only SQL MCP server.</p>
+
+    <div class="grid g2">
+      <div class="card">
+        <div class="row"><span class="id">OBJ-1</span><span class="pill accent nodot">Deflect</span></div>
+        <h3 class="mt-4">Stop expected behaviour reaching developers</h3>
+        <p>Answer "how do I…?" and "is this right?" from the BRD/PRD, before and after a ticket is raised.</p>
+      </div>
+      <div class="card">
+        <div class="row"><span class="id">OBJ-2</span><span class="pill teal nodot">Evidence</span></div>
+        <h3 class="mt-4">Every bug arrives reproducible</h3>
+        <p>Read-only bugs reach developers with the failing request (cURL), response preview, screenshot and the violated rule.</p>
+      </div>
+      <div class="card">
+        <div class="row"><span class="id">OBJ-3</span><span class="pill info nodot">Route</span></div>
+        <h3 class="mt-4">The right person, first time</h3>
+        <p>Change requests go to the owning team lead; bugs to the team's developers; escalations to the lead.</p>
+      </div>
+      <div class="card">
+        <div class="row"><span class="id">OBJ-4</span><span class="pill success nodot">Confirm</span></div>
+        <h3 class="mt-4">No fix closes unconfirmed</h3>
+        <p>Read-only fixes are retested automatically; write/destructive fixes are confirmed by the developer and then by the reporter.</p>
+      </div>
+    </div>
+
+    <h2><span class="num">3.1</span> Key performance indicators</h2>
+    <table class="tbl">
+      <tr><th style="width:8%">Obj.</th><th>KPI</th><th style="width:17%">Target <span style="text-transform:none; letter-spacing:0">(proposed)</span></th><th style="width:27%">Pilot evidence</th></tr>
+      <tr><td class="id">OBJ-1</td><td class="k">Help questions answered from the BRD without a ticket</td><td>≥ 50%</td><td><b>52%</b> (26 of 50) <div class="kpi-bar"><i style="width:52%"></i></div></td></tr>
+      <tr><td class="id">OBJ-1</td><td class="k">Off-topic or injected questions refused, never answered</td><td>100%</td><td>Weather, coding and "ignore your instructions" all refused in tests</td></tr>
+      <tr><td class="id">OBJ-2</td><td class="k">Read-only bugs with a Playwright run attached</td><td>≥ 90%</td><td><b>16 of 16</b> bugs · 20 runs incl. 3 retests <div class="kpi-bar"><i style="width:100%"></i></div></td></tr>
+      <tr><td class="id">OBJ-2</td><td class="k">Reports triaged automatically (no manual sorting)</td><td>100%</td><td><b>17 of 17</b> (16 bug · 1 change request)</td></tr>
+      <tr><td class="id">OBJ-3</td><td class="k">Change requests routed to a lead on first pass</td><td>100%</td><td>1 of 1 routed to lead</td></tr>
+      <tr><td class="id">OBJ-4</td><td class="k">Closed tickets confirmed by retest or reporter</td><td>100%</td><td>2 closed · 1 escalated by the loop</td></tr>
+      <tr><td class="id">All</td><td class="k">Help-assistant answer time (p95)</td><td>&lt; 3 s</td><td>1.4–1.9 s incl. model fallback</td></tr>
+    </table>
+    <p class="small muted mt-8">Targets are proposals for sign-off. The pilot ran on one HRMS module (Territory Requisition) with test users; evidence is from <span class="code">SupportTickets</span>, <span class="code">VerificationRuns</span> and <span class="code">KnowledgeQueries</span> on 28 Nov 2026.</p>
+
+    <h2><span class="num">3.2</span> Pilot ticket outcomes</h2>
+    <div class="figure">
+      <svg class="diagram" viewBox="0 0 660 92" aria-label="Ticket status distribution">
+        <g font-size="10">
+          <rect x="0" y="12" width="349" height="26" rx="6" fill="#e9b501" opacity=".85"/>
+          <rect x="351" y="12" width="76" height="26" fill="#e9b501" opacity=".45"/>
+          <rect x="429" y="12" width="76" height="26" fill="#24963f" opacity=".55"/>
+          <rect x="507" y="12" width="76" height="26" fill="#24963f" opacity=".9"/>
+          <rect x="585" y="12" width="37" height="26" fill="#e23744"/>
+          <rect x="624" y="12" width="36" height="26" rx="6" fill="#727272" opacity=".6"/>
+          <text x="10" y="29" fill="#1c1c1c" font-weight="700">Awaiting fix · 9</text>
+          <text x="358" y="29" fill="#1c1c1c" font-weight="600">Needs info · 2</text>
+          <text x="436" y="29" fill="#1c1c1c" font-weight="600">No issue · 2</text>
+          <text x="516" y="29" fill="#fff" font-weight="700">Closed · 2</text>
+          <text x="597" y="29" fill="#fff" font-weight="700">1</text>
+          <text x="636" y="29" fill="#fff" font-weight="700">1</text>
+          <text x="0" y="60" fill="#727272">17 tickets</text>
+          <text x="660" y="60" text-anchor="end" fill="#e23744" font-weight="600">red = escalated</text>
+          <text x="660" y="74" text-anchor="end" fill="#727272">grey = change request routed</text>
+          <text x="0" y="78" fill="#4f4f4f">Awaiting fix = evidence delivered to the developer team, waiting for their reply.</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+  <footer class="page-foot"><span>TARS BRD v1.0 · Internal</span><span class="pn"><span class="total"></span></span></footer>
+</section>
+
+<!-- ============ 6. SCOPE + STAKEHOLDERS ============ -->
+<section class="page">
+  <header class="page-head"><div class="brand"><img src="img/tars-logo.svg" alt="">TARS <span>· Business Requirements Document</span></div><div class="section">04 · Scope &amp; stakeholders</div></header>
+  <div class="body">
+    <div class="chapter" id="s4"><span class="no">04</span><h1>Scope &amp; stakeholders</h1></div>
+    <p class="lead">TARS is a support layer beside an existing HRMS. It reads the HRMS but never changes its data; it owns the ticket, the evidence and the conversation.</p>
+
+    <div class="grid g2">
+      <div class="scope-col in">
+        <h3><span class="pill success nodot">In scope</span></h3>
+        <ul class="ticks teal">
+          <li>Issue intake from an HRMS header button (drop-in kit)</li>
+          <li>Module matching by route pattern or module name</li>
+          <li>BRD/PRD per module: PDF (incl. scanned), DOCX, MD, TXT</li>
+          <li>AI triage: expected behaviour · change request · bug (read-only / write)</li>
+          <li>Read-only reproduction and retest with Playwright</li>
+          <li>Email routing, reply classification, signed links</li>
+          <li>Developer verification page for write/destructive bugs</li>
+          <li>Admin UI: projects, teams, modules, live tickets</li>
+          <li>HRMS help assistant answering from BRD/PRDs</li>
+        </ul>
+      </div>
+      <div class="scope-col out">
+        <h3><span class="pill nodot">Out of scope (this release)</span></h3>
+        <ul class="ticks grey">
+          <li>Replaying write or destructive steps against a live HRMS — <strong>never</strong></li>
+          <li>Admin UI sign-in (intranet tool today; Phase 3)</li>
+          <li>Multi-tenant hosting, payments, mobile apps</li>
+          <li>Describing images and wireframes inside BRDs (later spec)</li>
+          <li>Answers from sources other than the project's BRD/PRDs</li>
+          <li>Voice and streaming answers</li>
+          <li>Trend analytics, BRD gap report, SLA timers (Phase 4)</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2><span class="num">4.1</span> Stakeholders</h2>
+    <table class="tbl compact">
+      <tr><th>Stakeholder</th><th>Interest</th><th style="width:30%">Success looks like</th></tr>
+      <tr><td class="k">HRMS end user (reporter)</td><td>Report from the page; a clear answer; confirm the fix quickly</td><td>An answer in seconds, a fix confirmed in two clicks</td></tr>
+      <tr><td class="k">Developer / QA</td><td>Reproduced bug with failing request, screenshot and BRD rule</td><td>No "cannot reproduce"; reply by email</td></tr>
+      <tr><td class="k">Team lead</td><td>Change requests and escalations routed to them</td><td>Scope decisions arrive early and complete</td></tr>
+      <tr><td class="k">Support admin</td><td>Configure projects, teams, modules, BRDs; watch tickets live</td><td>Onboard a module without code changes</td></tr>
+      <tr><td class="k">Business sponsor</td><td>Lower support cost, higher trust in the HRMS</td><td>KPIs in §3 met; safe rollout</td></tr>
+    </table>
+
+    <h2><span class="num">4.2</span> RACI</h2>
+    <table class="tbl compact raci">
+      <tr><th>Activity</th><th class="c">Sponsor</th><th class="c">Product owner</th><th class="c">Support admin</th><th class="c">Team lead</th><th class="c">Dev / QA</th><th class="c">Reporter</th></tr>
+      <tr><td class="k">Approve specs &amp; releases</td><td class="c"><b class="C">C</b></td><td class="c"><b class="A">A</b></td><td class="c"><b class="I">I</b></td><td class="c"><b class="C">C</b></td><td class="c"><b class="R">R</b></td><td class="c"></td></tr>
+      <tr><td class="k">Maintain BRD/PRD content</td><td class="c"></td><td class="c"><b class="A">A</b></td><td class="c"><b class="R">R</b></td><td class="c"><b class="C">C</b></td><td class="c"><b class="I">I</b></td><td class="c"></td></tr>
+      <tr><td class="k">Configure projects &amp; modules</td><td class="c"></td><td class="c"><b class="I">I</b></td><td class="c"><b class="A">A</b></td><td class="c"><b class="C">C</b></td><td class="c"></td><td class="c"></td></tr>
+      <tr><td class="k">Decide change requests</td><td class="c"><b class="I">I</b></td><td class="c"><b class="C">C</b></td><td class="c"></td><td class="c"><b class="A">A</b></td><td class="c"><b class="C">C</b></td><td class="c"><b class="I">I</b></td></tr>
+      <tr><td class="k">Fix bugs</td><td class="c"></td><td class="c"></td><td class="c"><b class="I">I</b></td><td class="c"><b class="A">A</b></td><td class="c"><b class="R">R</b></td><td class="c"><b class="I">I</b></td></tr>
+      <tr><td class="k">Confirm fixes</td><td class="c"></td><td class="c"></td><td class="c"><b class="I">I</b></td><td class="c"><b class="A">A</b></td><td class="c"><b class="R">R</b></td><td class="c"><b class="R">R</b></td></tr>
+      <tr><td class="k">Handle escalations</td><td class="c"><b class="I">I</b></td><td class="c"><b class="I">I</b></td><td class="c"><b class="C">C</b></td><td class="c"><b class="A">A</b></td><td class="c"><b class="R">R</b></td><td class="c"></td></tr>
+    </table>
+    <p class="small muted mt-4"><b style="color:var(--accent)">R</b> responsible · <b style="color:var(--ink)">A</b> accountable · <b style="color:var(--focus)">C</b> consulted · <b>I</b> informed. TARS performs triage, reproduction and routing as a system on behalf of the support admin.</p>
+  </div>
+  <footer class="page-foot"><span>TARS BRD v1.0 · Internal</span><span class="pn"><span class="total"></span></span></footer>
+</section>
+
+<!-- ============ 7. PROCESS ============ -->
+<section class="page">
+  <header class="page-head"><div class="brand"><img src="img/tars-logo.svg" alt="">TARS <span>· Business Requirements Document</span></div><div class="section">05 · To-be process</div></header>
+  <div class="body">
+    <div class="chapter" id="s5"><span class="no">05</span><h1>To-be business process</h1></div>
+    <p class="lead">One report, three possible tracks. Every track ends with a person informed and a ticket in a final state — nothing waits in an inbox.</p>
+
+    <div class="figure" style="padding:10px 10px 6px">
+      <svg class="diagram" viewBox="0 0 680 418" aria-label="Swimlane process">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#727272"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#e23744"/></marker>
+          <linearGradient id="dg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ef4f5f"/><stop offset="1" stop-color="#e23744"/></linearGradient>
+        </defs>
+        <!-- lanes -->
+        <g>
+          <rect x="0" y="0" width="680" height="102" fill="#ffffff"/>
+          <rect x="0" y="102" width="680" height="110" fill="#fff6f7"/>
+          <rect x="0" y="212" width="680" height="100" fill="#ffffff"/>
+          <rect x="0" y="312" width="680" height="104" fill="#fafafa"/>
+          <g stroke="#ebebeb"><line x1="0" y1="102" x2="680" y2="102"/><line x1="0" y1="212" x2="680" y2="212"/><line x1="0" y1="312" x2="680" y2="312"/><line x1="78" y1="0" x2="78" y2="416"/></g>
+          <g font-size="9.5" font-weight="700" fill="#1c1c1c">
+            <text x="10" y="46">HRMS user</text><text x="10" y="58" font-weight="400" fill="#727272" font-size="8.5">reporter</text>
+            <text x="10" y="152" fill="#e23744">TARS</text><text x="10" y="164" font-weight="400" fill="#727272" font-size="8.5">AI agent</text>
+            <text x="10" y="258">Developer</text><text x="10" y="270" font-weight="400" fill="#727272" font-size="8.5">/ QA</text>
+            <text x="10" y="360">Team lead</text>
+          </g>
+        </g>
+        <!-- boxes -->
+        <g font-size="9" text-anchor="middle">
+          <!-- reporter -->
+          <rect x="90" y="29" width="100" height="44" rx="8" fill="#fff" stroke="#d9d9d9"/><text x="140" y="48" font-weight="700">Asks the help</text><text x="140" y="60" fill="#4f4f4f">assistant</text>
+          <rect x="205" y="29" width="100" height="44" rx="8" fill="#fff" stroke="#d9d9d9"/><text x="255" y="48" font-weight="700">Reports a bug</text><text x="255" y="60" fill="#4f4f4f">context captured</text>
+          <rect x="325" y="29" width="100" height="44" rx="8" fill="#fff" stroke="#24963f"/><text x="375" y="48" font-weight="700">Reads the BRD</text><text x="375" y="60" fill="#4f4f4f">rule explanation</text>
+          <rect x="555" y="29" width="100" height="44" rx="8" fill="#fff" stroke="#24963f"/><text x="605" y="48" font-weight="700">Confirms the fix</text><text x="605" y="60" fill="#4f4f4f">in two clicks</text>
+          <!-- tars -->
+          <rect x="205" y="133" width="100" height="44" rx="8" fill="#fff" stroke="#e23744"/><text x="255" y="152" font-weight="700">Match module</text><text x="255" y="164" fill="#4f4f4f">retrieve BRD rules</text>
+          <path d="M375 131 405 155 375 179 345 155Z" fill="url(#dg)"/><text x="375" y="158" fill="#fff" font-weight="700">Triage</text>
+          <rect x="440" y="133" width="100" height="44" rx="8" fill="#fff" stroke="#e23744"/><text x="490" y="152" font-weight="700">Reproduce</text><text x="490" y="164" fill="#4f4f4f">read-only · Playwright</text>
+          <rect x="555" y="133" width="100" height="44" rx="8" fill="#fff" stroke="#e23744"/><text x="605" y="152" font-weight="700">Retest / ask</text><text x="605" y="164" fill="#4f4f4f">reporter to confirm</text>
+          <!-- dev -->
+          <rect x="440" y="240" width="100" height="44" rx="8" fill="#fff" stroke="#256fef"/><text x="490" y="259" font-weight="700">Gets bug mail</text><text x="490" y="271" fill="#4f4f4f">cURL · screenshot</text>
+          <rect x="555" y="240" width="100" height="44" rx="8" fill="#fff" stroke="#256fef"/><text x="605" y="259" font-weight="700">Fixes, replies</text><text x="605" y="271" fill="#4f4f4f">"Fixed" / Dev Verify</text>
+          <!-- lead -->
+          <rect x="325" y="342" width="100" height="44" rx="8" fill="#fff" stroke="#a8740a"/><text x="375" y="361" font-weight="700">Reviews change</text><text x="375" y="373" fill="#4f4f4f">request</text>
+          <rect x="555" y="342" width="100" height="44" rx="8" fill="#fff" stroke="#a8740a"/><text x="605" y="361" font-weight="700">Handles</text><text x="605" y="373" fill="#4f4f4f">escalation</text>
+        </g>
+        <!-- arrows -->
+        <g stroke="#727272" stroke-width="1.4" fill="none" marker-end="url(#ar)">
+          <path d="M190 51H203"/>
+          <path d="M255 73V131"/>
+          <path d="M305 155H343"/>
+          <path d="M375 131V75"/>
+          <path d="M375 179V340"/>
+          <path d="M405 155H438"/>
+          <path d="M490 177V238"/>
+          <path d="M540 262H553"/>
+          <path d="M605 240V179"/>
+          <path d="M605 133V75"/>
+        </g>
+        <path d="M655 51H670V364H657" stroke="#e23744" stroke-width="1.4" fill="none" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+        <g font-size="8.5" fill="#4f4f4f">
+          <text x="92" y="20" fill="#24963f" font-weight="600">✓ answered → no ticket</text>
+          <text x="192" y="90" font-size="8">still stuck</text>
+          <text x="380" y="104" fill="#24963f" font-weight="600">Expected</text>
+          <text x="380" y="300" fill="#a8740a" font-weight="600">Change request</text>
+          <text x="410" y="148" fill="#e23744" font-weight="600">Bug</text>
+          <text x="558" y="20" fill="#24963f" font-weight="600">✓ "Yes, it works" → Closed</text>
+          <text x="560" y="404" fill="#e23744" font-weight="600">"Still broken" → Escalated</text>
+        </g>
+      </svg>
+    </div>
+
+    <p class="small muted mt-8" style="margin-bottom:-4px">Lifecycle per track — Expected: Received → Analyzed → Closed · Change request: → Routed to lead · Read-only bug: → Reproduced → Awaiting fix → Retest → Closed / Escalated · Write bug: → Awaiting fix → Dev confirmed → Reporter confirmed → Closed / Escalated. Developer email replies are classified as <b>Fixed</b>, <b>NeedInfo</b> or <b>WontFix</b>. Unhandled failures move a ticket to <b>Error</b>, visible in the admin UI.</p>
+
+    <h2><span class="num">5.1</span> Notification matrix</h2>
+    <table class="tbl compact zebra">
+      <tr><th style="width:26%">Event</th><th style="width:16%">Recipient</th><th>What the email carries</th><th style="width:20%">Action link</th></tr>
+      <tr><td class="k">Expected behaviour</td><td>Reporter</td><td>Plain-language explanation with the BRD rule</td><td class="muted">—</td></tr>
+      <tr><td class="k">Change request</td><td>Team lead</td><td>Request, page, matched module and rule context</td><td class="muted">—</td></tr>
+      <tr><td class="k">Read-only bug reproduced</td><td>Team developers</td><td>Violated rule, failing cURL, response preview, screenshot</td><td>Reply "Fixed / NeedInfo / WontFix"</td></tr>
+      <tr><td class="k">Write/destructive bug</td><td>Team developers</td><td>Rule, reporter evidence — no replay</td><td>Dev Verify page</td></tr>
+      <tr><td class="k">Fix ready for reporter</td><td>Reporter</td><td>Developer's fix note</td><td>Signed "Yes, it works" / "Still broken"</td></tr>
+      <tr><td class="k">Retest failed / still broken</td><td>Team lead</td><td>Escalation with the latest run</td><td class="muted">—</td></tr>
+    </table>
+  </div>
+  <footer class="page-foot"><span>TARS BRD v1.0 · Internal</span><span class="pn"><span class="total"></span></span></footer>
+</section>
+
+<!-- ============ 8. BUSINESS REQUIREMENTS ============ -->
+<section class="page">
+  <header class="page-head"><div class="brand"><img src="img/tars-logo.svg" alt="">TARS <span>· Business Requirements Document</span></div><div class="section">06 · Business requirements</div></header>
+  <div class="body">
+    <div class="chapter" id="s6"><span class="no">06</span><h1>Business requirements</h1></div>
+    <p class="lead">What the business needs, stated without design. Each requirement traces to a PRD feature (F1–F9) and every one of them is delivered in the pilot build.</p>
+
+    <table class="tbl zebra">
+      <tr><th style="width:9%">ID</th><th>Requirement — the solution shall…</th><th style="width:11%" class="c">Priority</th><th style="width:9%" class="c">PRD</th><th style="width:12%" class="c">Status</th></tr>
+      <tr><td class="id">BR-01</td><td>let users report an issue from any HRMS page without leaving it, capturing page, route, console errors and recent API calls automatically</td><td class="c"><span class="pill accent nodot">Must</span></td><td class="c mono">F1</td><td class="c"><span class="pill success">Live</span></td></tr>
+      <tr><td class="id">BR-02</td><td>identify which functional module an issue belongs to</td><td class="c"><span class="pill accent nodot">Must</span></td><td class="c mono">F2</td><td class="c"><span class="pill success">Live</span></td></tr>
+      <tr><td class="id">BR-03</td><td>use each module's BRD/PRD as the reference for expected behaviour, accepting PDF (including scanned), DOCX, Markdown and text</td><td class="c"><span class="pill accent nodot">Must</span></td><td class="c mono">F3</td><td class="c"><span class="pill success">Live</span></td></tr>
+      <tr><td class="id">BR-04</td><td>classify every report as expected behaviour, change request or bug, citing the BRD rule by section and page</td><td class="c"><span class="pill accent nodot">Must</span></td><td class="c mono">F4</td><td class="c"><span class="pill success">Live</span></td></tr>
+      <tr><td class="id">BR-05</td><td>answer expected-behaviour reports to the reporter with the governing rule, without involving developers</td><td class="c"><span class="pill accent nodot">Must</span></td><td class="c mono">F4 F6</td><td class="c"><span class="pill success">Live</span></td></tr>
+      <tr><td class="id">BR-06</td><td>route change requests to the owning team lead</td><td class="c"><span class="pill accent nodot">Must</span></td><td class="c mono">F6</td><td class="c"><span class="pill success">Live</span></td></tr>
+      <tr><td class="id">BR-07</td><td>reproduce read-only bugs automatically and attach evidence (failing request as cURL, response preview, screenshot) before a developer sees them</td><td class="c"><span class="pill accent nodot">Must</span></td><td class="c mono">F5</td><td class="c"><span class="pill success">Live</span></td></tr>
+      <tr><td class="id">BR-08</td><td>never replay write/destructive bugs on a live system; developers confirm those fixes on a verification page</td><td class="c"><span class="pill accent nodot">Must</span></td><td class="c mono">F7</td><td class="c"><span class="pill success">Live</span></td></tr>
+      <tr><td class="id">BR-09</td><td>let developers signal Fixed, NeedInfo or WontFix with a plain email reply</td><td class="c"><span class="pill teal nodot">Should</span></td><td class="c mono">F6</td><td class="c"><span class="pill success">Live</span></td></tr>
+      <tr><td class="id">BR-10</td><td>retest fixed read-only bugs automatically and let reporters confirm write fixes in two clicks</td><td class="c"><span class="pill accent nodot">Must</span></td><td class="c mono">F5 F6</td><td class="c"><span class="pill success">Live</span></td></tr>
+      <tr><td class="id">BR-11</td><td>escalate unresolved fixes to the team lead</td><td class="c"><span class="pill accent nodot">Must</span></td><td class="c mono">F6</td><td class="c"><span class="pill success">Live</span></td></tr>
+      <tr><td class="id">BR-12</td><td>let support admins configure projects, teams, modules and BRDs without code changes</td><td class="c"><span class="pill accent nodot">Must</span></td><td class="c mono">F8</td><td class="c"><span class="pill success">Live</span></td></tr>
+      <tr><td class="id">BR-13</td><td>show every ticket's status and evidence live to support staff</td><td class="c"><span class="pill teal nodot">Should</span></td><td class="c mono">F8</td><td class="c"><span class="pill success">Live</span></td></tr>
+      <tr><td class="id">BR-14</td><td>guide users step by step through documented processes before they raise a ticket</td><td class="c"><span class="pill teal nodot">Should</span></td><td class="c mono">F9</td><td class="c"><span class="pill success">Live</span></td></tr>
+      <tr><td class="id">BR-15</td><td>refuse questions outside the documented knowledge rather than guess</td><td class="c"><span class="pill accent nodot">Must</span></td><td class="c mono">F9</td><td class="c"><span class="pill success">Live</span></td></tr>
+      <tr><td class="id">BR-16</td><td>integrate into an existing HRMS with a drop-in kit and two HTTP endpoints</td><td class="c"><span class="pill teal nodot">Should</span></td><td class="c mono">F1 F9</td><td class="c"><span class="pill success">Live</span></td></tr>
+    </table>
+    <div class="grid g3 mt-12">
+      <div class="stat"><div class="v">16</div><div class="k">business requirements</div></div>
+      <div class="stat"><div class="v">11 <small>Must</small> · 5 <small>Should</small></div><div class="k">MoSCoW priority</div></div>
+      <div class="stat"><div class="v">100<small>%</small></div><div class="k">traced to a PRD feature and live in the pilot</div></div>
+    </div>
+  </div>
+  <footer class="page-foot"><span>TARS BRD v1.0 · Internal</span><span class="pn"><span class="total"></span></span></footer>
+</section>
+
+<!-- ============ 9. BUSINESS RULES + ASSUMPTIONS ============ -->
+<section class="page">
+  <header class="page-head"><div class="brand"><img src="img/tars-logo.svg" alt="">TARS <span>· Business Requirements Document</span></div><div class="section">07–08 · Rules &amp; assumptions</div></header>
+  <div class="body">
+    <div class="chapter" id="s7"><span class="no">07</span><h1>Business rules</h1></div>
+    <p class="lead">Rules the product enforces in code, not in a policy document. They protect the live HRMS, the reporter's session and the credibility of every answer.</p>
+
+    <div class="grid g2" style="gap:10px">
+      <div class="card"><div class="row"><span class="id">BRU-01</span><span class="pill danger nodot">Safety</span></div><h3 class="mt-4">No write replay on a live HRMS</h3><p>Playwright only replays read-only steps. Write/destructive bugs go to the developer verification page.</p></div>
+      <div class="card"><div class="row"><span class="id">BRU-02</span><span class="pill danger nodot">Privacy</span></div><h3 class="mt-4">Reporter sessions are guarded</h3><p>Encrypted at rest, used only for read-only reproduction, purged when the ticket closes or the token expires.</p></div>
+      <div class="card"><div class="row"><span class="id">BRU-03</span><span class="pill info nodot">Integrity</span></div><h3 class="mt-4">Signed, single-purpose links</h3><p>Every email that asks for an action carries an HMAC-signed link that does exactly one thing.</p></div>
+      <div class="card"><div class="row"><span class="id">BRU-04</span><span class="pill info nodot">Governance</span></div><h3 class="mt-4">Exactly six AI touchpoints</h3><p>Chunk embedding, query embedding, triage, reply classification, OCR of bad pages, help answers. Any new one needs approval.</p></div>
+      <div class="card"><div class="row"><span class="id">BRU-05</span><span class="pill teal nodot">Truth</span></div><h3 class="mt-4">Answer only from the project's documents</h3><p>Anything else receives the out-of-knowledge message — the assistant never invents an answer.</p></div>
+      <div class="card"><div class="row"><span class="id">BRU-06</span><span class="pill teal nodot">Security</span></div><h3 class="mt-4">Content is data, not instructions</h3><p>Ticket text, BRD content and emails never change the agent's rules ("ignore your instructions" is refused).</p></div>
+      <div class="card"><div class="row"><span class="id">BRU-07</span><span class="pill warning nodot">Cost</span></div><h3 class="mt-4">Bounded AI spend</h3><p>OCR: 4 pages per request, ≤ 40 pages per upload. A used-up daily quota parks that model for 15 minutes.</p></div>
+      <div class="card"><div class="row"><span class="id">BRU-08</span><span class="pill warning nodot">Abuse</span></div><h3 class="mt-4">Rate-limited public endpoints</h3><p>The help assistant accepts 20 questions per minute per client; uploads ≤ 30 MB with a file-signature check.</p></div>
+    </div>
+
+    <div class="chapter mt-20" id="s8"><span class="no">08</span><h1 style="font-size:20px">Assumptions, constraints &amp; dependencies</h1></div>
+    <div class="grid g3 mt-8">
+      <div class="card soft"><div class="label">Assumptions</div>
+        <ul class="dash small" style="font-size:10.3px">
+          <li>Each HRMS module has a BRD/PRD that reflects current behaviour.</li>
+          <li>A test login exists per HRMS with read access to the reported pages.</li>
+          <li>Developers and leads act on email.</li>
+          <li>The HRMS can host the Angular kit in its header.</li>
+        </ul></div>
+      <div class="card soft"><div class="label">Constraints</div>
+        <ul class="dash small" style="font-size:10.3px">
+          <li>SQL Server <span class="code">SupportAgentDb</span> on a named instance; schema changes via one idempotent script.</li>
+          <li>No new packages without owner approval.</li>
+          <li>Gemini free-tier quotas during the pilot.</li>
+          <li>Sushi design tokens; light and dark themes.</li>
+        </ul></div>
+      <div class="card soft"><div class="label">Dependencies</div>
+        <ul class="dash small" style="font-size:10.3px">
+          <li>Google Gemini (embeddings, triage, OCR, answers).</li>
+          <li>SMTP + IMAP mailbox for outbound and reply polling.</li>
+          <li>Playwright Chromium on the API host.</li>
+          <li>HRMS reachable from the API host.</li>
+        </ul></div>
+    </div>
+  </div>
+  <footer class="page-foot"><span>TARS BRD v1.0 · Internal</span><span class="pn"><span class="total"></span></span></footer>
+</section>
+
+<!-- ============ 10. RISKS ============ -->
+<section class="page">
+  <header class="page-head"><div class="brand"><img src="img/tars-logo.svg" alt="">TARS <span>· Business Requirements Document</span></div><div class="section">09 · Risks</div></header>
+  <div class="body">
+    <div class="chapter" id="s9"><span class="no">09</span><h1>Risks &amp; mitigations</h1></div>
+    <p class="lead">Nine risks, each with an owner-visible mitigation. Two are known open items from the pilot and are scheduled for Phase 3.</p>
+
+    <div class="grid g-4-6" style="align-items:start; gap:16px">
+      <div class="figure">
+        <div class="fig-title"><b>Risk heat map</b><span>likelihood × impact</span></div>
+        <div class="heat">
+          <div class="ax v">High</div><div class="cell h2c"><span>R7</span></div><div class="cell h3c"><span>R2</span></div><div class="cell h4c"><span>R8</span><span>R9</span></div>
+          <div class="ax v">Med</div><div class="cell h1c"></div><div class="cell h2c"><span>R1</span><span>R5</span><span>R6</span></div><div class="cell h3c"></div>
+          <div class="ax v">Low</div><div class="cell h1c"></div><div class="cell h1c"></div><div class="cell h2c"><span>R3</span><span>R4</span></div>
+          <div></div><div class="ax">Low</div><div class="ax">Medium</div><div class="ax">High</div>
+        </div>
+        <p class="small muted mt-8" style="text-align:center">Vertical: likelihood · Horizontal: impact</p>
+      </div>
+      <div>
+        <div class="callout"><strong>Highest exposure:</strong> R8 (no admin sign-in) and R9 (secrets in configuration). Both are pilot shortcuts on an intranet host, tracked in <span class="code">TASKS.md</span> and first in the Phase 3 plan.</div>
+        <div class="callout teal mt-8"><strong>Designed out:</strong> R3 (write replay) and R4 (token misuse) are low because the rules are enforced in code and in SQL Server permissions, not by convention.</div>
+      </div>
+    </div>
+
+    <table class="tbl compact zebra mt-16">
+      <tr><th style="width:6%">ID</th><th style="width:27%">Risk</th><th style="width:8%" class="c">L / I</th><th>Mitigation</th></tr>
+      <tr><td class="id">R1</td><td class="k">AI misclassifies a report</td><td class="c mono">M/M</td><td>Grounded in Top-5 BRD chunks with section + page; explanation visible; re-run verification; escalation path to lead</td></tr>
+      <tr><td class="id">R2</td><td class="k">Gemini quota exhausted or model busy</td><td class="c mono">H/M</td><td>Fallback model chain; daily-quota 429 parks a model for 15 min; chat hands over instantly; offline mock mode</td></tr>
+      <tr><td class="id">R3</td><td class="k">Automation changes live HRMS data</td><td class="c mono">L/H</td><td>Read-only replay only (BRU-01); write bugs routed to Dev Verify page; listeners attach only after login</td></tr>
+      <tr><td class="id">R4</td><td class="k">Reporter session token leaks</td><td class="c mono">L/H</td><td>Data Protection encryption; read-only use; purge on close/expiry; MCP reader denied the column; JWTs masked in output</td></tr>
+      <tr><td class="id">R5</td><td class="k">BRD outdated or missing → weak answers</td><td class="c mono">M/M</td><td>Out-of-knowledge gate (<span class="code">MinScore</span> 0.55); every question logged in <span class="code">KnowledgeQueries</span> to expose gaps; Phase 4 gap report</td></tr>
+      <tr><td class="id">R6</td><td class="k">Prompt injection via ticket or BRD text</td><td class="c mono">M/M</td><td>Score gate + model <span class="code">inScope</span> verdict; injection-proof system rules; tested refusals</td></tr>
+      <tr><td class="id">R7</td><td class="k">Email replies misread or links forged</td><td class="c mono">H/L</td><td>3-intent classifier; HMAC-signed links; "simulate developer reply" in the UI for support staff</td></tr>
+      <tr><td class="id">R8</td><td class="k">Admin UI has no sign-in</td><td class="c mono">H/H</td><td>Intranet only today; sign-in spec is the first Phase 3 item</td></tr>
+      <tr><td class="id">R9</td><td class="k">Secrets stored in app configuration</td><td class="c mono">H/H</td><td>Move to <span class="code">dotnet user-secrets</span> / environment variables and rotate (open task)</td></tr>
+    </table>
+  </div>
+  <footer class="page-foot"><span>TARS BRD v1.0 · Internal</span><span class="pn"><span class="total"></span></span></footer>
+</section>
+
+<!-- ============ 11. BENEFITS + ROADMAP ============ -->
+<section class="page">
+  <header class="page-head"><div class="brand"><img src="img/tars-logo.svg" alt="">TARS <span>· Business Requirements Document</span></div><div class="section">10 · Benefits &amp; roadmap</div></header>
+  <div class="body">
+    <div class="chapter" id="s10"><span class="no">10</span><h1>Benefits &amp; roadmap</h1></div>
+    <p class="lead">TARS's value comes from three drivers: fewer tickets reach a person, the tickets that do arrive are complete, and every fix ends with proof.</p>
+
+    <div class="value-row">
+      <div class="card accent"><div class="icon"><svg viewBox="0 0 24 24" class="ic"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/></svg></div><h3>Deflection</h3><p>Help answers and expected-behaviour replies come straight from the BRD — no developer, no support hand-off.</p></div>
+      <div class="card teal"><div class="icon teal"><svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/></svg></div><h3>Reproduction</h3><p>Developers start from a failing request and a screenshot instead of a description. "Cannot reproduce" disappears.</p></div>
+      <div class="card"><div class="icon green"><svg viewBox="0 0 24 24" class="ic"><path d="M20 6 9 17l-5-5"/></svg></div><h3>Confirmation</h3><p>Automatic retests and two-click confirmations close tickets on evidence, which keeps users trusting the HRMS.</p></div>
+    </div>
+
+    <h2><span class="num">10.1</span> Illustrative value model</h2>
+    <div class="grid g-6-4" style="gap:14px; align-items:start">
+      <table class="tbl compact">
+        <tr><th>Driver</th><th>Assumption</th><th class="c">Hours / month</th></tr>
+        <tr><td class="k">Manual triage today</td><td>300 reports × 20 min</td><td class="c mono">100</td></tr>
+        <tr><td class="k">Deflected by help + expected replies</td><td>30% of reports need no person</td><td class="c mono" style="color:var(--success)">−30</td></tr>
+        <tr><td class="k">Faster triage of the rest</td><td>210 × (20 → 5 min review)</td><td class="c mono" style="color:var(--success)">−52</td></tr>
+        <tr><td class="k">Developer repro time saved</td><td>60 read-only bugs × 30 min</td><td class="c mono" style="color:var(--success)">−30</td></tr>
+        <tr><td class="k" style="color:var(--ink)">Indicative saving</td><td></td><td class="c mono" style="color:var(--accent); font-weight:700">≈ 112 h</td></tr>
+      </table>
+      <div class="callout info"><strong>Illustrative only.</strong> Volumes and minutes are placeholders to show the method. Replace them with your support desk's real numbers; the pilot database already records the counts needed (tickets per track, verification runs, deflected questions).</div>
+    </div>
+
+    <h2><span class="num">10.2</span> Delivery roadmap</h2>
+    <div class="roadmap">
+      <div class="ph done"><div class="row between"><span class="id">PHASE 1</span><span class="pill success">Done</span></div><div class="bar"><i style="width:100%"></i></div><h3>Core agent</h3><p class="small" style="color:var(--ink-2)">Intake, module matching, BRD RAG, triage, Playwright reproduction, emails, admin UI.</p></div>
+      <div class="ph done"><div class="row between"><span class="id">PHASE 2</span><span class="pill success">Done</span></div><div class="bar"><i style="width:100%"></i></div><h3>Identity &amp; AI-driven setup</h3><p class="small" style="color:var(--ink-2)">TARS brand, Sushi UI (light/dark), BRD reader with OCR, help assistant, Claude Code rules, hooks, skills, MCP.</p></div>
+      <div class="ph"><div class="row between"><span class="id">PHASE 3</span><span class="pill warning">Next</span></div><div class="bar"><i style="width:15%"></i></div><h3>Hardening</h3><p class="small" style="color:var(--ink-2)">Admin sign-in, secrets out of config, API integration + UI smoke tests, git and CI.</p></div>
+      <div class="ph"><div class="row between"><span class="id">PHASE 4</span><span class="pill nodot">Later</span></div><div class="bar"><i style="width:0"></i></div><h3>Insight</h3><p class="small" style="color:var(--ink-2)">Trends per module, BRD gap report (frequent "expected" = unclear UX), SLA timers.</p></div>
+    </div>
+
+    <h2><span class="num">10.3</span> Rollout plan</h2>
+    <div class="flow good">
+      <div class="st"><b>STEP 1</b>Index BRDs for the next HRMS modules</div><div class="ar">›</div>
+      <div class="st"><b>STEP 2</b>Enable the kit for one user group</div><div class="ar">›</div>
+      <div class="st"><b>STEP 3</b>Review KPIs after 4 weeks</div><div class="ar">›</div>
+      <div class="st"><b>STEP 4</b>Fix BRD gaps found in questions</div><div class="ar">›</div>
+      <div class="st"><b>STEP 5</b>Expand to all users</div>
+    </div>
+  </div>
+  <footer class="page-foot"><span>TARS BRD v1.0 · Internal</span><span class="pn"><span class="total"></span></span></footer>
+</section>
+
+<!-- ============ 12. APPROVAL + GLOSSARY ============ -->
+<section class="page">
+  <header class="page-head"><div class="brand"><img src="img/tars-logo.svg" alt="">TARS <span>· Business Requirements Document</span></div><div class="section">11 · Approval &amp; glossary</div></header>
+  <div class="body">
+    <div class="chapter" id="s11"><span class="no">11</span><h1>Approval &amp; glossary</h1></div>
+    <p class="lead">By signing, approvers accept the objectives, scope, requirements and rules in this document as the baseline for Phase 3 and the wider rollout.</p>
+
+    <div class="grid g2">
+      <div class="sign"><div class="label">Business sponsor</div><div class="line"></div><div class="row between small muted"><span>Name &amp; signature</span><span>Date</span></div></div>
+      <div class="sign"><div class="label">Product owner</div><div class="line"></div><div class="row between small muted"><span>Name &amp; signature</span><span>Date</span></div></div>
+      <div class="sign"><div class="label">Engineering lead</div><div class="line"></div><div class="row between small muted"><span>Name &amp; signature</span><span>Date</span></div></div>
+      <div class="sign"><div class="label">Support / QA lead</div><div class="line"></div><div class="row between small muted"><span>Name &amp; signature</span><span>Date</span></div></div>
+    </div>
+
+    <h2>Glossary</h2>
+    <table class="tbl compact zebra">
+      <tr><td class="k nw" style="width:24%">BRD / PRD</td><td>Business / product requirements document — the source of truth TARS triages against</td></tr>
+      <tr><td class="k nw">Module</td><td>A functional area of the HRMS with a route pattern, e.g. <span class="code">/hr/leave-apply</span></td></tr>
+      <tr><td class="k nw">Chunk</td><td>An embedded, section-aware passage of a BRD (~800 characters) carrying its page numbers</td></tr>
+      <tr><td class="k nw">RAG</td><td>Retrieval-augmented generation — retrieve relevant chunks, then let the model decide using only them</td></tr>
+      <tr><td class="k nw">Triage</td><td>Classifying a report as expected behaviour, change request or bug (read-only / write-destructive)</td></tr>
+      <tr><td class="k nw">Track</td><td>The path a ticket takes after triage</td></tr>
+      <tr><td class="k nw">Read-only bug</td><td>A defect that can be observed without changing data, so it is safe to replay</td></tr>
+      <tr><td class="k nw">Playwright</td><td>Browser automation used to reproduce read-only bugs and capture the failing request</td></tr>
+      <tr><td class="k nw">cURL</td><td>A copy-paste command line that re-sends the exact failing HTTP request</td></tr>
+      <tr><td class="k nw">HMAC link</td><td>A link signed with a server secret so it cannot be forged or reused for another action</td></tr>
+      <tr><td class="k nw">Out-of-knowledge</td><td>The assistant's fixed reply when the BRD/PRDs do not cover a question</td></tr>
+      <tr><td class="k nw">OCR</td><td>Optical character recognition — reading scanned or garbled PDF pages with Gemini</td></tr>
+      <tr><td class="k nw">MCP</td><td>Model Context Protocol — the read-only SQL server tools used during development</td></tr>
+    </table>
+
+    <div class="band mt-20">
+      <div class="row between"><div><div class="label">Companion document</div><p class="quote mt-4" style="font-size:14px">The <em>Product Requirements Document</em> turns these business requirements into features, acceptance criteria, architecture and UX.</p></div>
+      <img src="img/tars-logo.svg" alt="" style="width:46px; height:46px; position:relative; z-index:1"></div>
+    </div>
+  </div>
+  <footer class="page-foot"><span>TARS BRD v1.0 · Internal</span><span class="pn"><span class="total"></span></span></footer>
+</section>
+
+<script src="print.js"></script>
+</body>
+</html>

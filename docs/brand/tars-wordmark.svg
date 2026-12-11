@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 96" role="img" aria-label="TARS — AI support, BRD triage and QA">
+  <title>TARS</title>
+  <defs>
+    <linearGradient id="wm-bg" x1="8" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F4606F"/>
+      <stop offset="0.55" stop-color="#E23744"/>
+      <stop offset="1" stop-color="#BF2938"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(8 14)">
+    <path d="M18 4h28a14 14 0 0 1 14 14v22a14 14 0 0 1-14 14H25l-9.6 7.4A1.6 1.6 0 0 1 12.8 60.1V52.6A14 14 0 0 1 4 40V18A14 14 0 0 1 18 4Z" fill="url(#wm-bg)"/>
+    <g stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" fill="none">
+      <path d="M19 18h26"/><path d="M32 18v23"/>
+    </g>
+    <path d="M45 27.2l1.75 4.05 4.05 1.75-4.05 1.75L45 38.8l-1.75-4.05L39.2 33l4.05-1.75Z" fill="#FFFFFF"/>
+  </g>
+  <text x="88" y="54" font-family="'DM Sans', 'Segoe UI', system-ui, sans-serif" font-size="40" font-weight="700" letter-spacing="-1" fill="#E23744">TARS</text>
+  <text x="90" y="76" font-family="'DM Sans', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="500" fill="#828282">AI support · BRD triage · QA</text>
+</svg>

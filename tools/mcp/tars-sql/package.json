@@ -1,0 +1,17 @@
+{
+  "name": "tars-sql-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Development-only MCP server for TARS's SQL Server database (SupportAgentDb on localhost\\MSSQLSERVER01, Windows auth, read-only).",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  }
+}

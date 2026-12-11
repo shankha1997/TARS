@@ -1,0 +1,19 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "tars-api",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "backend/Tars.Api"],
+      "port": 5055,
+      "url": "http://localhost:5055"
+    },
+    {
+      "name": "tars-ui",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["ng", "serve", "--port", "4200"],
+      "cwd": "frontend/tars-ui",
+      "port": 4200
+    }
+  ]
+}

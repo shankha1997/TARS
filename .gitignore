@@ -1,0 +1,26 @@
+# Build output
+**/bin/
+**/obj/
+frontend/**/dist/
+frontend/**/.angular/
+node_modules/
+
+# Runtime data (may contain live sessions, keys, screenshots of real data, email copies)
+backend/**/logs/
+backend/**/auth/
+backend/**/keys/
+backend/**/wwwroot/screenshots/*
+!backend/**/wwwroot/screenshots/.gitkeep
+
+# Local secrets and machine settings
+appsettings.*.local.json
+*.user
+.claude/settings.local.json
+.env
+.env.*
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vs/
+.idea/
