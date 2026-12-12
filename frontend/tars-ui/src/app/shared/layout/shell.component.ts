@@ -3,18 +3,15 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { SetupStatusService } from '../../core/setup-status.service';
+import { AiOnboardingComponent } from '../ai-onboarding-banner.component';
+import { ModalComponent } from '../modal.component';
 import { LayoutService } from './layout.service';
 import { SidebarComponent } from './sidebar.component';
 import { TopbarComponent } from './topbar.component';
 
-/**
- * App frame (Neemo layout): the sidebar sits on the window "chrome" colour and the
- * content is a rounded panel floating beside it. Only the panel's content area
- * scrolls, so the sidebar and top bar never move and the scrollbar stays inside the panel.
- */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, SidebarComponent, TopbarComponent],
+  imports: [RouterOutlet, SidebarComponent, TopbarComponent, AiOnboardingComponent, ModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'layout.closeNav()' },
   template: `
@@ -22,8 +19,22 @@ import { TopbarComponent } from './topbar.component';
     <div class="nav-backdrop" [class.open]="layout.navOpen()" (click)="layout.closeNav()"></div>
     <div class="panel">
       <app-topbar />
-      <main #scroller class="content"><router-outlet /></main>
+      <main #scroller class="content">
+        @if (status.showOnboardingBanner()) {
+          <app-ai-onboarding />
+        }
+        <router-outlet />
+      </main>
     </div>
+
+    <app-modal [open]="status.onboardingModalOpen()" [width]="660" title="Configure Gemini API Key"
+               subtitle="Stored encrypted with Windows DPAPI. Validate against Google Gemini to unlock live models."
+               (closed)="status.closeOnboarding()">
+      <app-ai-onboarding [inModal]="true" (completed)="status.closeOnboarding()" />
+      <ng-container modal-footer>
+        <button type="button" class="btn btn-secondary" (click)="status.closeOnboarding()">Close</button>
+      </ng-container>
+    </app-modal>
   `,
   styles: [`
     :host { display: flex; height: 100vh; height: 100dvh; overflow: hidden; background: var(--chrome); }
@@ -46,7 +57,7 @@ import { TopbarComponent } from './topbar.component';
 })
 export class ShellComponent {
   protected readonly layout = inject(LayoutService);
-  private readonly status = inject(SetupStatusService);
+  protected readonly status = inject(SetupStatusService);
   private readonly scroller = viewChild.required<ElementRef<HTMLElement>>('scroller');
 
   constructor() {
@@ -54,8 +65,6 @@ export class ShellComponent {
     const timer = setInterval(() => void this.status.refresh(), 15000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
 
-    // The window no longer scrolls (the panel does), so the router's own scroll reset
-    // does not reach it: go back to the top on every new page, keep position on query-only changes.
     let lastPath = '';
     inject(Router).events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe(e => {
       const path = e.urlAfterRedirects.split('?')[0];

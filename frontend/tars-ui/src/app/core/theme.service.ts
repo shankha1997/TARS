@@ -2,9 +2,8 @@ import { Injectable, signal } from '@angular/core';
 
 export type Theme = 'light' | 'dark';
 const STORAGE_KEY = 'tars.theme';
-const LEGACY_STORAGE_KEY = 'ethan.theme';
 
-/** Light / dark theme. Saved choice wins, else the OS preference. Sets <html data-theme>. */
+/** Dark-first Obsidian Core theme with crisp Light Mode toggle. Sets <html data-theme="dark"|"light">. */
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   readonly theme = signal<Theme>(this.initial());
@@ -16,20 +15,21 @@ export class ThemeService {
   set(theme: Theme): void {
     this.theme.set(theme);
     this.apply(theme);
-    try { localStorage.setItem(STORAGE_KEY, theme); } catch { /* storage blocked: keep it for this session only */ }
+    try { localStorage.setItem(STORAGE_KEY, theme); } catch { /* ignore storage restrictions */ }
   }
 
   private initial(): Theme {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
+      const saved = localStorage.getItem(STORAGE_KEY);
       if (saved === 'light' || saved === 'dark') return saved;
     } catch { /* ignore */ }
-    return typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    return 'dark';
   }
 
   private apply(theme: Theme): void {
     if (typeof document === 'undefined') return;
     document.documentElement.dataset['theme'] = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0e0e0e' : '#f3f3f3');
+    const chrome = getComputedStyle(document.documentElement).getPropertyValue('--chrome').trim();
+    if (chrome) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', chrome);
   }
 }

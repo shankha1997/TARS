@@ -1,26 +1,25 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
-  <title>TARS · AI Support, BRD Triage & QA</title>
+  <title>TARS · Multi-Project AI Chatbot API Studio</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="TARS triages HRMS issues against BRD/PRD rules, reproduces bugs with Playwright and drives the fix to closure.">
-  <meta name="theme-color" content="#f3f3f3">
+  <meta name="description" content="TARS: Zero-hallucination Multi-Project AI Chatbot API Studio with Qdrant Cloud vector retrieval, SOP/BRD visual evidence, usage telemetry, and chat history.">
+  <meta name="theme-color" content="#06080D">
   <link rel="icon" type="image/svg+xml" href="tars-logo.svg">
   <link rel="alternate icon" type="image/x-icon" href="favicon.ico">
   <link rel="apple-touch-icon" href="tars-logo-48.png">
-  <!-- Apply the saved theme before Angular boots, so a dark-theme user never sees a white flash. -->
   <script>
     try {
-      var t = localStorage.getItem('tars.theme') || localStorage.getItem('ethan.theme');
-      if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      var t = localStorage.getItem('tars.theme');
+      if (t !== 'light' && t !== 'dark') t = 'dark';
       document.documentElement.dataset.theme = t;
     } catch (e) {}
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
   <app-root></app-root>

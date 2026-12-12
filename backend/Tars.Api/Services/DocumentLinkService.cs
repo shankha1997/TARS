@@ -20,7 +20,6 @@ public sealed class DocumentLinkService
 
     public DocumentLinkService(string secret, string apiBase)
     {
-        // Separate domain-separated keys from each other and from reporter-confirmation signatures.
         _key = SHA256.HashData(Encoding.UTF8.GetBytes("tars.document-link.v1|" + secret));
         _imageKey = SHA256.HashData(Encoding.UTF8.GetBytes("tars.doc-image.v1|" + secret));
         _apiBase = apiBase.TrimEnd('/');
@@ -35,7 +34,7 @@ public sealed class DocumentLinkService
         Sign($"v1|{projectId}|{moduleId}|{expiresAt.ToUnixTimeSeconds()}|{fileName}", _key);
 
     public string CreateUrl(int projectId, int moduleId, string fileName, DateTimeOffset expiresAt) =>
-        $"{_apiBase}/api/hrms/documents/{CreateToken(projectId, moduleId, fileName, expiresAt)}";
+        $"{_apiBase}/api/v1/documents/{CreateToken(projectId, moduleId, fileName, expiresAt)}";
 
     public Check Verify(string? token, DateTimeOffset now, out Link? link)
     {
@@ -55,7 +54,7 @@ public sealed class DocumentLinkService
     }
 
     public string CreateImageUrl(int projectId, int moduleId, int imageId, DateTimeOffset? expiresAt = null) =>
-        $"{_apiBase}/api/hrms/doc-images/{CreateImageToken(projectId, moduleId, imageId, expiresAt)}";
+        $"{_apiBase}/api/v1/doc-images/{CreateImageToken(projectId, moduleId, imageId, expiresAt)}";
 
     public Check VerifyImageToken(string? token, out ImageLink? link) =>
         VerifyImageToken(token, DateTimeOffset.UtcNow, out link);

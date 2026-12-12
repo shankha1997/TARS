@@ -20,7 +20,7 @@ public class DocumentLinkTests
     public void The_url_points_at_the_public_document_route_without_paths()
     {
         var url = _links.CreateUrl(2, 15, "Cluster Master - SOP.pdf", Now.AddMinutes(15));
-        Assert.StartsWith("http://localhost:5055/api/hrms/documents/", url);
+        Assert.StartsWith("http://localhost:5055/api/v1/documents/", url);
         Assert.DoesNotContain(" ", url);
         Assert.DoesNotContain("SOP.pdf", url);
     }
@@ -60,7 +60,7 @@ public class DocumentLinkTests
         Assert.Equal((2, 15, 77), (link!.ProjectId, link.ModuleId, link.ImageId));
 
         var url = _links.CreateImageUrl(2, 15, 77, Now.AddMinutes(30));
-        Assert.StartsWith("http://localhost:5055/api/hrms/doc-images/", url);
+        Assert.StartsWith("http://localhost:5055/api/v1/doc-images/", url);
 
         // Expired
         var expired = _links.CreateImageToken(2, 15, 77, Now.AddMinutes(-1));

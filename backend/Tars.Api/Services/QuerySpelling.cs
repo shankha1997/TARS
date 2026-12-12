@@ -15,7 +15,11 @@ public static partial class QuerySpelling
     [GeneratedRegex(@"[\p{L}\p{M}]+")]
     private static partial Regex Word();
 
-    /// Lower-case word → occurrence count over the given texts (words of 3+ characters).
+    /// Hyphenated compound terms (e.g. "off-role", "sub-function") so concatenated queries ("offrole") match them.
+    [GeneratedRegex(@"[\p{L}\p{M}]{2,}(?:-[\p{L}\p{M}]{2,})+")]
+    private static partial Regex HyphenatedWord();
+
+    /// Lower-case word → occurrence count over the given texts (words of 3+ characters, plus hyphenated compounds).
     public static Dictionary<string, int> Vocabulary(IEnumerable<string?> texts)
     {
         var vocab = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -26,6 +30,12 @@ public static partial class QuerySpelling
             {
                 if (m.Length < 3) continue;
                 var w = m.Value.ToLowerInvariant();
+                vocab[w] = vocab.GetValueOrDefault(w) + 1;
+            }
+            foreach (Match m in HyphenatedWord().Matches(text))
+            {
+                var w = m.Value.ToLowerInvariant();
+                if (w.Replace("-", "").Length < MinWordLength) continue;
                 vocab[w] = vocab.GetValueOrDefault(w) + 1;
             }
         }
@@ -56,9 +66,21 @@ public static partial class QuerySpelling
         int bestDistance = int.MaxValue, bestCount = 0;
         foreach (var (candidate, count) in vocab)
         {
-            if (Math.Abs(candidate.Length - word.Length) > max) continue;
-            var d = Distance(word, candidate, max);
-            if (d > max) continue;
+            int d;
+            if (candidate.Contains('-'))
+            {
+                var flat = candidate.Replace("-", "");
+                if (Math.Abs(flat.Length - word.Length) > 1) continue;
+                // Compound matches ("offrole" -> "off-role" or "offroll" -> "off-roll") stay strict at <= 1 edit.
+                d = Distance(word, flat, 1);
+                if (d > 1) continue;
+            }
+            else
+            {
+                if (Math.Abs(candidate.Length - word.Length) > max) continue;
+                d = Distance(word, candidate, max);
+                if (d > max) continue;
+            }
             var better = d < bestDistance
                 || (d == bestDistance && (count > bestCount || (count == bestCount && string.CompareOrdinal(candidate, best) < 0)));
             if (better) (best, bestDistance, bestCount) = (candidate, d, count);

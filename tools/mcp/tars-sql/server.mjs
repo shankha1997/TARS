@@ -69,9 +69,13 @@ server.registerTool('tars_sql_info', {
          ISNULL(CAST(SERVERPROPERTY('InstanceName') AS nvarchar(128)), N'(default)') AS InstanceName,
          CAST(SERVERPROPERTY('ProductVersion') AS nvarchar(50)) AS Version,
          DB_NAME() AS DatabaseName, ORIGINAL_LOGIN() AS ConnectedAs, USER_NAME() AS QueryRunsAs;
-  SELECT (SELECT COUNT(*) FROM dbo.Teams) AS Teams, (SELECT COUNT(ProjectId) FROM dbo.Projects) AS Projects,
-         (SELECT COUNT(*) FROM dbo.ProjectModules) AS Modules, (SELECT COUNT(*) FROM dbo.ModuleDocChunks) AS BrdChunks,
-         (SELECT COUNT(TicketId) FROM dbo.SupportTickets) AS Tickets, (SELECT COUNT(*) FROM dbo.VerificationRuns) AS VerificationRuns;`))));
+  SELECT (SELECT COUNT(ProjectId) FROM dbo.Projects) AS Projects,
+         (SELECT COUNT(*) FROM dbo.ProjectModules) AS Modules,
+         (SELECT COUNT(*) FROM dbo.ModuleDocChunks) AS DocChunks,
+         (SELECT COUNT(*) FROM dbo.ModuleDocImages) AS DocImages,
+         (SELECT COUNT(*) FROM dbo.ChatSessions) AS ChatSessions,
+         (SELECT COUNT(*) FROM dbo.ChatMessages) AS ChatMessages,
+         (SELECT COUNT(*) FROM dbo.ApiUsageLogs) AS ApiUsageLogs;`))));
 
 server.registerTool('tars_sql_list_tables', {
   title: 'TARS SQL: list tables',
@@ -86,8 +90,8 @@ server.registerTool('tars_sql_list_tables', {
 
 server.registerTool('tars_sql_describe_table', {
   title: 'TARS SQL: describe a table',
-  description: 'Columns, indexes, foreign keys and check constraints of one dbo table (e.g. SupportTickets, Projects, ProjectModules, ModuleDocChunks, VerificationRuns, Teams, TeamMembers).',
-  inputSchema: { table: z.string().regex(/^[A-Za-z][A-Za-z0-9_]{0,127}$/, 'Plain table name in the dbo schema, e.g. SupportTickets') },
+  description: 'Columns, indexes, foreign keys and check constraints of one dbo table (e.g. AiProviderSettings, Projects, ProjectModules, ModuleDocChunks, ModuleDocImages, ChatSessions, ChatMessages, ApiUsageLogs).',
+  inputSchema: { table: z.string().regex(/^[A-Za-z][A-Za-z0-9_]{0,127}$/, 'Plain table name in the dbo schema, e.g. Projects') },
   annotations: READ,
 }, guard(async ({ table }) => {
   const id = "OBJECT_ID(N'dbo.' + QUOTENAME(@t))";
@@ -111,7 +115,7 @@ server.registerTool('tars_sql_describe_table', {
 
 server.registerTool('tars_sql_query', {
   title: 'TARS SQL: run a read-only query',
-  description: 'Runs T-SQL as the SELECT-only user tars_mcp_reader. Writes, DDL and EXEC are rejected by SQL Server permissions. Projects.TestPassword and SupportTickets.ReporterAuthTokenEnc are denied, so on those tables list columns instead of SELECT * and count with COUNT(ProjectId) / COUNT(TicketId) instead of COUNT(*). Credentials inside captured cURLs are masked in the output.',
+  description: 'Runs T-SQL as the SELECT-only user tars_mcp_reader. Writes, DDL and EXEC are rejected by SQL Server permissions. AiProviderSettings.ApiKeyEnc and Projects(ProjectApiKeyEnc, ProjectApiKeyHash) are denied, so list non-secret columns instead of SELECT *.',
   inputSchema: {
     sql: z.string().min(1).max(20000).describe('T-SQL to run; use SELECT or WITH.'),
     maxRows: z.number().int().min(1).max(1000).default(200).describe('Rows returned per result set (default 200, max 1000).'),
@@ -119,34 +123,18 @@ server.registerTool('tars_sql_query', {
   annotations: READ,
 }, guard(async ({ sql: text, maxRows }) => asText(await sql(text, {}, maxRows))));
 
-server.registerTool('tars_ticket', {
-  title: 'TARS: ticket with its verification runs',
-  description: 'One support ticket by code (e.g. SUP-1015): project, module, triage, status, BRD rule, explanation, captured request (credentials masked) and every Playwright verification run.',
-  inputSchema: { ticketCode: z.string().regex(/^[A-Za-z]{2,10}-\d{1,9}$/, 'Ticket code such as SUP-1015') },
-  annotations: READ,
-}, guard(async ({ ticketCode }) => {
-  const r = await sql(`
-    SELECT t.TicketId, t.TicketCode, p.ProjectCode, p.ProjectName, t.ModuleName, t.RoutePath, t.PageUrl, t.ReporterEmail, t.ReporterRole,
-           t.Description, t.TriageType, t.ActionType, t.Status, t.ViolatedBrdRule, t.UserExplanation, t.ReproPlanJson,
-           t.CapturedCurl, t.ResponsePreview, t.DevFixNote, t.ReporterAuthTokenStorage, t.ReporterAuthTokenExpiresAt, t.CreatedAt, t.UpdatedAt
-    FROM dbo.SupportTickets t JOIN dbo.Projects p ON p.ProjectId = t.ProjectId WHERE t.TicketCode = @code;
-    SELECT r.RunId, r.RunType, r.Passed, r.Summary, r.ConsoleErrors, r.ApiCurl, r.ResponsePreview, r.ScreenshotPath, r.ExecutedAt
-    FROM dbo.VerificationRuns r JOIN dbo.SupportTickets t ON t.TicketId = r.TicketId WHERE t.TicketCode = @code ORDER BY r.ExecutedAt;`, { code: ticketCode });
-  if (!r.resultSets[0] || r.resultSets[0].rowCount === 0) throw new Error(`Ticket ${ticketCode} was not found.`);
-  return asText(r);
-}));
-
-server.registerTool('tars_ticket_stats', {
-  title: 'TARS: ticket counts',
-  description: 'Ticket counts by status and by triage type, optionally for one project code.',
-  inputSchema: { projectCode: z.string().regex(/^[A-Za-z0-9_-]{1,50}$/).optional().describe('Project code, e.g. HRMS. Omit for all projects.') },
+server.registerTool('tars_usage_stats', {
+  title: 'TARS: usage & chat counts',
+  description: 'Aggregated request/token usage by model and chat session counts by project.',
+  inputSchema: { projectCode: z.string().regex(/^[A-Za-z0-9_-]{1,80}$/).optional().describe('Project slug, e.g. hrms-portal. Omit for all projects.') },
   annotations: READ,
 }, guard(async ({ projectCode }) => asText(await sql(`
-  SELECT t.Status, COUNT(t.TicketId) AS Tickets FROM dbo.SupportTickets t JOIN dbo.Projects p ON p.ProjectId = t.ProjectId
-  WHERE @pc = N'' OR p.ProjectCode = @pc GROUP BY t.Status ORDER BY Tickets DESC;
-  SELECT ISNULL(t.TriageType, N'(not triaged)') AS TriageType, ISNULL(t.ActionType, N'-') AS ActionType, COUNT(t.TicketId) AS Tickets
-  FROM dbo.SupportTickets t JOIN dbo.Projects p ON p.ProjectId = t.ProjectId
-  WHERE @pc = N'' OR p.ProjectCode = @pc GROUP BY t.TriageType, t.ActionType ORDER BY Tickets DESC;`, { pc: projectCode ?? '' }))));
+  SELECT l.ModelId, COUNT(*) AS Requests, SUM(l.TotalTokens) AS TotalTokens, AVG(l.LatencyMs) AS AvgLatencyMs
+  FROM dbo.ApiUsageLogs l LEFT JOIN dbo.Projects p ON p.ProjectId = l.ProjectId
+  WHERE @pc = N'' OR p.ProjectCode = @pc GROUP BY l.ModelId ORDER BY Requests DESC;
+  SELECT p.ProjectCode, COUNT(s.SessionId) AS Sessions, ISNULL(SUM(s.TotalTokens), 0) AS TotalTokens
+  FROM dbo.Projects p LEFT JOIN dbo.ChatSessions s ON s.ProjectId = p.ProjectId
+  WHERE @pc = N'' OR p.ProjectCode = @pc GROUP BY p.ProjectCode ORDER BY Sessions DESC;`, { pc: projectCode ?? '' }))));
 
 await server.connect(new StdioServerTransport());
 console.error(`tars-sql MCP ready (${SERVER} / ${DATABASE}, read-only)`);

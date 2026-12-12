@@ -5,8 +5,8 @@ using Tars.Api.Services.Brd;
 
 namespace Tars.Api.Services;
 
-/// Indexes a module's BRD/PRD and retrieves Top-K chunks for triage.
-/// SQL Server stores chunk text and metadata only; vector embeddings live in Qdrant (with lexical MockEmbed SQL fallback).
+/// Indexes a module's BRD/PRD and retrieves Top-K chunks for grounded answers.
+/// SQL Server stores chunk text and metadata only; vector embeddings live in Qdrant Cloud (with lexical MockEmbed SQL fallback).
 public sealed class RagDocumentService(
     ModuleRepository modules,
     DocumentFileRepository files,
@@ -23,7 +23,7 @@ public sealed class RagDocumentService(
     public async Task<BrdUploadResultDto> IndexAsync(int moduleId, string fileName, byte[] data, CancellationToken ct = default)
     {
         var mod = await modules.GetAsync(moduleId) ?? throw new InvalidOperationException($"Module {moduleId} was not found.");
-        var read = await reader.ReadAsync(fileName, data, ct);
+        var read = await reader.ReadAsync(fileName, data, ct, mod.ProjectId);
         var chunks = BrdChunker.Chunk(read.Blocks, images: read.Images);
         if (chunks.Count == 0)
             throw new BrdReadException(read.SkippedPages > 0
@@ -42,7 +42,7 @@ public sealed class RagDocumentService(
             .ToList();
 
         var known = new Dictionary<(string? SectionTitle, string ChunkText), float[]>();
-        if (qdrant.IsEnabled && docChunks.Count > 0)
+        if (await qdrant.IsConfiguredAsync(ct) && docChunks.Count > 0)
         {
             var vectorsById = new Dictionary<int, float[]>();
             try
@@ -65,7 +65,7 @@ public sealed class RagDocumentService(
         var missing = chunks.Where((c, i) => reused[i] is null).ToList();
         List<float[]> fresh = [];
         var mode = "gemini";
-        if (missing.Count > 0) (fresh, mode) = await gemini.EmbedDocumentsAsync(missing.Select(c => Embeddable(c.Section, c.Text)).ToList(), ct);
+        if (missing.Count > 0) (fresh, mode) = await gemini.EmbedDocumentsAsync(missing.Select(c => Embeddable(c.Section, c.Text)).ToList(), ct, mod.ProjectId);
         if (missing.Count < chunks.Count)
             log.LogInformation("Indexing '{File}': reused {Reused} unchanged chunk vectors from Qdrant, embedded {New}", fileName, chunks.Count - missing.Count, missing.Count);
 
@@ -119,7 +119,7 @@ public sealed class RagDocumentService(
         await files.SaveAsync(moduleId, fileName, DocumentFileRepository.ContentTypeFor(fileName), data);
         searchMeta.InvalidateModule(moduleId, mod.ProjectId);
 
-        if (qdrant.IsEnabled)
+        if (await qdrant.IsConfiguredAsync(ct))
         {
             var points = inserted.Select((r, i) =>
             {
@@ -164,7 +164,7 @@ public sealed class RagDocumentService(
 
     public async Task<List<string>> RetrieveAsync(int moduleId, string query, int topK = 5, CancellationToken ct = default)
     {
-        if (qdrant.IsEnabled)
+        if (await qdrant.IsConfiguredAsync(ct))
         {
             try
             {
@@ -191,13 +191,13 @@ public sealed class RagDocumentService(
         var mockDims = GeminiClientService.MockDimensions;
         var scoresById = new Dictionary<int, double>();
 
-        if (!gemini.IsMock)
+        if (!await gemini.IsMockAsync(ct))
         {
             var q = await gemini.EmbedQueryAsync(search, geminiDims, ct);
             if (q.Length == geminiDims)
             {
                 var mockVec = GeminiClientService.MockEmbed(search);
-                var geminiTask = qdrant.QueryAsync(q, QdrantVectorService.GeminiVectorName, projectId: null, moduleId: moduleId, limit: topK, ct);
+                var geminiTask = qdrant.QueryAsync(q, QdrantVectorService.GeminiVectorName, projectId: null, moduleId: moduleId, limit: topK, hasGemini: true, ct);
                 var mockOnlyTask = qdrant.QueryAsync(mockVec, QdrantVectorService.MockVectorName, projectId: null, moduleId: moduleId, limit: topK, hasGemini: false, ct);
                 await Task.WhenAll(geminiTask, mockOnlyTask);
 

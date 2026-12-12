@@ -1,49 +1,81 @@
-export interface TeamMember {
-  memberId: number;
-  teamId: number;
-  memberName: string;
-  email: string;
-  role: string;
+export interface ModelTierLimits {
+  rpm: number;
+  rpd: number;
+  tpm: number;
 }
 
-export interface Team {
-  teamId: number;
-  teamName: string;
-  leadName: string;
-  leadEmail: string;
-  createdAt: string;
-  members: TeamMember[];
+export interface AvailableModel {
+  modelId: string;
+  displayName: string;
+  recommendedMode: AnalysisMode | string;
+  tierSummary: string;
+  description: string;
+  isEmbedding: boolean;
+  discoveredLive: boolean;
+  effectiveLimits: ModelTierLimits;
 }
 
-export interface TeamUpsert {
-  teamName?: string | null;
-  leadName: string;
-  leadEmail: string;
+export interface AnalysisModeInfo {
+  mode: AnalysisMode | string;
+  label: string;
+  defaultModel: string;
+  topK: number;
+  maxVisuals: number;
+  description: string;
 }
 
-export interface MemberCreate {
-  memberName: string;
-  email: string;
-  role?: string | null;
+export type AnalysisMode = 'Fast' | 'Balanced' | 'Deep' | 'StrictVisual';
+export type QuotaTier = 'Free' | 'Paid' | 'Custom';
+
+export interface AiSettings {
+  provider: string;
+  hasApiKey: boolean;
+  apiKeyLast4: string | null;
+  isValidated: boolean;
+  lastValidatedAt: string | null;
+  isMock: boolean;
+  defaultModel: string;
+  defaultAnalysisMode: AnalysisMode | string;
+  embeddingModel: string;
+  quotaTier: QuotaTier | string;
+  modelLimits: Record<string, ModelTierLimits>;
+  availableModels: AvailableModel[];
+  analysisModes: AnalysisModeInfo[];
+}
+
+export interface AiSettingsUpdate {
+  apiKey?: string | null;
+  clearApiKey?: boolean;
+  defaultModel?: string | null;
+  defaultAnalysisMode?: string | null;
+  embeddingModel?: string | null;
+  quotaTier?: string | null;
+  modelLimits?: Record<string, ModelTierLimits> | null;
+}
+
+export interface AiKeyValidationResult {
+  valid: boolean;
+  message: string;
+  apiKeyLast4: string | null;
+  checkedAt: string;
+  discoveredModels: string[];
 }
 
 export interface Project {
   projectId: number;
   projectCode: string;
   projectName: string;
-  baseUrl: string;
-  loginUrl: string | null;
-  testUsername: string | null;
-  hasPassword: boolean;
-  authStorageStatePath: string | null;
-  effectiveAuthStatePath: string;
-  authStateExists: boolean;
-  teamId: number | null;
-  teamName: string | null;
-  leadName: string | null;
+  description: string | null;
+  projectApiKeyPrefix: string;
+  defaultModel: string | null;
+  defaultAnalysisMode: AnalysisMode | string;
+  strictnessThreshold: number;
+  includeVisualExamples: boolean;
   isActive: boolean;
-  moduleCount: number;
-  ticketCount: number;
+  documentCount: number;
+  chunkCount: number;
+  imageCount: number;
+  chatSessionCount: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -51,47 +83,35 @@ export interface Project {
 export interface ProjectUpsert {
   projectCode: string;
   projectName: string;
-  baseUrl: string;
-  loginUrl: string | null;
-  testUsername: string | null;
-  testPassword: string | null;
-  clearPassword: boolean;
-  authStorageStatePath: string | null;
-  teamId: number | null;
+  description: string | null;
+  defaultModel: string | null;
+  defaultAnalysisMode: string;
+  strictnessThreshold: number;
+  includeVisualExamples: boolean;
   isActive: boolean;
 }
 
-export interface ProjectModule {
-  moduleId: number;
-  projectId: number;
-  moduleName: string;
-  routePattern: string;
-  brdFileName: string | null;
-  chunkCount: number;
-  uploadedAt: string | null;
-  /** Pages read from the BRD; null for BRDs indexed before page tracking (2026-11-28). */
-  brdPageCount: number | null;
-  /** Of those, pages read with Gemini OCR. */
-  brdOcrPages: number | null;
-  /** Every document indexed for the module (BRD, SOP, PRD…), in upload order. Totals above sum over these. */
-  documents: ModuleDocument[];
+export interface ProjectCreated {
+  project: Project;
+  apiKey: string;
 }
 
-/** One indexed document of a module (spec knowledge-accuracy.md). */
-export interface ModuleDocument {
+export interface ProjectApiKey {
+  projectId: number;
+  projectCode: string;
+  apiKeyPrefix: string;
+  apiKey: string;
+}
+
+export interface ProjectDocument {
   fileName: string | null;
   chunkCount: number;
+  imageCount: number;
   pageCount: number | null;
   ocrPages: number | null;
   embeddingMode: 'gemini' | 'mock' | string | null;
   uploadedAt: string | null;
-  /** The original file is stored, so the HRMS help chat can hand it out (uploads before 2026-11-30 need a re-upload). */
   hasFile: boolean;
-}
-
-export interface ModuleUpsert {
-  moduleName: string;
-  routePattern: string;
 }
 
 export interface Chunk {
@@ -102,23 +122,103 @@ export interface Chunk {
   wordCount: number;
   startPage: number | null;
   endPage: number | null;
-  /** File the chunk came from. */
   documentName: string | null;
+  imageCount: number;
+}
+
+export interface ModuleImage {
+  imageId: number;
+  documentName: string;
+  pageNumber: number;
+  figureOrder: number;
+  sectionTitle: string | null;
+  caption: string | null;
+  width: number;
+  height: number;
+  url: string;
 }
 
 export interface BrdUploadResult {
   moduleId: number;
   fileName: string;
   chunkCount: number;
-  embeddingMode: 'gemini' | 'mock' | string;
+  embeddingMode: string;
   uploadedAt: string;
   pageCount: number;
   ocrPages: number;
   skippedPages: number;
   warnings: string[];
+  imagesExtracted: number;
 }
 
-/** One row of the BRD/PRD upload log (every attempt, successful or failed). */
+export interface BatchUploadError {
+  fileName: string;
+  error: string;
+}
+
+export interface BatchBrdUploadResult {
+  totalFiles: number;
+  uploadedCount: number;
+  failedCount: number;
+  totalChunks: number;
+  totalImages: number;
+  results: BrdUploadResult[];
+  errors: BatchUploadError[];
+}
+
+export interface ReindexDocumentsResult {
+  reindexedDocuments: number;
+  totalChunks: number;
+  totalImages: number;
+  warnings: string[];
+}
+
+export interface VectorSyncResult {
+  enabled: boolean;
+  syncedChunks: number;
+  geminiChunks: number;
+  mockOnlyChunks: number;
+  totalPoints: number;
+}
+
+export interface VectorVerifyResult {
+  connected: boolean;
+  collectionCount: number;
+  collections: string[];
+  collectionExists: boolean;
+  endpoint: string;
+  collectionName: string;
+  errorCategory: string | null;
+  blockedStep: string | null;
+  message: string | null;
+}
+
+export interface VectorSettings {
+  provider: string;
+  enabled: boolean;
+  endpoint: string;
+  collectionName: string;
+  hasToken: boolean;
+  tokenLast4: string | null;
+  tokenSource: 'UiDpapi' | 'UserSecrets' | 'Environment' | 'Configuration' | 'None' | string;
+  isValidated: boolean;
+  lastValidatedAt: string | null;
+}
+
+export interface VectorSettingsUpdate {
+  token?: string | null;
+  clearToken?: boolean;
+  enabled?: boolean;
+  endpoint?: string | null;
+  collectionName?: string | null;
+}
+
+export interface VectorTokenValidate {
+  token?: string | null;
+  endpoint?: string | null;
+  collectionName?: string | null;
+}
+
 export interface BrdUpload {
   uploadId: number;
   moduleId: number;
@@ -131,195 +231,214 @@ export interface BrdUpload {
   ocrPages: number | null;
   skippedPages: number | null;
   chunkCount: number | null;
-  embeddingMode: 'gemini' | 'mock' | string | null;
+  embeddingMode: string | null;
   warnings: string[];
   uploadedAt: string;
-  /** Latest indexed upload of this file and its chunks are in use. */
   isCurrent: boolean;
-  /** A newer upload of the same file replaced it. Indexed, not current and not replaced = the document was removed. */
   isReplaced: boolean;
 }
 
-export type TriageType = 'ExpectedBehavior' | 'ChangeRequest' | 'Bug' | 'SupportTool';
-export type ActionType = 'ReadOnly' | 'WriteDestructive';
-
-export interface TicketSummary {
-  ticketId: number;
-  ticketCode: string;
-  projectId: number;
-  projectCode: string;
-  moduleName: string | null;
-  routePath: string | null;
-  description: string;
-  reporterEmail: string | null;
-  triageType: TriageType | null;
-  actionType: ActionType | null;
-  status: string;
-  createdAt: string;
-  updatedAt: string;
+export interface DashboardSummary {
+  projects: number;
+  activeProjects: number;
+  documents: number;
+  chunks: number;
+  images: number;
+  chatSessions: number;
+  chatMessages: number;
+  vectorStore: {
+    provider: string;
+    enabled: boolean;
+    hasToken: boolean;
+    connected: boolean;
+    pointCount: number;
+    endpoint: string;
+    collectionName: string;
+    collectionExists: boolean;
+    errorCategory: string | null;
+    statusMessage: string | null;
+  };
+  ai: {
+    hasApiKey: boolean;
+    isValidated: boolean;
+    isMock: boolean;
+    defaultModel: string;
+    defaultAnalysisMode: string;
+    quotaTier: string;
+  };
+  todayUsage: {
+    requests: number;
+    tokens: number;
+    activeModelRemainingRpd: number;
+    activeModelLimitRpd: number;
+    activeModelRemainingPercent: number;
+  };
 }
 
-export interface SupportTicket {
-  ticketId: number;
-  ticketCode: string;
-  projectId: number;
-  moduleId: number | null;
-  moduleName: string | null;
-  routePath: string | null;
-  pageUrl: string | null;
-  reporterEmail: string | null;
-  reporterRole: string | null;
-  description: string;
-  userScreenshotPath: string | null;
-  triageType: TriageType | null;
-  actionType: ActionType | null;
-  status: string;
-  violatedBrdRule: string | null;
-  userExplanation: string | null;
-  capturedCurl: string | null;
-  responsePreview: string | null;
-  devFixNote: string | null;
-  reporterAuthTokenKey: string | null;
-  reporterAuthTokenStorage: string | null;
-  reporterAuthTokenExpiresAt: string | null;
-  /** JSON: { screenTitle?, breadcrumb?, dialogs?: [{ title, component?, openedFrom? }] } captured by the HRMS widget. */
-  pageContextJson?: string | null;
-  /** JSON copy of userJourney (prefer TicketDetail.userJourney). */
-  userJourneyJson?: string | null;
-  createdAt: string;
-  updatedAt: string;
+export interface ModelQuotaStatus {
+  modelId: string;
+  displayName: string;
+  analysisMode: string;
+  isEmbedding: boolean;
+  usedTodayRequests: number;
+  limitRpd: number;
+  remainingRpd: number;
+  remainingRpdPercent: number;
+  usedLastMinuteRequests: number;
+  limitRpm: number;
+  remainingRpm: number;
+  usedTodayTokens: number;
+  usedLastMinuteTokens: number;
+  limitTpm: number;
+  remainingTpm: number;
+  isRateLimited: boolean;
+  cooldownSecondsRemaining: number;
 }
 
-export interface ReproStep {
-  action: string;
-  selector?: string | null;
-  value?: string | null;
-  url?: string | null;
+export interface DailyUsagePoint {
+  date: string;
+  requests: number;
+  tokens: number;
+  errors: number;
+  avgLatencyMs: number;
 }
 
-export interface RecentApiCall {
-  url: string | null;
-  method: string | null;
-  status: number | null;
-  curl: string | null;
-  responsePreview: string | null;
-  timestamp: string | null;
-}
-
-/** One recorded step from the HRMS widget. Typed text arrives masked as "[typed N chars]". */
-export interface JourneyEvent {
-  at: string | null;
-  type: 'navigate' | 'click' | 'input' | 'select' | 'dialog' | 'api' | 'error' | 'toast' | string;
-  route: string | null;
-  label?: string | null;
-  selector?: string | null;
-  tag?: string | null;
-  value?: string | null;
-  method?: string | null;
-  url?: string | null;
-  status?: number | null;
-  dialog?: string | null;
-}
-
-export interface VerificationRun {
-  runId: number;
-  runType: string;
-  passed: boolean;
-  summary: string | null;
-  consoleErrors: string | null;
-  apiCurl: string | null;
-  responsePreview: string | null;
-  httpStatus: number | null;
-  screenshotUrl: string | null;
-  executedAt: string;
-  /** What each replay step did, with its own screenshot (spec targeted-reproduction.md). */
-  steps: RunStep[];
-}
-
-export interface RunStep {
-  index: number;
-  action: string;
-  target: string | null;
-  outcome: 'passed' | 'failed' | 'skipped' | 'blocked' | string;
-  note: string | null;
-  durationMs: number;
-  screenshotUrl: string | null;
-}
-
-export interface TicketDetail {
-  ticket: SupportTicket;
+export interface ProjectUsageRow {
+  projectId: number | null;
   projectCode: string;
   projectName: string;
-  projectBaseUrl: string | null;
-  moduleRoutePattern: string | null;
-  team: Team | null;
-  userScreenshotUrl: string | null;
-  capturedHttpStatus: number | null;
-  reproSteps: ReproStep[];
-  consoleErrors: string[];
-  recentApiCalls: RecentApiCall[];
-  /** Reporter's recorded steps before the report, oldest first (spec user-journey-and-full-storage). */
-  userJourney?: JourneyEvent[];
-  runs: VerificationRun[];
-  devVerifyUrl: string;
-  hasReporterToken: boolean;
-  reporterTokenUsable: boolean;
+  requests: number;
+  tokens: number;
+  avgLatencyMs: number;
 }
 
-export interface DevConfirm {
-  devEmail: string;
-  isFixed: boolean;
-  /** 'fixed' asks the reporter to confirm; 'notBug' closes the ticket (spec dev-not-a-bug.md). */
-  outcome?: 'fixed' | 'notBug';
-  fixNote: string;
+export interface UsageSummary {
+  quotaTier: string;
+  activeModel: string;
+  totalRequests: number;
+  totalTokens: number;
+  errorCount: number;
+  avgLatencyMs: number;
+  models: ModelQuotaStatus[];
+  dailySeries: DailyUsagePoint[];
+  byProject: ProjectUsageRow[];
 }
 
-/** Support records the reporter's answer (spec write-bug-confirmation-order AC-4). */
-export interface ReporterConfirm {
-  outcome: 'fixed' | 'broken';
-  recordedBy: string;
-  note: string;
-}
-
-export interface SimulateReplyResult {
-  ticketCode: string;
-  classification: 'Fixed' | 'NeedInfo' | 'WontFix' | string;
-  status: string;
-}
-
-export interface HrmsIssue {
-  projectCode: string;
+export interface ChatTurnInput {
+  role: 'user' | 'assistant';
+  text: string;
   moduleName?: string | null;
-  routePath?: string | null;
-  pageUrl?: string | null;
-  description: string;
-  reporterEmail?: string | null;
-  reporterRole?: string | null;
-  screenshotBase64?: string | null;
-  consoleErrors?: string[];
-  recentApiCalls?: RecentApiCall[];
-  authToken?: string | null;
-  authTokenStorageKey?: string | null;
-  authTokenStorage?: 'localStorage' | 'sessionStorage' | 'header' | null;
+  documents?: string[];
+  outOfScope?: boolean;
 }
 
-export interface HrmsIssueAccepted {
-  ticketId: number;
-  ticketCode: string;
-  status: string;
-  trackingUrl: string;
+export interface ChatRequest {
+  question: string;
+  sessionId?: string | null;
+  documentName?: string | null;
+  modelOverride?: string | null;
+  analysisMode?: string | null;
+  includeImages?: boolean;
+  history?: ChatTurnInput[];
 }
 
-export interface DashboardSummary {
-  teams: number;
-  teamMembers: number;
-  projects: number;
-  modules: number;
-  modulesWithBrd: number;
-  tickets: number;
-  openTickets: number;
-  ticketsByStatus: Record<string, number>;
-  mockGemini: boolean;
-  mailEnabled: boolean;
+export interface ChatImage {
+  imageId: number;
+  url: string;
+  caption: string;
+  documentName: string;
+  pageNumber: number;
+  sectionTitle?: string | null;
+  stepNumber?: number | null;
 }
 
+export interface ChatSource {
+  documentName: string | null;
+  moduleName: string;
+  sectionTitle: string | null;
+  startPage: number | null;
+  endPage: number | null;
+  score: number;
+}
+
+export interface ChatDocument {
+  fileName: string;
+  url: string;
+  moduleName: string;
+  contentType: string;
+  sizeBytes: number;
+  expiresAt: string;
+}
+
+export interface ChatUsage {
+  promptTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+}
+
+export interface ChatResponse {
+  sessionId: string;
+  messageId: number;
+  inScope: boolean;
+  reason: string;
+  answer: string;
+  steps: string[];
+  images: ChatImage[];
+  sources: ChatSource[];
+  documents: ChatDocument[];
+  modelUsed: string;
+  analysisMode: string;
+  usage: ChatUsage;
+  latencyMs: number;
+  topScore?: number | null;
+  intent?: string | null;
+  candidates?: { documentName: string; moduleName: string }[];
+}
+
+export interface ChatSessionSummary {
+  sessionId: string;
+  projectId: number;
+  projectCode: string;
+  projectName: string;
+  moduleId: number | null;
+  moduleName: string | null;
+  title: string;
+  source: 'Playground' | 'ExternalApi' | string;
+  modelUsed: string;
+  analysisMode: string;
+  messageCount: number;
+  totalTokens: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ChatSessionPage {
+  items: ChatSessionSummary[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface ChatMessage {
+  messageId: number;
+  sessionId: string;
+  role: 'user' | 'assistant' | string;
+  content: string;
+  steps: string[];
+  images: ChatImage[];
+  sources: ChatSource[];
+  documents: ChatDocument[];
+  inScope: boolean | null;
+  reason: string | null;
+  topScore: number | null;
+  modelUsed: string | null;
+  analysisMode: string | null;
+  usage: ChatUsage | null;
+  latencyMs: number | null;
+  createdAt: string;
+}
+
+export interface ChatSessionDetail {
+  session: ChatSessionSummary;
+  messages: ChatMessage[];
+}

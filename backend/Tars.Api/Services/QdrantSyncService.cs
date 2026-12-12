@@ -3,7 +3,7 @@ using Tars.Api.Models;
 
 namespace Tars.Api.Services;
 
-/// Backfills or re-syncs SQL Server chunks into Qdrant (generating embeddings via Gemini or local MockEmbed).
+/// Backfills or re-syncs SQL Server chunks into Qdrant Cloud (generating embeddings via Gemini or local MockEmbed).
 public sealed class QdrantSyncService(
     ModuleRepository modules,
     QdrantVectorService qdrant,
@@ -12,34 +12,16 @@ public sealed class QdrantSyncService(
 {
     private const int BatchSize = 100;
 
-    public async Task EnsureAndBackfillIfEmptyAsync(CancellationToken ct = default)
-    {
-        if (!qdrant.IsEnabled) return;
-        await qdrant.EnsureCollectionAsync(ct);
-        var count = await qdrant.CountAsync(ct);
-        if (count > 0)
-        {
-            log.LogInformation("Qdrant collection ready ({Count} points).", count);
-            return;
-        }
-        var res = await SyncInternalAsync(projectId: null, deleteProjectFirst: false, ct);
-        if (res.SyncedChunks > 0)
-            log.LogInformation("Qdrant startup backfill indexed {Total} SQL chunk(s) ({Gemini} gemini+mock, {MockOnly} mock-only).",
-                res.SyncedChunks, res.GeminiChunks, res.MockOnlyChunks);
-        else
-            log.LogInformation("Qdrant collection ready (0 SQL chunks to backfill).");
-    }
-
-    public Task<QdrantSyncResultDto> SyncAllAsync(CancellationToken ct = default) =>
+    public Task<VectorSyncResultDto> SyncAllAsync(CancellationToken ct = default) =>
         SyncInternalAsync(projectId: null, deleteProjectFirst: false, ct);
 
-    public Task<QdrantSyncResultDto> SyncProjectAsync(int projectId, CancellationToken ct = default) =>
+    public Task<VectorSyncResultDto> SyncProjectAsync(int projectId, CancellationToken ct = default) =>
         SyncInternalAsync(projectId, deleteProjectFirst: true, ct);
 
-    private async Task<QdrantSyncResultDto> SyncInternalAsync(int? projectId, bool deleteProjectFirst, CancellationToken ct)
+    private async Task<VectorSyncResultDto> SyncInternalAsync(int? projectId, bool deleteProjectFirst, CancellationToken ct)
     {
-        if (!qdrant.IsEnabled)
-            return new QdrantSyncResultDto(false, 0, 0, 0, 0);
+        if (!await qdrant.IsConfiguredAsync(ct))
+            return new VectorSyncResultDto(false, 0, 0, 0, 0);
 
         await qdrant.EnsureCollectionAsync(ct);
         if (deleteProjectFirst && projectId is int pid)
@@ -54,7 +36,7 @@ public sealed class QdrantSyncService(
             if (batch.Count == 0) break;
 
             var embedTexts = batch.Select(r => RagDocumentService.Embeddable(r.SectionTitle, r.ChunkText)).ToList();
-            var (vecs, mode) = await gemini.EmbedDocumentsAsync(embedTexts, ct);
+            var (vecs, mode) = await gemini.EmbedDocumentsAsync(embedTexts, ct, projectId ?? batch[0].ProjectId);
             var useGemini = mode == "gemini" && vecs.Count == batch.Count;
 
             var points = new List<QdrantChunkPoint>(batch.Count);
@@ -93,6 +75,6 @@ public sealed class QdrantSyncService(
         var total = await qdrant.CountAsync(ct);
         log.LogInformation("Qdrant sync finished ({Scope}): {Synced} chunk(s) upserted ({Gemini} gemini+mock, {MockOnly} mock-only), {Total} total point(s).",
             projectId is int id ? $"project {id}" : "all projects", synced, geminiCount, mockOnlyCount, total);
-        return new QdrantSyncResultDto(true, synced, geminiCount, mockOnlyCount, total);
+        return new VectorSyncResultDto(true, synced, geminiCount, mockOnlyCount, total);
     }
 }

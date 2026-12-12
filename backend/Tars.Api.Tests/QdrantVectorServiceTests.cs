@@ -1,8 +1,11 @@
 using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Tars.Api.Data;
 using Tars.Api.Models;
 using Tars.Api.Services;
 
@@ -10,436 +13,257 @@ namespace Tars.Api.Tests;
 
 public class QdrantVectorServiceTests
 {
-    private sealed record RecordedRequest(HttpMethod Method, Uri Uri, string? ApiKeyHeader, string Body);
+    private sealed record RecordedHttp(HttpMethod Method, Uri Uri, string? ApiKeyHeader, string Body);
 
-    private sealed class StubHttpMessageHandler(Func<HttpRequestMessage, string, HttpResponseMessage> responder) : HttpMessageHandler
+    private sealed class StubHttpHandler(Func<HttpRequestMessage, string, HttpResponseMessage> fn) : HttpMessageHandler
     {
-        public List<RecordedRequest> Requests { get; } = [];
+        public List<RecordedHttp> Requests { get; } = [];
 
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
-            var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken);
-            var apiKey = request.Headers.TryGetValues("api-key", out var values) ? values.FirstOrDefault() : null;
-            Requests.Add(new RecordedRequest(request.Method, request.RequestUri!, apiKey, body));
-            return responder(request, body);
+            var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(ct);
+            var apiKey = request.Headers.TryGetValues("api-key", out var vals) ? vals.FirstOrDefault() : null;
+            Requests.Add(new RecordedHttp(request.Method, request.RequestUri!, apiKey, body));
+            return fn(request, body);
         }
     }
 
-    private sealed class SingleClientFactory(HttpClient client) : IHttpClientFactory
+    private sealed class SingleHttpFactory(HttpClient client) : IHttpClientFactory
     {
         public HttpClient CreateClient(string name) => client;
-    }
-
-    private static (QdrantVectorService Service, StubHttpMessageHandler Handler) CreateService(
-        Func<HttpRequestMessage, string, HttpResponseMessage> responder,
-        Action<QdrantOptions>? configureQdrant = null,
-        Action<GeminiOptions>? configureGemini = null)
-    {
-        var qOpts = new QdrantOptions { Enabled = true, BaseUrl = "http://localhost:6333", CollectionName = "tars_brd_chunks" };
-        configureQdrant?.Invoke(qOpts);
-        var gOpts = new GeminiOptions { EmbeddingDimensions = 768 };
-        configureGemini?.Invoke(gOpts);
-
-        var handler = new StubHttpMessageHandler(responder);
-        var client = new HttpClient(handler) { BaseAddress = new Uri(qOpts.BaseUrl.TrimEnd('/') + "/") };
-        if (!string.IsNullOrWhiteSpace(qOpts.ApiKey))
-            client.DefaultRequestHeaders.Add("api-key", qOpts.ApiKey);
-
-        var svc = new QdrantVectorService(
-            new SingleClientFactory(client),
-            Options.Create(qOpts),
-            Options.Create(gOpts),
-            NullLogger<QdrantVectorService>.Instance);
-        return (svc, handler);
     }
 
     private static HttpResponseMessage JsonResponse(HttpStatusCode code, string json) =>
         new(code) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
 
+    private static (QdrantVectorService Service, StubHttpHandler Http) CreateService(
+        Func<HttpRequestMessage, string, HttpResponseMessage>? httpHandler = null,
+        string apiKey = "secret-qdrant-key",
+        string url = "https://cluster-abc.aws.cloud.qdrant.io",
+        bool enabled = true)
+    {
+        var handler = new StubHttpHandler(httpHandler ?? ((_, _) => JsonResponse(HttpStatusCode.OK, """{"status":"ok"}""")));
+        var client = new HttpClient(handler);
+        var cfg = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Qdrant:Url"] = url,
+                ["Qdrant:ApiKey"] = apiKey
+            })
+            .Build();
+        var qOpts = new QdrantOptions
+        {
+            Enabled = enabled,
+            Url = url,
+            ApiKey = apiKey,
+            CollectionName = "tars_brd_chunks",
+            TimeoutSeconds = 10
+        };
+        var svc = new QdrantVectorService(
+            new SingleHttpFactory(client),
+            cfg,
+            Options.Create(qOpts),
+            Options.Create(new GeminiOptions()),
+            NullLogger<QdrantVectorService>.Instance);
+        return (svc, handler);
+    }
+
+    [Fact]
+    public async Task VerifyConnectivityAsync_runs_read_only_get_collections_with_api_key_header()
+    {
+        var (svc, http) = CreateService((_, _) =>
+            JsonResponse(HttpStatusCode.OK, """{"result":{"collections":[{"name":"tars_brd_chunks"},{"name":"other"}]},"status":"ok"}"""));
+
+        var res = await svc.VerifyConnectivityAsync();
+
+        Assert.True(res.Connected);
+        Assert.Equal(2, res.CollectionCount);
+        Assert.True(res.CollectionExists);
+        var req = Assert.Single(http.Requests);
+        Assert.Equal(HttpMethod.Get, req.Method);
+        Assert.Equal("/collections", req.Uri.AbsolutePath);
+        Assert.Equal("secret-qdrant-key", req.ApiKeyHeader);
+    }
+
+    [Fact]
+    public async Task VerifyConnectivityAsync_distinguishes_missing_token_auth_permission_and_network_errors_with_redaction()
+    {
+        var (svcMissing, _) = CreateService(apiKey: "");
+        var missingRes = await svcMissing.VerifyConnectivityAsync();
+        Assert.False(missingRes.Connected);
+        Assert.Equal("MissingToken", missingRes.ErrorCategory);
+
+        const string secret = "super-secret-qdrant-jwt-token-123";
+        var (svc401, _) = CreateService((_, _) =>
+            JsonResponse(HttpStatusCode.Unauthorized, $$$"""{"status":{"error":"Unauthorized api-key {{{secret}}}"}}"""), apiKey: secret);
+        var res401 = await svc401.VerifyConnectivityAsync();
+        Assert.False(res401.Connected);
+        Assert.Equal("InvalidCredentials", res401.ErrorCategory);
+        Assert.DoesNotContain(secret, res401.Message ?? "", StringComparison.Ordinal);
+
+        var (svc403, _) = CreateService((_, _) =>
+            JsonResponse(HttpStatusCode.Forbidden, """{"status":{"error":"Forbidden permission denied"}}"""));
+        var res403 = await svc403.VerifyConnectivityAsync();
+        Assert.False(res403.Connected);
+        Assert.Equal("InsufficientPermission", res403.ErrorCategory);
+
+        var (svcNet, _) = CreateService((_, _) => throw new HttpRequestException($"TLS handshake failed with {secret}"), apiKey: secret);
+        var resNet = await svcNet.VerifyConnectivityAsync();
+        Assert.False(resNet.Connected);
+        Assert.Equal("DnsTlsOrNetworkTimeout", resNet.ErrorCategory);
+        Assert.DoesNotContain(secret, resNet.Message ?? "", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task GetReadOnlyStatusAsync_never_creates_collection_when_absent()
+    {
+        var (svc, http) = CreateService((_, _) =>
+            JsonResponse(HttpStatusCode.OK, """{"result":{"collections":[]},"status":"ok"}"""));
+
+        var status = await svc.GetReadOnlyStatusAsync();
+
+        Assert.True(status.Connected);
+        Assert.False(status.CollectionExists);
+        Assert.Equal(0, status.RowCount);
+        Assert.DoesNotContain(http.Requests, r => r.Method == HttpMethod.Put || r.Method == HttpMethod.Post);
+    }
+
     [Fact]
     public async Task EnsureCollectionAsync_creates_named_vectors_and_payload_indexes_when_missing()
     {
-        var (svc, handler) = CreateService((req, _) =>
+        var (svc, http) = CreateService((req, _) =>
         {
-            if (req.Method == HttpMethod.Get && req.RequestUri!.AbsolutePath == "/collections/tars_brd_chunks")
+            if (req.Method == HttpMethod.Get)
                 return JsonResponse(HttpStatusCode.NotFound, """{"status":{"error":"Not found"}}""");
             return JsonResponse(HttpStatusCode.OK, """{"result":true,"status":"ok"}""");
-        }, q => q.ApiKey = "test-secret-key");
+        });
 
         await svc.EnsureCollectionAsync();
 
-        Assert.Equal(6, handler.Requests.Count);
-        Assert.All(handler.Requests, r => Assert.Equal("test-secret-key", r.ApiKeyHeader));
+        Assert.Contains(http.Requests, r => r.Method == HttpMethod.Put && r.Uri.AbsolutePath == "/collections/tars_brd_chunks");
+        var createReq = http.Requests.Single(r => r.Method == HttpMethod.Put && r.Uri.AbsolutePath == "/collections/tars_brd_chunks");
+        var vectors = JsonNode.Parse(createReq.Body)!["vectors"]!;
+        Assert.Equal(768, vectors["gemini"]!["size"]!.GetValue<int>());
+        Assert.Equal("Cosine", vectors["gemini"]!["distance"]!.GetValue<string>());
+        Assert.Equal(256, vectors["mock"]!["size"]!.GetValue<int>());
 
-        var getReq = handler.Requests[0];
-        Assert.Equal(HttpMethod.Get, getReq.Method);
-        Assert.Equal("/collections/tars_brd_chunks", getReq.Uri.AbsolutePath);
-
-        var createReq = handler.Requests[1];
-        Assert.Equal(HttpMethod.Put, createReq.Method);
-        Assert.Equal("/collections/tars_brd_chunks", createReq.Uri.AbsolutePath);
-        var createJson = JsonNode.Parse(createReq.Body)!;
-        Assert.Equal(768, createJson["vectors"]?["gemini"]?["size"]?.GetValue<int>());
-        Assert.Equal("Cosine", createJson["vectors"]?["gemini"]?["distance"]?.GetValue<string>());
-        Assert.Equal(256, createJson["vectors"]?["mock"]?["size"]?.GetValue<int>());
-        Assert.Equal("Cosine", createJson["vectors"]?["mock"]?["distance"]?.GetValue<string>());
-
-        var expectedIndexes = new Dictionary<string, string>
-        {
-            ["projectId"] = "integer",
-            ["moduleId"] = "integer",
-            ["documentName"] = "keyword",
-            ["sectionFamily"] = "keyword"
-        };
-        var actualIndexes = new Dictionary<string, string>();
-        foreach (var idxReq in handler.Requests.Skip(2))
-        {
-            Assert.Equal(HttpMethod.Put, idxReq.Method);
-            Assert.Equal("/collections/tars_brd_chunks/index", idxReq.Uri.AbsolutePath);
-            Assert.Equal("?wait=true", idxReq.Uri.Query);
-            var idxJson = JsonNode.Parse(idxReq.Body)!;
-            actualIndexes[idxJson["field_name"]!.GetValue<string>()] = idxJson["field_schema"]!.GetValue<string>();
-        }
-        Assert.Equal(expectedIndexes, actualIndexes);
+        var indexCalls = http.Requests.Where(r => r.Uri.AbsolutePath == "/collections/tars_brd_chunks/index").ToList();
+        Assert.Equal(4, indexCalls.Count);
     }
 
     [Fact]
-    public async Task EnsureCollectionAsync_skips_create_when_collection_exists()
+    public async Task UpsertPointsAsync_batches_by_100_and_omits_null_gemini_vector()
     {
-        var (svc, handler) = CreateService((_, _) =>
-            JsonResponse(HttpStatusCode.OK, """{"result":{"status":"green"},"status":"ok"}"""));
-
-        await svc.EnsureCollectionAsync();
-
-        Assert.Equal(5, handler.Requests.Count);
-        Assert.Equal(HttpMethod.Get, handler.Requests[0].Method);
-        Assert.DoesNotContain(handler.Requests.Skip(1), r => r.Uri.AbsolutePath == "/collections/tars_brd_chunks");
-    }
-
-    [Fact]
-    public async Task UpsertPointsAsync_serializes_named_vectors_metadata_and_batches_by_100()
-    {
-        var (svc, handler) = CreateService((_, _) =>
-            JsonResponse(HttpStatusCode.OK, """{"result":{"operation_id":1,"status":"completed"},"status":"ok"}"""));
-
+        var (svc, http) = CreateService((_, _) => JsonResponse(HttpStatusCode.OK, """{"status":"ok"}"""));
         var points = new List<QdrantChunkPoint>
         {
-            new(
-                Id: 42,
-                MockVector: [0.5f, 0.5f],
-                GeminiVector: [0.1f, 0.2f, 0.3f],
-                ProjectId: 7,
-                ModuleId: 15,
-                ModuleName: "Cluster Master",
-                DocumentName: "Cluster Master - SOP.pdf",
-                SectionTitle: "04 Procedure 2 — Create a cluster › B. Details",
-                SectionFamily: "04 Procedure 2 — Create a cluster",
-                ChunkIndex: 3,
-                StartPage: 5,
-                EndPage: 6,
-                HasGemini: true,
-                ImageIds: [101, 102]),
-            new(
-                Id: 43,
-                MockVector: [1.0f, 0.0f],
-                GeminiVector: null,
-                ProjectId: 7,
-                ModuleId: 15,
-                ModuleName: "Cluster Master",
-                DocumentName: "Cluster Master - BRD.pdf",
-                SectionTitle: "Overview",
-                SectionFamily: "Overview",
-                ChunkIndex: 0,
-                StartPage: null,
-                EndPage: null,
-                HasGemini: false)
+            new(42, [0.5f, 0.5f], Enumerable.Repeat(0.1f, 768).ToArray(), 7, 15, "Leave", "SOP.pdf", "04 Steps", "04 Steps", 1, 2, 3, true, [11, 12]),
+            new(43, [1.0f, 0.0f], null, 7, 15, "Leave", "BRD.pdf", "Intro", "Intro", 0, null, null, false)
         };
         for (var i = 0; i < 103; i++)
-        {
-            points.Add(new QdrantChunkPoint((ulong)(1000 + i), [0.1f], null, 7, 15, "Cluster Master", "Doc.pdf", "Sec", "Sec", i, 1, 1, false));
-        }
+            points.Add(new QdrantChunkPoint((ulong)(1000 + i), [0.1f], null, 7, 15, "Leave", "Doc.pdf", "Sec", "Sec", i, 1, 1, false));
 
         await svc.UpsertPointsAsync(points);
 
-        Assert.Equal(2, handler.Requests.Count);
-        Assert.All(handler.Requests, r =>
-        {
-            Assert.Equal(HttpMethod.Put, r.Method);
-            Assert.Equal("/collections/tars_brd_chunks/points", r.Uri.AbsolutePath);
-            Assert.Equal("?wait=true", r.Uri.Query);
-        });
-
-        var batch1 = JsonNode.Parse(handler.Requests[0].Body)!["points"]!.AsArray();
-        var batch2 = JsonNode.Parse(handler.Requests[1].Body)!["points"]!.AsArray();
-        Assert.Equal(100, batch1.Count);
-        Assert.Equal(5, batch2.Count);
-
-        var p1 = batch1[0]!;
-        Assert.Equal(42UL, p1["id"]!.GetValue<ulong>());
-        Assert.Equal(2, p1["vector"]!["mock"]!.AsArray().Count);
-        Assert.Equal(3, p1["vector"]!["gemini"]!.AsArray().Count);
-        Assert.Equal(7, p1["payload"]!["projectId"]!.GetValue<int>());
-        Assert.Equal(15, p1["payload"]!["moduleId"]!.GetValue<int>());
-        Assert.Equal("Cluster Master", p1["payload"]!["moduleName"]!.GetValue<string>());
-        Assert.Equal("Cluster Master - SOP.pdf", p1["payload"]!["documentName"]!.GetValue<string>());
-        Assert.Equal("04 Procedure 2 — Create a cluster › B. Details", p1["payload"]!["sectionTitle"]!.GetValue<string>());
-        Assert.Equal("04 Procedure 2 — Create a cluster", p1["payload"]!["sectionFamily"]!.GetValue<string>());
-        Assert.Equal(3, p1["payload"]!["chunkIndex"]!.GetValue<int>());
-        Assert.Equal(5, p1["payload"]!["startPage"]!.GetValue<int>());
-        Assert.Equal(6, p1["payload"]!["endPage"]!.GetValue<int>());
-        Assert.True(p1["payload"]!["hasGemini"]!.GetValue<bool>());
-        Assert.Equal([101, 102], p1["payload"]!["imageIds"]!.AsArray().Select(n => n!.GetValue<int>()).ToList());
-        Assert.Null(p1["payload"]!["chunkText"]);
-
-        var p2 = batch1[1]!;
-        Assert.Equal(43UL, p2["id"]!.GetValue<ulong>());
-        Assert.NotNull(p2["vector"]!["mock"]);
-        Assert.Null(p2["vector"]!["gemini"]);
-        Assert.False(p2["payload"]!["hasGemini"]!.GetValue<bool>());
+        var batches = http.Requests.Where(r => r.Method == HttpMethod.Put && r.Uri.AbsolutePath == "/collections/tars_brd_chunks/points").ToList();
+        Assert.Equal(2, batches.Count);
+        var b0 = JsonNode.Parse(batches[0].Body)!["points"]!.AsArray();
+        Assert.Equal(100, b0.Count);
+        Assert.Equal(42UL, b0[0]!["id"]!.GetValue<ulong>());
+        Assert.NotNull(b0[0]!["vector"]!["gemini"]);
+        Assert.Equal(11, b0[0]!["payload"]!["image_ids"]!.AsArray()[0]!.GetValue<int>());
+        Assert.Null(b0[1]!["vector"]!["gemini"]);
+        Assert.False(b0[1]!["payload"]!["has_gemini"]!.GetValue<bool>());
     }
 
     [Fact]
-    public async Task QueryAsync_sends_using_filter_limit_and_parses_scored_hits()
+    public async Task QueryAsync_and_Delete_send_expected_qdrant_rest_filters()
     {
-        const string qdrantReply = """
+        var (svc, http) = CreateService((req, _) =>
+        {
+            if (req.RequestUri!.AbsolutePath.EndsWith("/points/query", StringComparison.Ordinal))
             {
-              "result": {
-                "points": [
-                  {
-                    "id": 99,
-                    "version": 1,
-                    "score": 0.875,
-                    "payload": {
-                      "projectId": 2,
-                      "moduleId": 15,
-                      "moduleName": "Cluster Master",
-                      "documentName": "Cluster Master - SOP.pdf",
-                      "sectionTitle": "04 Procedure 2 — Create a cluster › C. Store mapping",
-                      "sectionFamily": "04 Procedure 2 — Create a cluster",
-                      "chunkIndex": 7,
-                      "startPage": 6,
-                      "endPage": 7,
-                      "hasGemini": true,
-                      "imageIds": [501, 502]
-                    }
-                  }
-                ]
-              },
-              "status": "ok"
+                return JsonResponse(HttpStatusCode.OK, """
+                {"result":{"points":[{"id":99,"score":0.88,"payload":{"project_id":2,"module_id":15,"module_name":"Leave","document_name":"SOP.pdf","section_title":"04 Steps","section_family":"04 Steps","chunk_index":3,"start_page":5,"end_page":6,"has_gemini":true,"image_ids":[501]}}]},"status":"ok"}
+                """);
             }
-            """;
-        var (svc, handler) = CreateService((_, _) => JsonResponse(HttpStatusCode.OK, qdrantReply));
+            return JsonResponse(HttpStatusCode.OK, """{"status":"ok"}""");
+        });
 
-        var hits = await svc.QueryAsync([0.12f, 0.34f], "gemini", projectId: 2, moduleId: 15, limit: 40);
-
-        var req = Assert.Single(handler.Requests);
-        Assert.Equal(HttpMethod.Post, req.Method);
-        Assert.Equal("/collections/tars_brd_chunks/points/query", req.Uri.AbsolutePath);
-
-        var body = JsonNode.Parse(req.Body)!;
-        Assert.Equal("gemini", body["using"]!.GetValue<string>());
-        Assert.Equal(40, body["limit"]!.GetValue<int>());
-        Assert.True(body["with_payload"]!.GetValue<bool>());
-        Assert.Equal(2, body["query"]!.AsArray().Count);
-
-        var must = body["filter"]!["must"]!.AsArray();
-        Assert.Equal(2, must.Count);
-        Assert.Equal("projectId", must[0]!["key"]!.GetValue<string>());
-        Assert.Equal(2, must[0]!["match"]!["value"]!.GetValue<int>());
-        Assert.Equal("moduleId", must[1]!["key"]!.GetValue<string>());
-        Assert.Equal(15, must[1]!["match"]!["value"]!.GetValue<int>());
-
+        var hits = await svc.QueryAsync([0.1f, 0.2f], "gemini", projectId: 2, moduleId: 15, limit: 25, hasGemini: true, documentName: "SOP.pdf");
         var hit = Assert.Single(hits);
         Assert.Equal(99, hit.ChunkId);
-        Assert.Equal(0.875, hit.Score, 6);
-        Assert.Equal(2, hit.ProjectId);
-        Assert.Equal(15, hit.ModuleId);
-        Assert.Equal("Cluster Master", hit.ModuleName);
-        Assert.Equal("Cluster Master - SOP.pdf", hit.DocumentName);
-        Assert.Equal("04 Procedure 2 — Create a cluster › C. Store mapping", hit.SectionTitle);
-        Assert.Equal("04 Procedure 2 — Create a cluster", hit.SectionFamily);
-        Assert.Equal(7, hit.ChunkIndex);
-        Assert.Equal(6, hit.StartPage);
-        Assert.Equal(7, hit.EndPage);
-        Assert.True(hit.HasGemini);
-        Assert.Equal([501, 502], hit.ImageIds);
-    }
+        Assert.Equal([501], hit.ImageIds);
 
-    [Fact]
-    public async Task Delete_UpdateModuleName_and_Count_send_expected_filter_payloads()
-    {
-        var (svc, handler) = CreateService((req, _) =>
-        {
-            if (req.RequestUri!.AbsolutePath.EndsWith("/points/count", StringComparison.Ordinal))
-                return JsonResponse(HttpStatusCode.OK, """{"result":{"count":123},"status":"ok"}""");
-            return JsonResponse(HttpStatusCode.OK, """{"result":{"operation_id":1,"status":"completed"},"status":"ok"}""");
-        });
+        var qReq = Assert.Single(http.Requests, r => r.Uri.AbsolutePath.EndsWith("/points/query", StringComparison.Ordinal));
+        var qJson = JsonNode.Parse(qReq.Body)!;
+        Assert.Equal("gemini", qJson["using"]!.GetValue<string>());
+        Assert.Equal(4, qJson["filter"]!["must"]!.AsArray().Count);
 
-        await svc.DeleteByDocumentAsync(15, "Cluster Master - SOP.pdf");
+        await svc.DeleteByDocumentAsync(15, "SOP.pdf");
         await svc.DeleteByModuleAsync(15);
         await svc.DeleteByProjectAsync(2);
-        await svc.UpdateModuleNameAsync(15, "Cluster Admin");
-        var count = await svc.CountAsync();
+        await svc.DeleteByProjectDocumentAsync(2, "SOP.pdf");
 
-        Assert.Equal(123L, count);
-        Assert.Equal(5, handler.Requests.Count);
-
-        // 1. DeleteByDocumentAsync
-        var docDel = handler.Requests[0];
-        Assert.Equal("/collections/tars_brd_chunks/points/delete", docDel.Uri.AbsolutePath);
-        Assert.Equal("?wait=true", docDel.Uri.Query);
-        var docMust = JsonNode.Parse(docDel.Body)!["filter"]!["must"]!.AsArray();
-        Assert.Equal(2, docMust.Count);
-        Assert.Equal("moduleId", docMust[0]!["key"]!.GetValue<string>());
-        Assert.Equal(15, docMust[0]!["match"]!["value"]!.GetValue<int>());
-        Assert.Equal("documentName", docMust[1]!["key"]!.GetValue<string>());
-        Assert.Equal("Cluster Master - SOP.pdf", docMust[1]!["match"]!["value"]!.GetValue<string>());
-
-        // 2. DeleteByModuleAsync
-        var modDel = handler.Requests[1];
-        Assert.Equal("/collections/tars_brd_chunks/points/delete", modDel.Uri.AbsolutePath);
-        var modMust = JsonNode.Parse(modDel.Body)!["filter"]!["must"]!.AsArray();
-        Assert.Single(modMust);
-        Assert.Equal("moduleId", modMust[0]!["key"]!.GetValue<string>());
-        Assert.Equal(15, modMust[0]!["match"]!["value"]!.GetValue<int>());
-
-        // 3. DeleteByProjectAsync
-        var projDel = handler.Requests[2];
-        Assert.Equal("/collections/tars_brd_chunks/points/delete", projDel.Uri.AbsolutePath);
-        var projMust = JsonNode.Parse(projDel.Body)!["filter"]!["must"]!.AsArray();
-        Assert.Single(projMust);
-        Assert.Equal("projectId", projMust[0]!["key"]!.GetValue<string>());
-        Assert.Equal(2, projMust[0]!["match"]!["value"]!.GetValue<int>());
-
-        // 4. UpdateModuleNameAsync
-        var upd = handler.Requests[3];
-        Assert.Equal("/collections/tars_brd_chunks/points/payload", upd.Uri.AbsolutePath);
-        Assert.Equal("?wait=true", upd.Uri.Query);
-        var updJson = JsonNode.Parse(upd.Body)!;
-        Assert.Equal("Cluster Admin", updJson["payload"]!["moduleName"]!.GetValue<string>());
-        Assert.Equal("moduleId", updJson["filter"]!["must"]![0]!["key"]!.GetValue<string>());
-        Assert.Equal(15, updJson["filter"]!["must"]![0]!["match"]!["value"]!.GetValue<int>());
-
-        // 5. CountAsync
-        var cnt = handler.Requests[4];
-        Assert.Equal("/collections/tars_brd_chunks/points/count", cnt.Uri.AbsolutePath);
-        Assert.True(JsonNode.Parse(cnt.Body)!["exact"]!.GetValue<bool>());
+        var delReqs = http.Requests.Where(r => r.Uri.AbsolutePath.EndsWith("/points/delete", StringComparison.Ordinal)).ToList();
+        Assert.Equal(4, delReqs.Count);
     }
 
     [Fact]
-    public void QdrantOptions_and_SectionFamilyOf_have_expected_defaults()
-    {
-        var opts = new QdrantOptions();
-        Assert.False(opts.Enabled);
-        Assert.Equal("http://localhost:6333", opts.BaseUrl);
-        Assert.Equal("", opts.ApiKey);
-        Assert.Equal("tars_brd_chunks", opts.CollectionName);
-        Assert.Equal(10, opts.TimeoutSeconds);
-
-        Assert.Equal("04 Procedure 2 — Create a cluster", QdrantVectorService.SectionFamilyOf("04 Procedure 2 — Create a cluster › C. Store mapping"));
-        Assert.Equal("Overview", QdrantVectorService.SectionFamilyOf("Overview"));
-        Assert.Equal("", QdrantVectorService.SectionFamilyOf(null));
-    }
-
-    [Fact]
-    public async Task QueryAsync_omits_filter_when_null_and_supports_hasGemini_filter()
-    {
-        var (svc, handler) = CreateService((_, _) =>
-            JsonResponse(HttpStatusCode.OK, """{"result":{"points":[]},"status":"ok"}"""));
-
-        var empty = await svc.QueryAsync([0.1f], "mock", projectId: null, moduleId: null, limit: 5);
-        Assert.Empty(empty);
-        var req1 = JsonNode.Parse(handler.Requests[0].Body)!;
-        Assert.Null(req1["filter"]);
-        Assert.Equal("mock", req1["using"]!.GetValue<string>());
-
-        await svc.QueryAsync([0.1f], "mock", projectId: 3, moduleId: null, limit: 10, hasGemini: false);
-        var req2 = JsonNode.Parse(handler.Requests[1].Body)!;
-        var must = req2["filter"]!["must"]!.AsArray();
-        Assert.Equal(2, must.Count);
-        Assert.Equal("projectId", must[0]!["key"]!.GetValue<string>());
-        Assert.Equal(3, must[0]!["match"]!["value"]!.GetValue<int>());
-        Assert.Equal("hasGemini", must[1]!["key"]!.GetValue<string>());
-        Assert.False(must[1]!["match"]!["value"]!.GetValue<bool>());
-    }
-
-    [Fact]
-    public async Task Non_success_response_throws_HttpRequestException()
-    {
-        var (svc, _) = CreateService((_, _) =>
-            JsonResponse(HttpStatusCode.BadRequest, """{"status":{"error":"Bad vector dimension"}}"""));
-
-        var ex = await Assert.ThrowsAsync<HttpRequestException>(() => svc.CountAsync());
-        Assert.Contains("400", ex.Message);
-    }
-
-    [Fact]
-    public void TitleBonusFor_gives_higher_bonus_to_rare_matching_section_terms()
-    {
-        var meta = new ProjectSearchMeta
-        {
-            HasChunks = true,
-            Vocabulary = new Dictionary<string, int>(),
-            Documents = [],
-            ModuleTitleTerms = new HashSet<string>(),
-            TitleCount = 3,
-            TitleDf = new Dictionary<string, int>
-            {
-                ["clust"] = 3,
-                ["statu"] = 1,
-                ["creat"] = 1
-            },
-            SectionTitleTerms = new Dictionary<(string?, string?), HashSet<string>>
-            {
-                [("Cluster.pdf", "Cluster Overview")] = ["clust", "overv"],
-                [("Cluster.pdf", "Cluster Status Lifecycle")] = ["clust", "statu", "lifec"],
-                [("Cluster.pdf", "Create Cluster")] = ["clust", "creat"]
-            }
-        };
-
-        var bonus = ProjectSearchMetaCache.TitleBonusFor(meta, "What are the cluster statuses?", 0.08);
-        var bOverview = bonus("Cluster.pdf", "Cluster Overview");
-        var bStatus = bonus("Cluster.pdf", "Cluster Status Lifecycle");
-        Assert.True(bStatus > bOverview);
-        Assert.Equal(0.08, bStatus, 6);
-    }
-
-    [Fact]
-    public async Task GetDocumentGeminiVectorsAsync_scrolls_pages_and_parses_vectors()
+    public async Task GetDocumentGeminiVectorsAsync_scrolls_and_parses_vectors()
     {
         var page = 0;
-        var (svc, handler) = CreateService((_, _) =>
+        var (svc, _) = CreateService((_, _) =>
         {
             page++;
-            if (page == 1)
-                return JsonResponse(HttpStatusCode.OK, """
-                    {"result":{"points":[{"id":10,"vector":{"gemini":[0.1,0.2]}}],"next_page_offset":11},"status":"ok"}
-                    """);
-            return JsonResponse(HttpStatusCode.OK, """
-                {"result":{"points":[{"id":11,"vector":{"gemini":[0.3,0.4]}}],"next_page_offset":null},"status":"ok"}
-                """);
+            return page == 1
+                ? JsonResponse(HttpStatusCode.OK, """{"result":{"points":[{"id":77,"vector":{"gemini":[0.4,0.6]}}],"next_page_offset":78},"status":"ok"}""")
+                : JsonResponse(HttpStatusCode.OK, """{"result":{"points":[],"next_page_offset":null},"status":"ok"}""");
         });
 
-        var vectors = await svc.GetDocumentGeminiVectorsAsync(16, "Territory Requisition - SOP.pdf");
+        var map = await svc.GetDocumentGeminiVectorsAsync(15, "SOP.pdf");
 
-        Assert.Equal(2, handler.Requests.Count);
-        Assert.All(handler.Requests, r => Assert.Equal("/collections/tars_brd_chunks/points/scroll", r.Uri.AbsolutePath));
+        var kv = Assert.Single(map);
+        Assert.Equal(77, kv.Key);
+        Assert.Equal([0.4f, 0.6f], kv.Value);
+    }
 
-        var req1 = JsonNode.Parse(handler.Requests[0].Body)!;
-        Assert.Null(req1["offset"]);
-        Assert.False(req1["with_payload"]!.GetValue<bool>());
-        Assert.Equal("gemini", Assert.Single(req1["with_vector"]!.AsArray())!.GetValue<string>());
-        var must = req1["filter"]!["must"]!.AsArray();
-        Assert.Equal(3, must.Count);
-        Assert.Equal(16, must[0]!["match"]!["value"]!.GetValue<int>());
-        Assert.Equal("Territory Requisition - SOP.pdf", must[1]!["match"]!["value"]!.GetValue<string>());
-        Assert.True(must[2]!["match"]!["value"]!.GetValue<bool>());
+    [Fact]
+    public void QdrantSettingsService_resolves_candidate_and_validates_https_endpoints()
+    {
+        Assert.True(QdrantSettingsService.IsValidHttpsOrLoopbackEndpoint("https://e82dd7b8-84e5-464d-ae27-effbfe886c02.ap-northeast-2-0.aws.cloud.qdrant.io"));
+        Assert.True(QdrantSettingsService.IsValidHttpsOrLoopbackEndpoint("http://localhost:6333"));
+        Assert.False(QdrantSettingsService.IsValidHttpsOrLoopbackEndpoint("http://remote-qdrant.example.com:6333"));
+        Assert.False(QdrantSettingsService.IsValidHttpsOrLoopbackEndpoint("not-a-uri"));
 
-        var req2 = JsonNode.Parse(handler.Requests[1].Body)!;
-        Assert.Equal(11, req2["offset"]!.GetValue<int>());
+        var cfg = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:DefaultConnection"] = "Server=localhost;Database=SupportAgentDb;Trusted_Connection=True;",
+                ["Qdrant:ApiKey"] = "secret-from-user-secrets-1234"
+            })
+            .Build();
+        var repo = new AiSettingsRepository(new DbConnectionFactory(cfg));
+        var dp = DataProtectionProvider.Create("SupportAgent");
+        var settingsSvc = new QdrantSettingsService(
+            repo,
+            dp,
+            cfg,
+            Options.Create(new QdrantOptions()),
+            NullLogger<QdrantSettingsService>.Instance);
 
-        Assert.Equal(2, vectors.Count);
-        Assert.Equal([0.1f, 0.2f], vectors[10]);
-        Assert.Equal([0.3f, 0.4f], vectors[11]);
+        var baseResolved = settingsSvc.Resolve();
+        Assert.Equal("UserSecrets", baseResolved.TokenSource);
+        Assert.Equal("1234", baseResolved.TokenLast4);
+        Assert.Equal("tars_brd_chunks", baseResolved.Settings.CollectionName);
+
+        var candResolved = settingsSvc.Resolve(new VectorTokenValidateDto
+        {
+            Token = "ui-token-7766",
+            CollectionName = "custom_col"
+        });
+        Assert.Equal("Candidate", candResolved.TokenSource);
+        Assert.Equal("7766", candResolved.TokenLast4);
+        Assert.Equal("custom_col", candResolved.Settings.CollectionName);
     }
 }

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Tars.Api.Models;
@@ -89,7 +90,7 @@ public class MultiTurnConversationTests
         }
     ];
 
-    private static (KnowledgeService.RankedCandidate? Gate, List<KnowledgeService.RankedCandidate> Top) RunMockTurn(
+    private static (ChatRagService.RankedCandidate? Gate, List<ChatRagService.RankedCandidate> Top) RunMockTurn(
         string question, List<KnowledgeTurnDto> history, ProjectModule backgroundScreen)
     {
         var opts = new KnowledgeOptions();
@@ -97,8 +98,8 @@ public class MultiTurnConversationTests
         var moduleTerms = Modules.SelectMany(m => ProjectSearchMetaCache.TitleTerms(m.ModuleName)).ToHashSet(StringComparer.Ordinal);
         var asked = QuerySpelling.Correct(question, vocab);
 
-        var anchor = KnowledgeService.ResolveConversationAnchor(asked, history, Modules, Docs, opts.OutOfScopeMessage);
-        var searchTexts = KnowledgeService.BuildSearchTexts(asked, anchor, vocab, moduleTerms);
+        var anchor = ChatRagService.ResolveConversationAnchor(asked, history, Modules, Docs, opts.OutOfScopeMessage);
+        var searchTexts = ChatRagService.BuildSearchTexts(asked, anchor, vocab, moduleTerms);
 
         const int dims = GeminiClientService.MockDimensions;
         double Scaled(double cos) => (cos - opts.MinScoreMock) / Math.Max(0.05, 1 - opts.MinScoreMock);
@@ -117,7 +118,7 @@ public class MultiTurnConversationTests
                 var followMargin = Scaled(rawFollow) - opts.FollowUpPenalty;
                 if (followMargin > margin) { raw = rawFollow; margin = followMargin; }
             }
-            return new KnowledgeService.ScoredCandidate(c.ChunkId, c.ModuleId, c.ModuleName, c.DocumentName, c.SectionTitle, dims, raw, margin, raw0, margin0);
+            return new ChatRagService.ScoredCandidate(c.ChunkId, c.ModuleId, c.ModuleName, c.DocumentName, c.SectionTitle, dims, raw, margin, raw0, margin0);
         });
 
         var sectionTitleTerms = Corpus.Select(c => (c.DocumentName, c.SectionTitle)).Distinct()
@@ -137,7 +138,7 @@ public class MultiTurnConversationTests
             TitleDf = titleDf,
             SectionTitleTerms = sectionTitleTerms
         };
-        return KnowledgeService.RankCandidates(scored, opts, backgroundScreen.ModuleId, anchor, ProjectSearchMetaCache.TitleBonusFor(meta, asked, opts.TitleMatchWeight), asked);
+        return ChatRagService.RankCandidates(scored, opts, backgroundScreen.ModuleId, anchor, ProjectSearchMetaCache.TitleBonusFor(meta, asked, opts.TitleMatchWeight), asked);
     }
 
     [Fact]
@@ -214,7 +215,7 @@ public class MultiTurnConversationTests
             new() { Role = "user", Text = "thanks" }
         };
 
-        var anchor = KnowledgeService.ResolveConversationAnchor("Who approves the head count requisition?", history, Modules, Docs);
+        var anchor = ChatRagService.ResolveConversationAnchor("Who approves the head count requisition?", history, Modules, Docs);
         Assert.Equal(ClusterModule.ModuleId, anchor.ActiveModuleId);
         Assert.Equal("What if no position is free?", anchor.LastValidUser);
         Assert.False(anchor.IsExplicitSwitch);
@@ -234,7 +235,7 @@ public class MultiTurnConversationTests
     public void RankCandidates_strict_gate_prevents_anchor_or_followup_from_rescuing_off_topic_queries()
     {
         var opts = new KnowledgeOptions();
-        var anchor = new KnowledgeService.ConversationAnchor(
+        var anchor = new ChatRagService.ConversationAnchor(
             ExplicitModuleId: null,
             AnchoredModuleId: ClusterModule.ModuleId,
             ActiveModuleName: "Cluster Master",
@@ -245,11 +246,11 @@ public class MultiTurnConversationTests
         // 1. Multi-word off-topic query inflated only by follow-up history prefix (Margin=+0.15, StandaloneMargin=-0.25) -> stays Gated < 0
         var offTopicCandidates = new[]
         {
-            new KnowledgeService.ScoredCandidate(
+            new ChatRagService.ScoredCandidate(
                 203, ClusterModule.ModuleId, "Cluster Master", "Cluster Master - BRD.pdf", "07 Depot setup check",
                 768, RawCosine: 0.62, Margin: 0.15, StandaloneCosine: 0.44, StandaloneMargin: -0.25)
         };
-        var (offTopicGate, _) = KnowledgeService.RankCandidates(
+        var (offTopicGate, _) = ChatRagService.RankCandidates(
             offTopicCandidates, opts, TerritoryModule.ModuleId, anchor, (_, _) => 0,
             "What is the weather forecast tomorrow in Mumbai?");
         Assert.NotNull(offTopicGate);
@@ -258,11 +259,11 @@ public class MultiTurnConversationTests
         // 2. Near-gate miss (-0.06 <= -0.05) -> ConversationTopicBoost (+0.08) + AnchoredDocumentBoost (+0.03) cannot rescue Gated >= 0
         var nearMissCandidates = new[]
         {
-            new KnowledgeService.ScoredCandidate(
+            new ChatRagService.ScoredCandidate(
                 203, ClusterModule.ModuleId, "Cluster Master", "Cluster Master - BRD.pdf", "07 Depot setup check",
                 768, RawCosine: 0.523, Margin: -0.06, StandaloneCosine: 0.523, StandaloneMargin: -0.06)
         };
-        var (nearMissGate, _) = KnowledgeService.RankCandidates(
+        var (nearMissGate, _) = ChatRagService.RankCandidates(
             nearMissCandidates, opts, TerritoryModule.ModuleId, anchor, (_, _) => 0,
             "Can I inspect logs?");
         Assert.NotNull(nearMissGate);
@@ -278,7 +279,7 @@ public class MultiTurnConversationTests
             new() { Role = "assistant", Text = "Open Cluster Master.", ModuleName = "Cluster Master", Documents = ["Cluster Master - BRD.pdf"] }
         };
 
-        var anchor = KnowledgeService.ResolveConversationAnchor("give me the sop", history, Modules, Docs);
+        var anchor = ChatRagService.ResolveConversationAnchor("give me the sop", history, Modules, Docs);
         Assert.Equal(ClusterModule.ModuleId, anchor.ActiveModuleId);
 
         var matches = DocumentMatcher.Match("give me the sop", Docs, "How do I create a cluster?", anchor.ActiveModuleId, anchor.AnchoredDocuments);
@@ -298,7 +299,7 @@ public class MultiTurnConversationTests
             new() { Role = "assistant", Text = "An automatic head count requisition is raised.", ModuleName = "Cluster Master", Documents = ["Cluster Master - BRD.pdf"] }
         };
 
-        var anchor = KnowledgeService.ResolveConversationAnchor("How do I raise a territory requisition?", history, Modules, Docs);
+        var anchor = ChatRagService.ResolveConversationAnchor("How do I raise a territory requisition?", history, Modules, Docs);
         Assert.True(anchor.IsExplicitSwitch);
         Assert.Equal(TerritoryModule.ModuleId, anchor.ExplicitModuleId);
         Assert.Null(anchor.AnchoredModuleId);
@@ -306,7 +307,7 @@ public class MultiTurnConversationTests
 
         var vocab = QuerySpelling.Vocabulary(Corpus.SelectMany(c => new[] { c.ModuleName, c.SectionTitle, c.ChunkText }));
         var modTerms = Modules.SelectMany(m => ProjectSearchMetaCache.TitleTerms(m.ModuleName)).ToHashSet(StringComparer.Ordinal);
-        var searchTexts = KnowledgeService.BuildSearchTexts("How do I raise a territory requisition?", anchor, vocab, modTerms);
+        var searchTexts = ChatRagService.BuildSearchTexts("How do I raise a territory requisition?", anchor, vocab, modTerms);
         Assert.Single(searchTexts);
 
         var (g, top) = RunMockTurn("How do I raise a territory requisition?", history, ClusterModule);
@@ -319,50 +320,52 @@ public class MultiTurnConversationTests
     [Fact]
     public async Task Qdrant_parallel_module_query_prevents_large_rival_module_crowd_out()
     {
-        var requests = new List<(string? FilterJson, int? ModuleIdFilter)>();
-        var handler = new StubHandler((req, body) =>
+        var requests = new List<int?>();
+        var handler = new StubHttpHandler((_, body) =>
         {
-            var json = JsonNode.Parse(body)!;
-            var must = json["filter"]?["must"]?.AsArray();
-            var modFilter = must?.FirstOrDefault(m => m?["key"]?.GetValue<string>() == "moduleId")?["match"]?["value"]?.GetValue<int>();
-            requests.Add((body, modFilter));
+            var must = JsonNode.Parse(body)?["filter"]?["must"] as JsonArray;
+            int? modFilter = null;
+            if (must is not null)
+            {
+                foreach (var cond in must)
+                {
+                    if (cond?["key"]?.GetValue<string>() == "module_id")
+                        modFilter = cond["match"]?["value"]?.GetValue<int>();
+                }
+            }
+            requests.Add(modFilter);
 
-            // Simulate project-wide query crowded out by 40 Territory Requisition chunks (score 0.72),
+            // Simulate project-wide query crowded out by Territory Requisition chunks (score 0.72),
             // while module-filtered query (moduleId = 15) rescues Cluster Master chunks (score 0.71).
-            var reply = modFilter == ClusterModule.ModuleId
+            var payload = modFilter == ClusterModule.ModuleId
                 ? """
-                  {
-                    "result": {
-                      "points": [
-                        { "id": 203, "score": 0.71, "payload": { "projectId": 2, "moduleId": 15, "moduleName": "Cluster Master", "documentName": "Cluster Master - BRD.pdf", "sectionTitle": "07 Depot setup check and automatic head count requisition", "chunkIndex": 2 } }
-                      ]
-                    },
-                    "status": "ok"
-                  }
+                  {"result":{"points":[{"id":203,"score":0.71,"payload":{"project_id":2,"module_id":15,"module_name":"Cluster Master","document_name":"Cluster Master - BRD.pdf","section_title":"07 Depot setup check and automatic head count requisition","section_family":"07 Depot setup check and automatic head count requisition","chunk_index":2,"has_gemini":true}}]},"status":"ok"}
                   """
                 : """
-                  {
-                    "result": {
-                      "points": [
-                        { "id": 102, "score": 0.72, "payload": { "projectId": 2, "moduleId": 4, "moduleName": "Territory Requisition", "documentName": "Territory Requisition - BRD.pdf", "sectionTitle": "11 Approval screen and review", "chunkIndex": 1 } }
-                      ]
-                    },
-                    "status": "ok"
-                  }
+                  {"result":{"points":[{"id":102,"score":0.72,"payload":{"project_id":2,"module_id":4,"module_name":"Territory Requisition","document_name":"Territory Requisition - BRD.pdf","section_title":"11 Approval screen and review","section_family":"11 Approval screen and review","chunk_index":1,"has_gemini":true}}]},"status":"ok"}
                   """;
-            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(reply, Encoding.UTF8, "application/json") };
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(payload, Encoding.UTF8, "application/json")
+            };
         });
 
-        var client = new HttpClient(handler) { BaseAddress = new Uri("http://localhost:6333/") };
+        var cfg = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Qdrant:Url"] = "https://test-cluster.cloud.qdrant.io",
+            ["Qdrant:ApiKey"] = "test-api-key"
+        }).Build();
+
         var qdrant = new QdrantVectorService(
-            new SingleFactory(client),
-            Options.Create(new QdrantOptions { Enabled = true, CollectionName = "tars_brd_chunks" }),
+            new SingleHttpFactory(new HttpClient(handler)),
+            cfg,
+            Options.Create(new QdrantOptions { Enabled = true, CollectionName = "tars_brd_chunks", ApiKey = "test-api-key" }),
             Options.Create(new GeminiOptions()),
             NullLogger<QdrantVectorService>.Instance);
 
         var opts = new KnowledgeOptions();
         double Scaled(double cos, int dims) => (cos - opts.MinScore) / Math.Max(0.05, 1 - opts.MinScore);
-        var anchor = new KnowledgeService.ConversationAnchor(
+        var anchor = new ChatRagService.ConversationAnchor(
             ExplicitModuleId: null,
             AnchoredModuleId: ClusterModule.ModuleId,
             ActiveModuleName: ClusterModule.ModuleName,
@@ -370,7 +373,7 @@ public class MultiTurnConversationTests
             LastValidUser: "What if no position is free?",
             IsExplicitSwitch: false);
 
-        var candidates = await KnowledgeService.QueryQdrantCandidatesAsync(
+        var candidates = await ChatRagService.QueryQdrantCandidatesAsync(
             qdrant, projectId: 2, activeModuleId: anchor.ActiveModuleId,
             vectors: [[0.1f, 0.2f], [0.3f, 0.4f]],
             vectorName: "gemini", dims: 768, limit: 40, hasGemini: null,
@@ -378,10 +381,10 @@ public class MultiTurnConversationTests
 
         // Both project-wide (null moduleId) and anchored module (15) queries ran for q[0] and q[1] = 4 requests
         Assert.Equal(4, requests.Count);
-        Assert.Equal(2, requests.Count(r => r.ModuleIdFilter == null));
-        Assert.Equal(2, requests.Count(r => r.ModuleIdFilter == ClusterModule.ModuleId));
+        Assert.Equal(2, requests.Count(m => m == null));
+        Assert.Equal(2, requests.Count(m => m == ClusterModule.ModuleId));
 
-        var (gate, top) = KnowledgeService.RankCandidates(candidates.Values, opts, TerritoryModule.ModuleId, anchor, (_, _) => 0);
+        var (gate, top) = ChatRagService.RankCandidates(candidates.Values, opts, TerritoryModule.ModuleId, anchor, (_, _) => 0);
         Assert.NotNull(gate);
         Assert.True(gate!.Gated >= 0);
         Assert.Equal(ClusterModule.ModuleId, top[0].ModuleId);
@@ -404,24 +407,187 @@ public class MultiTurnConversationTests
         };
 
         // Anchored to Cluster Master (15), so Territory Requisition (4) lead must not stitch sibling chunks
-        var locked = KnowledgeService.StitchSectionFamily(excerpts, activeModuleId: 15, candidates);
+        var locked = ChatRagService.StitchSectionFamily(excerpts, activeModuleId: 15, candidates);
         Assert.Equal(2, locked.Count);
 
         // Anchored to Territory Requisition (4), stitching proceeds within (4, Territory Requisition - SOP.pdf)
-        var stitched = KnowledgeService.StitchSectionFamily(excerpts, activeModuleId: 4, candidates);
+        var stitched = ChatRagService.StitchSectionFamily(excerpts, activeModuleId: 4, candidates);
         Assert.Equal(3, stitched.Count);
+
+        // Single-chunk lead also stitches its remaining section family chunks (important when only chunk 1 ranked in top-K)
+        var singleStitched = ChatRagService.StitchSectionFamily([excerpts[0]], activeModuleId: 4, candidates);
+        Assert.Equal(3, singleStitched.Count);
     }
 
-    private sealed class StubHandler(Func<HttpRequestMessage, string, HttpResponseMessage> fn) : HttpMessageHandler
+    [Fact]
+    public void Container_module_elaborations_stay_anchored_to_active_doc_and_normalize_compounds()
     {
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        var container = new ProjectModule { ModuleId = 1, ProjectId = 7, ModuleName = "Project Knowledge" };
+        List<ProjectModule> singleModule = [container];
+        List<DocumentMatcher.Doc> containerDocs =
+        [
+            new(1, "Project Knowledge", "Territory_Requisition_SOP_Depot_Admin.docx"),
+            new(1, "Project Knowledge", "HEAD_COUNT_REQUISITION_MANUAL_SOP_Sub_Function_Head.docx"),
+            new(1, "Project Knowledge", "HEAD_COUNT_REQUISITION_MANUAL_SOP_HR_SPOC_(Off-roll).docx"),
+            new(1, "Project Knowledge", "SOP_Function_Head.pdf")
+        ];
+
+        List<ProjectChunk> containerCorpus =
+        [
+            new()
+            {
+                ChunkId = 1, ModuleId = 1, ModuleName = "Project Knowledge",
+                DocumentName = "Territory_Requisition_SOP_Depot_Admin.docx", ChunkIndex = 0,
+                SectionTitle = "01 Raise Territory Requisition",
+                ChunkText = "Open Recruitment > Requisition (On role) > Territory Requisition and click Add New."
+            },
+            new()
+            {
+                ChunkId = 2, ModuleId = 1, ModuleName = "Project Knowledge",
+                DocumentName = "HEAD_COUNT_REQUISITION_MANUAL_SOP_Sub_Function_Head.docx", ChunkIndex = 0,
+                SectionTitle = "02 Off-role Head Count Requisition Workflow",
+                ChunkText = "For off-role operations, HR SPOC (Off-roll) raises a manual head count requisition routed to Sub Function Head for review, edit, approve, or reject."
+            },
+            new()
+            {
+                ChunkId = 3, ModuleId = 1, ModuleName = "Project Knowledge",
+                DocumentName = "HEAD_COUNT_REQUISITION_MANUAL_SOP_HR_SPOC_(Off-roll).docx", ChunkIndex = 1,
+                SectionTitle = "03 Edit and Track Manual Requisition",
+                ChunkText = "HR SPOC (Off-roll) can edit a manual head count requisition while its status is SUBMITTED; approval creates a position automatically."
+            },
+            new()
+            {
+                ChunkId = 4, ModuleId = 1, ModuleName = "Project Knowledge",
+                DocumentName = "SOP_Function_Head.pdf", ChunkIndex = 0,
+                SectionTitle = "05 Overview of Outside-Depot Transfers",
+                ChunkText = "Detailed overview of outside-depot department transfers for on-role associates."
+            }
+        ];
+
+        var vocab = QuerySpelling.Vocabulary(containerCorpus.SelectMany(c => new[] { c.SectionTitle, c.ChunkText }));
+        Assert.Equal("Tell me about off-role operations", QuerySpelling.Correct("Tell me about offrole operations", vocab));
+
+        // History spans two unrelated topics inside the same "Project Knowledge" container;
+        // also uses extension-less DocumentTitle strings as saved in ChatMessages.SourcesJson.
+        var history = new List<KnowledgeTurnDto>
         {
-            var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken);
+            new() { Role = "user", Text = "How to raise territory requisition?" },
+            new()
+            {
+                Role = "assistant",
+                Text = "Open Territory Requisition and click Add New.",
+                ModuleName = "Project Knowledge",
+                Documents = ["Territory_Requisition_SOP_Depot_Admin"]
+            },
+            new() { Role = "user", Text = "Tell me about offrole operations" },
+            new()
+            {
+                Role = "assistant",
+                Text = "HR SPOC (Off-roll) raises a manual head count requisition.",
+                ModuleName = "Project Knowledge",
+                Documents = ["HEAD_COUNT_REQUISITION_MANUAL_SOP_Sub_Function_Head"]
+            },
+            new() { Role = "user", Text = "Give me a detailed overview with images" },
+            new()
+            {
+                Role = "assistant",
+                Text = "The off-role manual head count requisition is reviewed by Sub Function Head.",
+                ModuleName = "Project Knowledge",
+                Documents = ["HEAD_COUNT_REQUISITION_MANUAL_SOP_Sub_Function_Head", "HEAD_COUNT_REQUISITION_MANUAL_SOP_HR_SPOC_(Off-roll)"]
+            }
+        };
+
+        var asked = QuerySpelling.Correct("can you please elaborate?", vocab);
+        var anchor = ChatRagService.ResolveConversationAnchor(asked, history, singleModule, containerDocs);
+        Assert.False(anchor.IsExplicitSwitch);
+        Assert.Equal("Tell me about offrole operations", anchor.LastValidUser);
+        Assert.Contains("HEAD_COUNT_REQUISITION_MANUAL_SOP_Sub_Function_Head.docx", anchor.AnchoredDocuments);
+        Assert.Contains("HEAD_COUNT_REQUISITION_MANUAL_SOP_HR_SPOC_(Off-roll).docx", anchor.AnchoredDocuments);
+        Assert.DoesNotContain("Territory_Requisition_SOP_Depot_Admin.docx", anchor.AnchoredDocuments);
+
+        var modTerms = ProjectSearchMetaCache.TitleTerms(container.ModuleName).ToHashSet(StringComparer.Ordinal);
+        var searchTexts = ChatRagService.BuildSearchTexts(asked, anchor, vocab, modTerms);
+        Assert.Equal(2, searchTexts.Count);
+        Assert.DoesNotContain("Project Knowledge:", searchTexts[1], StringComparison.OrdinalIgnoreCase);
+
+        // Even if an unrelated doc matches "detailed overview" on raw cosine, follow-up elaboration stays ranked on the off-role docs
+        var opts = new KnowledgeOptions();
+        var candidates = new[]
+        {
+            new ChatRagService.ScoredCandidate(4, 1, "Project Knowledge", "SOP_Function_Head.pdf", "05 Overview", 768, 0.62, 0.15, 0.62, 0.15),
+            new ChatRagService.ScoredCandidate(2, 1, "Project Knowledge", "HEAD_COUNT_REQUISITION_MANUAL_SOP_Sub_Function_Head.docx", "02 Off-role Workflow", 768, 0.61, 0.13, 0.45, -0.22)
+        };
+        var (gate, top) = ChatRagService.RankCandidates(candidates, opts, null, anchor, (_, _) => 0, asked);
+        Assert.NotNull(gate);
+        Assert.True(gate!.Gated >= 0);
+        Assert.Equal("HEAD_COUNT_REQUISITION_MANUAL_SOP_Sub_Function_Head.docx", top[0].DocumentName);
+
+        // Truly off-topic query with >= 3 topic terms must still be rejected by strict gate
+        var (oosGate, _) = ChatRagService.RankCandidates(
+            [new ChatRagService.ScoredCandidate(2, 1, "Project Knowledge", "HEAD_COUNT_REQUISITION_MANUAL_SOP_Sub_Function_Head.docx", "02 Off-role Workflow", 768, 0.62, 0.15, 0.44, -0.25)],
+            opts, null, anchor, (_, _) => 0, "Write a Python quicksort sorting tutorial");
+        Assert.NotNull(oosGate);
+        Assert.True(oosGate!.Gated < 0);
+    }
+
+    [Fact]
+    public async Task Qdrant_queries_anchored_documents_when_provided()
+    {
+        var queriedDocs = new List<string?>();
+        var handler = new StubHttpHandler((_, body) =>
+        {
+            var must = JsonNode.Parse(body)?["filter"]?["must"] as JsonArray;
+            string? docFilter = null;
+            if (must is not null)
+            {
+                foreach (var cond in must)
+                {
+                    if (cond?["key"]?.GetValue<string>() == "document_name")
+                        docFilter = cond["match"]?["value"]?.GetValue<string>();
+                }
+            }
+            queriedDocs.Add(docFilter);
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{"result":{"points":[]},"status":"ok"}""", Encoding.UTF8, "application/json")
+            };
+        });
+
+        var cfg = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Qdrant:Url"] = "https://test-cluster.cloud.qdrant.io",
+            ["Qdrant:ApiKey"] = "test-api-key"
+        }).Build();
+
+        var qdrant = new QdrantVectorService(
+            new SingleHttpFactory(new HttpClient(handler)),
+            cfg,
+            Options.Create(new QdrantOptions { Enabled = true, CollectionName = "tars_brd_chunks", ApiKey = "test-api-key" }),
+            Options.Create(new GeminiOptions()),
+            NullLogger<QdrantVectorService>.Instance);
+
+        await ChatRagService.QueryQdrantCandidatesAsync(
+            qdrant, projectId: 7, activeModuleId: 1,
+            vectors: [[0.1f], [0.2f]],
+            vectorName: "gemini", dims: 768, limit: 40, hasGemini: true,
+            followUpPenalty: 0.05, scaled: (c, _) => c - 0.55, ct: CancellationToken.None,
+            documentName: null,
+            anchoredDocuments: ["HEAD_COUNT_REQUISITION_MANUAL_SOP_Sub_Function_Head.docx"]);
+
+        Assert.Contains("HEAD_COUNT_REQUISITION_MANUAL_SOP_Sub_Function_Head.docx", queriedDocs);
+        Assert.Contains((string?)null, queriedDocs);
+    }
+
+    private sealed class StubHttpHandler(Func<HttpRequestMessage, string, HttpResponseMessage> fn) : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(ct);
             return fn(request, body);
         }
     }
 
-    private sealed class SingleFactory(HttpClient client) : IHttpClientFactory
+    private sealed class SingleHttpFactory(HttpClient client) : IHttpClientFactory
     {
         public HttpClient CreateClient(string name) => client;
     }

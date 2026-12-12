@@ -180,6 +180,28 @@ public sealed class DocumentImageRepository(IDbConnectionFactory db)
             new { moduleId, docName, family = Cut(sectionFamily, 255) })).ToList();
     }
 
+    public async Task<List<DocImageMeta>> GetByModuleAsync(int moduleId)
+    {
+        using var conn = db.Create();
+        return (await conn.QueryAsync<DocImageMeta>(
+            $"SELECT {MetaColumns} FROM dbo.ModuleDocImages WHERE ModuleId = @moduleId ORDER BY DocumentName, PageNumber, FigureOrder",
+            new { moduleId })).ToList();
+    }
+
+    public async Task<List<DocImageMeta>> GetByProjectAsync(int projectId, string? documentName = null)
+    {
+        using var conn = db.Create();
+        var docName = string.IsNullOrWhiteSpace(documentName) ? null : Cut(documentName.Trim(), 255);
+        return (await conn.QueryAsync<DocImageMeta>($"""
+            SELECT i.ImageId, i.ModuleId, i.DocumentName, i.PageNumber, i.FigureOrder,
+                   i.SectionTitle, i.SectionFamily, i.Caption, i.ContentType, i.Width, i.Height, i.Sha256
+            FROM dbo.ModuleDocImages i
+            JOIN dbo.ProjectModules m ON m.ModuleId = i.ModuleId
+            WHERE m.ProjectId = @projectId AND (@docName IS NULL OR i.DocumentName = @docName)
+            ORDER BY i.DocumentName, i.PageNumber, i.FigureOrder
+            """, new { projectId, docName })).ToList();
+    }
+
     public async Task<DocImageBinary?> GetBinaryAsync(int imageId)
     {
         using var conn = db.Create();

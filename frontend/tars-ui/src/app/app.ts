@@ -11,6 +11,5 @@ import { ToastStackComponent } from './shared/toast-stack.component';
   template: `<router-outlet /><app-toast-stack /><app-confirm-dialog />`
 })
 export class App {
-  /** Created here so the saved theme applies on every page, including /dev-verify. */
   private readonly theme = inject(ThemeService);
 }

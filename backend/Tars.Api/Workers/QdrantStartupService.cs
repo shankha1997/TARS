@@ -2,29 +2,39 @@ using Tars.Api.Services;
 
 namespace Tars.Api.Workers;
 
-/// Ensures the Qdrant collection and payload indexes exist at startup and backfills from SQL if empty.
-/// Catches and logs errors when Qdrant is temporarily unreachable so the API starts cleanly with SQL fallback.
-public sealed class QdrantStartupService(QdrantVectorService qdrant, QdrantSyncService sync, ILogger<QdrantStartupService> log) : BackgroundService
+/// Runs a strictly read-only Qdrant Cloud connectivity check (`GET /collections`) at startup.
+/// Never creates collections or mutates data automatically on startup.
+public sealed class QdrantStartupService(QdrantVectorService qdrant, ILogger<QdrantStartupService> log) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
         await Task.Yield();
-        if (!qdrant.IsEnabled)
-        {
-            log.LogInformation("Qdrant disabled (Qdrant:Enabled=false); using SQL in-memory vector search.");
-            return;
-        }
         try
         {
-            await sync.EnsureAndBackfillIfEmptyAsync(ct);
+            await qdrant.EnsureLoadedAsync(ct);
+            if (!qdrant.IsEnabled)
+            {
+                log.LogInformation("Qdrant vector search disabled; using SQL lexical fallback.");
+                return;
+            }
+            var res = await qdrant.VerifyConnectivityAsync(ct);
+            if (res.Connected)
+            {
+                log.LogInformation("Qdrant Cloud read-only check succeeded: {Count} collection(s), target '{Collection}' present={Exists}.",
+                    res.CollectionCount, res.CollectionName, res.CollectionExists);
+            }
+            else
+            {
+                log.LogWarning("Qdrant Cloud read-only check incomplete ({Category} at {Step}): {Msg}; SQL lexical fallback active.",
+                    res.ErrorCategory, res.BlockedStep, res.Message);
+            }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
         }
         catch (Exception ex)
         {
-            log.LogWarning("Qdrant startup initialization/backfill failed ({Msg}); falling back to SQL search until Qdrant is reachable.", ex.Message);
+            log.LogWarning("Qdrant Cloud startup probe failed ({Msg}); falling back cleanly to SQL lexical retrieval.", ex.Message);
         }
     }
 }
-

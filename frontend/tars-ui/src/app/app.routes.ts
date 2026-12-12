@@ -3,40 +3,46 @@ import { ShellComponent } from './shared/layout/shell.component';
 
 export const routes: Routes = [
   {
-    path: 'dev-verify/:ticketCode',
-    title: 'Developer verification · TARS',
-    loadComponent: () => import('./features/dev-verify/dev-verify-page.component').then(m => m.DevVerifyPageComponent)
-  },
-  {
     path: '',
     component: ShellComponent,
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'projects' },
+      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       {
-        path: 'projects', title: 'Project Master · TARS',
-        loadComponent: () => import('./features/project-master/projects-page.component').then(m => m.ProjectsPageComponent)
+        path: 'dashboard',
+        title: 'Command Center · TARS',
+        loadComponent: () => import('./features/dashboard/dashboard-page.component').then(m => m.DashboardPageComponent)
       },
       {
-        path: 'teams', title: 'Teams & Leads · TARS',
-        loadComponent: () => import('./features/project-master/teams-page.component').then(m => m.TeamsPageComponent)
+        path: 'projects',
+        title: 'Projects & APIs · TARS',
+        loadComponent: () => import('./features/projects/projects-page.component').then(m => m.ProjectsPageComponent)
       },
       {
-        path: 'modules', title: 'Modules & BRDs · TARS',
-        loadComponent: () => import('./features/modules-rag/modules-page.component').then(m => m.ModulesPageComponent)
+        path: 'knowledge',
+        title: 'Knowledge Base · TARS',
+        loadComponent: () => import('./features/knowledge/knowledge-page.component').then(m => m.KnowledgePageComponent)
       },
       {
-        path: 'tickets', title: 'Support Tickets · TARS',
-        loadComponent: () => import('./features/tickets/tickets-page.component').then(m => m.TicketsPageComponent)
+        path: 'playground',
+        title: 'Chat Playground · TARS',
+        loadComponent: () => import('./features/playground/playground-page.component').then(m => m.PlaygroundPageComponent)
       },
       {
-        path: 'tickets/:ticketCode', title: 'Ticket · TARS',
-        loadComponent: () => import('./features/tickets/ticket-detail.component').then(m => m.TicketDetailComponent)
+        path: 'playground/:projectCode',
+        title: 'Chat Playground · TARS',
+        loadComponent: () => import('./features/playground/playground-page.component').then(m => m.PlaygroundPageComponent)
       },
       {
-        path: 'integration', title: 'HRMS API & Kit · TARS',
-        loadComponent: () => import('./features/hrms-api/integration-page.component').then(m => m.IntegrationPageComponent)
+        path: 'history',
+        title: 'Chat History · TARS',
+        loadComponent: () => import('./features/history/history-page.component').then(m => m.HistoryPageComponent)
+      },
+      {
+        path: 'settings',
+        title: 'AI Settings & Usage · TARS',
+        loadComponent: () => import('./features/settings/settings-page.component').then(m => m.SettingsPageComponent)
       }
     ]
   },
-  { path: '**', redirectTo: 'projects' }
+  { path: '**', redirectTo: 'dashboard' }
 ];

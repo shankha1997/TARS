@@ -1,204 +1,291 @@
 /* =====================================================================================
-   Autonomous Support, BRD/PRD RAG Triage & QA Verification Platform
-   SQL Server 2019 / 2022 / 2025 — pure DDL, idempotent, NO seed data.
+   TARS — Multi-Project AI Chatbot API Studio
+   SQL Server 2019 / 2022 / 2025 — pure DDL, 100% idempotent, NO seed data.
 
-   • Fresh server  : creates SupportAgentDb and all tables (empty).
-   • Existing DB   : creates only missing tables and adds missing columns; never drops data.
-   Run:  sqlcmd -S <server> -E -C -b -i database\schema.sql
+   • Fresh server  : creates SupportAgentDb and all 10 tables (empty).
+   • Existing DB   : retires obsolete ticket/team/Playwright tables & columns cleanly,
+                     creates missing tables, and adds missing columns without dropping data.
+   Run:  sqlcmd -S "<server>" -E -C -b -i database\schema.sql
    ===================================================================================== */
 IF DB_ID(N'SupportAgentDb') IS NULL CREATE DATABASE SupportAgentDb;
 GO
 USE SupportAgentDb;
 GO
 
-/* ------------------------------------------------------------------ Tables */
-IF OBJECT_ID(N'dbo.Teams', N'U') IS NULL
-CREATE TABLE dbo.Teams (
-    TeamId     INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Teams PRIMARY KEY,
-    TeamName   NVARCHAR(150) NOT NULL,
-    LeadName   NVARCHAR(150) NOT NULL,
-    LeadEmail  NVARCHAR(255) NOT NULL,
-    CreatedAt  DATETIME2 NOT NULL CONSTRAINT DF_Teams_CreatedAt DEFAULT SYSUTCDATETIME()
-);
+/* ------------------------------------------------------------------ Retire obsolete tables (FK-safe order) */
+IF OBJECT_ID(N'dbo.VerificationRuns', N'U') IS NOT NULL DROP TABLE dbo.VerificationRuns;
+IF OBJECT_ID(N'dbo.SupportTickets', N'U') IS NOT NULL DROP TABLE dbo.SupportTickets;
+IF OBJECT_ID(N'dbo.KnowledgeQueries', N'U') IS NOT NULL DROP TABLE dbo.KnowledgeQueries;
+IF OBJECT_ID(N'dbo.TeamMembers', N'U') IS NOT NULL DROP TABLE dbo.TeamMembers;
 
-IF OBJECT_ID(N'dbo.TeamMembers', N'U') IS NULL
-CREATE TABLE dbo.TeamMembers (
-    MemberId   INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_TeamMembers PRIMARY KEY,
-    TeamId     INT NOT NULL CONSTRAINT FK_TeamMembers_Teams REFERENCES dbo.Teams(TeamId) ON DELETE CASCADE,
-    MemberName NVARCHAR(150) NOT NULL,
-    Email      NVARCHAR(255) NOT NULL,
-    Role       NVARCHAR(100) NOT NULL CONSTRAINT DF_TeamMembers_Role DEFAULT N'Developer'
-);
+IF OBJECT_ID(N'dbo.Projects', N'U') IS NOT NULL AND OBJECT_ID(N'dbo.FK_Projects_Teams', N'F') IS NOT NULL
+    ALTER TABLE dbo.Projects DROP CONSTRAINT FK_Projects_Teams;
 
-IF OBJECT_ID(N'dbo.Projects', N'U') IS NULL
-CREATE TABLE dbo.Projects (
-    ProjectId            INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Projects PRIMARY KEY,
-    ProjectCode          NVARCHAR(50)  NOT NULL CONSTRAINT UQ_Projects_Code UNIQUE,
-    ProjectName          NVARCHAR(200) NOT NULL,
-    BaseUrl              NVARCHAR(500) NOT NULL,
-    LoginUrl             NVARCHAR(500) NULL,
-    TestUsername         NVARCHAR(200) NULL,
-    TestPassword         NVARCHAR(200) NULL,
-    AuthStorageStatePath NVARCHAR(500) NULL,
-    TeamId               INT NULL CONSTRAINT FK_Projects_Teams REFERENCES dbo.Teams(TeamId),
-    IsActive             BIT NOT NULL CONSTRAINT DF_Projects_IsActive DEFAULT 1,
-    CreatedAt            DATETIME2 NOT NULL CONSTRAINT DF_Projects_CreatedAt DEFAULT SYSUTCDATETIME(),
-    UpdatedAt            DATETIME2 NOT NULL CONSTRAINT DF_Projects_UpdatedAt DEFAULT SYSUTCDATETIME()
-);
+IF OBJECT_ID(N'dbo.Teams', N'U') IS NOT NULL DROP TABLE dbo.Teams;
+GO
 
-IF OBJECT_ID(N'dbo.ProjectModules', N'U') IS NULL
-CREATE TABLE dbo.ProjectModules (
-    ModuleId     INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_ProjectModules PRIMARY KEY,
-    ProjectId    INT NOT NULL CONSTRAINT FK_ProjectModules_Projects REFERENCES dbo.Projects(ProjectId) ON DELETE CASCADE,
-    ModuleName   NVARCHAR(200) NOT NULL,
-    RoutePattern NVARCHAR(300) NOT NULL,          -- supports wildcards, e.g. /hr/employee/*/profile
-    BrdFileName  NVARCHAR(255) NULL,
-    ChunkCount   INT NOT NULL CONSTRAINT DF_ProjectModules_ChunkCount DEFAULT 0,
-    UploadedAt   DATETIME2 NULL,
-    BrdPageCount INT NULL,                        -- pages read from the BRD (PDF pages / DOCX rendered pages)
-    BrdOcrPages  INT NULL                         -- of those, pages read with Gemini OCR (scanned or garbled)
-);
-
-IF OBJECT_ID(N'dbo.ModuleDocChunks', N'U') IS NULL
-CREATE TABLE dbo.ModuleDocChunks (
-    ChunkId       INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_ModuleDocChunks PRIMARY KEY,
-    ModuleId      INT NOT NULL CONSTRAINT FK_ModuleDocChunks_Modules REFERENCES dbo.ProjectModules(ModuleId) ON DELETE CASCADE,
-    ChunkIndex    INT NOT NULL,
-    SectionTitle  NVARCHAR(255) NULL,
-    ChunkText     NVARCHAR(MAX) NOT NULL,
-    StartPage     INT NULL,                       -- BRD page where the chunk starts (NULL for chunks indexed before 2026-11-28)
-    EndPage       INT NULL,
-    DocumentName  NVARCHAR(255) NULL,             -- uploaded file the chunk came from; a module can hold several documents (spec knowledge-accuracy.md)
-    ImageIdsJson  NVARCHAR(500) NULL              -- JSON array of dbo.ModuleDocImages.ImageId linked to this chunk
-);
-
-IF OBJECT_ID(N'dbo.ModuleDocImages', N'U') IS NULL
-CREATE TABLE dbo.ModuleDocImages (
-    ImageId       INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_ModuleDocImages PRIMARY KEY,
-    ModuleId      INT NOT NULL CONSTRAINT FK_ModuleDocImages_Modules REFERENCES dbo.ProjectModules(ModuleId) ON DELETE CASCADE,
-    DocumentName  NVARCHAR(255) NOT NULL,
-    PageNumber    INT NOT NULL,
-    FigureOrder   INT NOT NULL,                   -- top-to-bottom order on the page
-    SectionTitle  NVARCHAR(255) NULL,
-    SectionFamily NVARCHAR(255) NULL,             -- top-level section name ("Parent" of "Parent › Child")
-    Caption       NVARCHAR(500) NULL,
-    ContentType   NVARCHAR(50) NOT NULL,          -- image/png | image/jpeg
-    Width         INT NOT NULL,
-    Height        INT NOT NULL,
-    Sha256        CHAR(64) NOT NULL,
-    Content       VARBINARY(MAX) NOT NULL,
-    UploadedAt    DATETIME2 NOT NULL CONSTRAINT DF_ModuleDocImages_UploadedAt DEFAULT SYSUTCDATETIME()
-);
-
-IF OBJECT_ID(N'dbo.SupportTickets', N'U') IS NULL
-CREATE TABLE dbo.SupportTickets (
-    TicketId           INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_SupportTickets PRIMARY KEY,
-    TicketCode         NVARCHAR(30)  NOT NULL CONSTRAINT UQ_SupportTickets_Code UNIQUE,   -- SUP-1001
-    ProjectId          INT NOT NULL CONSTRAINT FK_SupportTickets_Projects REFERENCES dbo.Projects(ProjectId),
-    ModuleId           INT NULL CONSTRAINT FK_SupportTickets_Modules REFERENCES dbo.ProjectModules(ModuleId),
-    ModuleName         NVARCHAR(200) NULL,
-    RoutePath          NVARCHAR(500) NULL,
-    PageUrl            NVARCHAR(1000) NULL,
-    ReporterEmail      NVARCHAR(255) NULL,
-    ReporterRole       NVARCHAR(100) NULL,
-    Description        NVARCHAR(MAX) NOT NULL,
-    UserScreenshotPath NVARCHAR(500) NULL,
-    ConsoleErrorsJson  NVARCHAR(MAX) NULL,
-    TriageType         NVARCHAR(50) NULL,          -- ExpectedBehavior | ChangeRequest | Bug
-    ActionType         NVARCHAR(50) NULL,          -- ReadOnly | WriteDestructive
-    Status             NVARCHAR(50) NOT NULL CONSTRAINT DF_SupportTickets_Status DEFAULT N'New',
-    ViolatedBrdRule    NVARCHAR(MAX) NULL,
-    UserExplanation    NVARCHAR(MAX) NULL,
-    ReproPlanJson      NVARCHAR(MAX) NULL,
-    CapturedCurl       NVARCHAR(MAX) NULL,
-    ResponsePreview    NVARCHAR(MAX) NULL,
-    RecentApiCallsJson NVARCHAR(MAX) NULL,
-    EmailMessageId     NVARCHAR(255) NULL,
-    DevFixNote         NVARCHAR(MAX) NULL,
-    ReporterAuthTokenEnc       NVARCHAR(MAX) NULL,   -- reporter's HRMS JWT, encrypted (ASP.NET Data Protection); purged when the ticket closes
-    ReporterAuthTokenKey       NVARCHAR(200) NULL,   -- storage key the HRMS reads the token from (e.g. 'token')
-    ReporterAuthTokenStorage   NVARCHAR(20)  NULL,   -- localStorage | sessionStorage | header
-    ReporterAuthTokenExpiresAt DATETIME2 NULL,       -- from the JWT 'exp' claim
-    PageContextJson    NVARCHAR(MAX) NULL,           -- screen title/breadcrumb + open dialogs when the report was made (no form values)
-    UserJourneyJson    NVARCHAR(MAX) NULL,           -- reporter's recorded clicks/navigations/API calls before the report (values masked)
-    CreatedAt          DATETIME2 NOT NULL CONSTRAINT DF_SupportTickets_CreatedAt DEFAULT SYSUTCDATETIME(),
-    UpdatedAt          DATETIME2 NOT NULL CONSTRAINT DF_SupportTickets_UpdatedAt DEFAULT SYSUTCDATETIME()
-);
-
-IF OBJECT_ID(N'dbo.VerificationRuns', N'U') IS NULL
-CREATE TABLE dbo.VerificationRuns (
-    RunId           INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_VerificationRuns PRIMARY KEY,
-    TicketId        INT NOT NULL CONSTRAINT FK_VerificationRuns_Tickets REFERENCES dbo.SupportTickets(TicketId) ON DELETE CASCADE,
-    RunType         NVARCHAR(30) NOT NULL,         -- Initial | Retest | HrmsCapture
-    Passed          BIT NOT NULL,
-    Summary         NVARCHAR(MAX) NULL,
-    ConsoleErrors   NVARCHAR(MAX) NULL,
-    ApiCurl         NVARCHAR(MAX) NULL,
-    ResponsePreview NVARCHAR(MAX) NULL,
-    ScreenshotPath  NVARCHAR(500) NULL,
-    ExecutedAt      DATETIME2 NOT NULL CONSTRAINT DF_VerificationRuns_ExecutedAt DEFAULT SYSUTCDATETIME()
+/* ------------------------------------------------------------------ 1. AiProviderSettings */
+IF OBJECT_ID(N'dbo.AiProviderSettings', N'U') IS NULL
+CREATE TABLE dbo.AiProviderSettings (
+    SettingId           INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_AiProviderSettings PRIMARY KEY,
+    Provider            NVARCHAR(50)  NOT NULL CONSTRAINT UQ_AiProviderSettings_Provider UNIQUE CONSTRAINT DF_AiProviderSettings_Provider DEFAULT N'Gemini',
+    ApiKeyEnc           NVARCHAR(MAX) NULL,
+    ApiKeyLast4         NVARCHAR(10)  NULL,
+    DefaultModel        NVARCHAR(100) NOT NULL CONSTRAINT DF_AiProviderSettings_DefaultModel DEFAULT N'gemini-3.8-flash',
+    DefaultAnalysisMode NVARCHAR(40)  NOT NULL CONSTRAINT DF_AiProviderSettings_AnalysisMode DEFAULT N'Balanced',
+    EmbeddingModel      NVARCHAR(100) NOT NULL CONSTRAINT DF_AiProviderSettings_EmbeddingModel DEFAULT N'gemini-embedding-001',
+    QuotaTier           NVARCHAR(40)  NOT NULL CONSTRAINT DF_AiProviderSettings_QuotaTier DEFAULT N'Free',
+    ModelLimitsJson     NVARCHAR(MAX) NULL,
+    IsValidated         BIT           NOT NULL CONSTRAINT DF_AiProviderSettings_IsValidated DEFAULT 0,
+    LastValidatedAt     DATETIME2     NULL,
+    UpdatedAt           DATETIME2     NOT NULL CONSTRAINT DF_AiProviderSettings_UpdatedAt DEFAULT SYSUTCDATETIME()
 );
 GO
 
-/* ------------------------------------------------------------------ Upgrade older databases (adds missing columns only) */
-IF COL_LENGTH(N'dbo.Teams', N'CreatedAt') IS NULL
-    ALTER TABLE dbo.Teams ADD CreatedAt DATETIME2 NOT NULL CONSTRAINT DF_Teams_CreatedAt DEFAULT SYSUTCDATETIME();
-IF COL_LENGTH(N'dbo.Projects', N'LoginUrl') IS NULL          ALTER TABLE dbo.Projects ADD LoginUrl NVARCHAR(500) NULL;
-IF COL_LENGTH(N'dbo.Projects', N'TestUsername') IS NULL      ALTER TABLE dbo.Projects ADD TestUsername NVARCHAR(200) NULL;
-IF COL_LENGTH(N'dbo.Projects', N'TestPassword') IS NULL      ALTER TABLE dbo.Projects ADD TestPassword NVARCHAR(200) NULL;
+/* ------------------------------------------------------------------ 2. Projects */
+IF OBJECT_ID(N'dbo.Projects', N'U') IS NULL
+CREATE TABLE dbo.Projects (
+    ProjectId             INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Projects PRIMARY KEY,
+    ProjectCode           NVARCHAR(80)   NOT NULL CONSTRAINT UQ_Projects_Code UNIQUE,
+    ProjectName           NVARCHAR(200)  NOT NULL,
+    Description           NVARCHAR(1000) NULL,
+    ProjectApiKeyHash     NVARCHAR(128)  NOT NULL CONSTRAINT DF_Projects_KeyHash DEFAULT N'',
+    ProjectApiKeyPrefix   NVARCHAR(20)   NOT NULL CONSTRAINT DF_Projects_KeyPrefix DEFAULT N'',
+    ProjectApiKeyEnc      NVARCHAR(MAX)  NULL,
+    DefaultModel          NVARCHAR(100)  NULL,
+    DefaultAnalysisMode   NVARCHAR(40)   NOT NULL CONSTRAINT DF_Projects_AnalysisMode DEFAULT N'Balanced',
+    StrictnessThreshold   FLOAT          NOT NULL CONSTRAINT DF_Projects_Strictness DEFAULT 0.55,
+    IncludeVisualExamples BIT            NOT NULL CONSTRAINT DF_Projects_Visuals DEFAULT 1,
+    IsActive              BIT            NOT NULL CONSTRAINT DF_Projects_IsActive DEFAULT 1,
+    CreatedAt             DATETIME2      NOT NULL CONSTRAINT DF_Projects_CreatedAt DEFAULT SYSUTCDATETIME(),
+    UpdatedAt             DATETIME2      NOT NULL CONSTRAINT DF_Projects_UpdatedAt DEFAULT SYSUTCDATETIME()
+);
+GO
+
+/* Upgrade an older dbo.Projects table if needed (drop legacy Playwright/Team columns, add new chatbot columns) */
+DECLARE @dropColSql NVARCHAR(MAX) = N'';
+SELECT @dropColSql = @dropColSql +
+    CASE WHEN dc.name IS NOT NULL
+         THEN N'ALTER TABLE dbo.Projects DROP CONSTRAINT ' + QUOTENAME(dc.name) + N'; '
+         ELSE N'' END +
+    N'ALTER TABLE dbo.Projects DROP COLUMN ' + QUOTENAME(c.name) + N'; '
+FROM sys.columns c
+LEFT JOIN sys.default_constraints dc ON dc.parent_object_id = c.object_id AND dc.parent_column_id = c.column_id
+WHERE c.object_id = OBJECT_ID(N'dbo.Projects')
+  AND c.name IN (N'BaseUrl', N'LoginUrl', N'TestUsername', N'TestPassword', N'AuthStorageStatePath', N'TeamId');
+IF LEN(@dropColSql) > 0 EXEC sp_executesql @dropColSql;
+
+IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.Projects') AND name = N'ProjectCode' AND max_length < 160)
+BEGIN
+    IF EXISTS (SELECT 1 FROM sys.key_constraints WHERE parent_object_id = OBJECT_ID(N'dbo.Projects') AND name = N'UQ_Projects_Code')
+        ALTER TABLE dbo.Projects DROP CONSTRAINT UQ_Projects_Code;
+    ALTER TABLE dbo.Projects ALTER COLUMN ProjectCode NVARCHAR(80) NOT NULL;
+    ALTER TABLE dbo.Projects ADD CONSTRAINT UQ_Projects_Code UNIQUE (ProjectCode);
+END
+
+IF COL_LENGTH(N'dbo.Projects', N'Description') IS NULL
+    ALTER TABLE dbo.Projects ADD Description NVARCHAR(1000) NULL;
+IF COL_LENGTH(N'dbo.Projects', N'ProjectApiKeyHash') IS NULL
+    ALTER TABLE dbo.Projects ADD ProjectApiKeyHash NVARCHAR(128) NOT NULL CONSTRAINT DF_Projects_KeyHash DEFAULT N'';
+IF COL_LENGTH(N'dbo.Projects', N'ProjectApiKeyPrefix') IS NULL
+    ALTER TABLE dbo.Projects ADD ProjectApiKeyPrefix NVARCHAR(20) NOT NULL CONSTRAINT DF_Projects_KeyPrefix DEFAULT N'';
+IF COL_LENGTH(N'dbo.Projects', N'ProjectApiKeyEnc') IS NULL
+    ALTER TABLE dbo.Projects ADD ProjectApiKeyEnc NVARCHAR(MAX) NULL;
+IF COL_LENGTH(N'dbo.Projects', N'DefaultModel') IS NULL
+    ALTER TABLE dbo.Projects ADD DefaultModel NVARCHAR(100) NULL;
+IF COL_LENGTH(N'dbo.Projects', N'DefaultAnalysisMode') IS NULL
+    ALTER TABLE dbo.Projects ADD DefaultAnalysisMode NVARCHAR(40) NOT NULL CONSTRAINT DF_Projects_AnalysisMode DEFAULT N'Balanced';
+IF COL_LENGTH(N'dbo.Projects', N'StrictnessThreshold') IS NULL
+    ALTER TABLE dbo.Projects ADD StrictnessThreshold FLOAT NOT NULL CONSTRAINT DF_Projects_Strictness DEFAULT 0.55;
+IF COL_LENGTH(N'dbo.Projects', N'IncludeVisualExamples') IS NULL
+    ALTER TABLE dbo.Projects ADD IncludeVisualExamples BIT NOT NULL CONSTRAINT DF_Projects_Visuals DEFAULT 1;
 IF COL_LENGTH(N'dbo.Projects', N'CreatedAt') IS NULL
     ALTER TABLE dbo.Projects ADD CreatedAt DATETIME2 NOT NULL CONSTRAINT DF_Projects_CreatedAt DEFAULT SYSUTCDATETIME();
 IF COL_LENGTH(N'dbo.Projects', N'UpdatedAt') IS NULL
     ALTER TABLE dbo.Projects ADD UpdatedAt DATETIME2 NOT NULL CONSTRAINT DF_Projects_UpdatedAt DEFAULT SYSUTCDATETIME();
+GO
+
+/* ------------------------------------------------------------------ 3. ProjectModules */
+IF OBJECT_ID(N'dbo.ProjectModules', N'U') IS NULL
+CREATE TABLE dbo.ProjectModules (
+    ModuleId     INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_ProjectModules PRIMARY KEY,
+    ProjectId    INT           NOT NULL CONSTRAINT FK_ProjectModules_Projects REFERENCES dbo.Projects(ProjectId) ON DELETE CASCADE,
+    ModuleName   NVARCHAR(200) NOT NULL,
+    Description  NVARCHAR(500) NULL,
+    Tags         NVARCHAR(500) NULL,
+    RoutePattern NVARCHAR(300) NULL,
+    BrdFileName  NVARCHAR(255) NULL,
+    ChunkCount   INT           NOT NULL CONSTRAINT DF_ProjectModules_ChunkCount DEFAULT 0,
+    BrdPageCount INT           NULL,
+    BrdOcrPages  INT           NULL,
+    UploadedAt   DATETIME2     NULL
+);
+GO
+
+IF COL_LENGTH(N'dbo.ProjectModules', N'Description') IS NULL
+    ALTER TABLE dbo.ProjectModules ADD Description NVARCHAR(500) NULL;
+IF COL_LENGTH(N'dbo.ProjectModules', N'Tags') IS NULL
+    ALTER TABLE dbo.ProjectModules ADD Tags NVARCHAR(500) NULL;
+IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.ProjectModules') AND name = N'RoutePattern' AND is_nullable = 0)
+    ALTER TABLE dbo.ProjectModules ALTER COLUMN RoutePattern NVARCHAR(300) NULL;
 IF COL_LENGTH(N'dbo.ProjectModules', N'ChunkCount') IS NULL
     ALTER TABLE dbo.ProjectModules ADD ChunkCount INT NOT NULL CONSTRAINT DF_ProjectModules_ChunkCount DEFAULT 0;
+IF COL_LENGTH(N'dbo.ProjectModules', N'BrdPageCount') IS NULL
+    ALTER TABLE dbo.ProjectModules ADD BrdPageCount INT NULL;
+IF COL_LENGTH(N'dbo.ProjectModules', N'BrdOcrPages') IS NULL
+    ALTER TABLE dbo.ProjectModules ADD BrdOcrPages INT NULL;
+GO
+
+/* ------------------------------------------------------------------ 4. ModuleDocChunks */
+IF OBJECT_ID(N'dbo.ModuleDocChunks', N'U') IS NULL
+CREATE TABLE dbo.ModuleDocChunks (
+    ChunkId      INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_ModuleDocChunks PRIMARY KEY,
+    ModuleId     INT           NOT NULL CONSTRAINT FK_ModuleDocChunks_Modules REFERENCES dbo.ProjectModules(ModuleId) ON DELETE CASCADE,
+    ChunkIndex   INT           NOT NULL,
+    SectionTitle NVARCHAR(255) NULL,
+    ChunkText    NVARCHAR(MAX) NOT NULL,
+    StartPage    INT           NULL,
+    EndPage      INT           NULL,
+    DocumentName NVARCHAR(255) NULL,
+    ImageIdsJson NVARCHAR(500) NULL
+);
+GO
+
 IF COL_LENGTH(N'dbo.ModuleDocChunks', N'SectionTitle') IS NULL ALTER TABLE dbo.ModuleDocChunks ADD SectionTitle NVARCHAR(255) NULL;
 IF COL_LENGTH(N'dbo.ModuleDocChunks', N'StartPage') IS NULL    ALTER TABLE dbo.ModuleDocChunks ADD StartPage INT NULL;
 IF COL_LENGTH(N'dbo.ModuleDocChunks', N'EndPage') IS NULL      ALTER TABLE dbo.ModuleDocChunks ADD EndPage INT NULL;
 IF COL_LENGTH(N'dbo.ModuleDocChunks', N'DocumentName') IS NULL ALTER TABLE dbo.ModuleDocChunks ADD DocumentName NVARCHAR(255) NULL;
 IF COL_LENGTH(N'dbo.ModuleDocChunks', N'ImageIdsJson') IS NULL ALTER TABLE dbo.ModuleDocChunks ADD ImageIdsJson NVARCHAR(500) NULL;
 IF COL_LENGTH(N'dbo.ModuleDocChunks', N'EmbeddingJson') IS NOT NULL ALTER TABLE dbo.ModuleDocChunks DROP COLUMN EmbeddingJson;
-IF COL_LENGTH(N'dbo.ProjectModules', N'BrdPageCount') IS NULL  ALTER TABLE dbo.ProjectModules ADD BrdPageCount INT NULL;
-IF COL_LENGTH(N'dbo.ProjectModules', N'BrdOcrPages') IS NULL   ALTER TABLE dbo.ProjectModules ADD BrdOcrPages INT NULL;
-IF COL_LENGTH(N'dbo.SupportTickets', N'ConsoleErrorsJson') IS NULL ALTER TABLE dbo.SupportTickets ADD ConsoleErrorsJson NVARCHAR(MAX) NULL;
-IF COL_LENGTH(N'dbo.SupportTickets', N'UserExplanation') IS NULL   ALTER TABLE dbo.SupportTickets ADD UserExplanation NVARCHAR(MAX) NULL;
-IF COL_LENGTH(N'dbo.SupportTickets', N'ResponsePreview') IS NULL   ALTER TABLE dbo.SupportTickets ADD ResponsePreview NVARCHAR(MAX) NULL;
-IF COL_LENGTH(N'dbo.SupportTickets', N'ReporterAuthTokenEnc') IS NULL       ALTER TABLE dbo.SupportTickets ADD ReporterAuthTokenEnc NVARCHAR(MAX) NULL;
-IF COL_LENGTH(N'dbo.SupportTickets', N'ReporterAuthTokenKey') IS NULL       ALTER TABLE dbo.SupportTickets ADD ReporterAuthTokenKey NVARCHAR(200) NULL;
-IF COL_LENGTH(N'dbo.SupportTickets', N'ReporterAuthTokenStorage') IS NULL   ALTER TABLE dbo.SupportTickets ADD ReporterAuthTokenStorage NVARCHAR(20) NULL;
-IF COL_LENGTH(N'dbo.SupportTickets', N'ReporterAuthTokenExpiresAt') IS NULL ALTER TABLE dbo.SupportTickets ADD ReporterAuthTokenExpiresAt DATETIME2 NULL;
-IF COL_LENGTH(N'dbo.SupportTickets', N'PageContextJson') IS NULL ALTER TABLE dbo.SupportTickets ADD PageContextJson NVARCHAR(MAX) NULL;
-IF COL_LENGTH(N'dbo.SupportTickets', N'UserJourneyJson') IS NULL ALTER TABLE dbo.SupportTickets ADD UserJourneyJson NVARCHAR(MAX) NULL;
 GO
 
-/* Keep ChunkCount consistent and map legacy status names (no rows are created). */
+/* ------------------------------------------------------------------ 5. ModuleDocImages */
+IF OBJECT_ID(N'dbo.ModuleDocImages', N'U') IS NULL
+CREATE TABLE dbo.ModuleDocImages (
+    ImageId       INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_ModuleDocImages PRIMARY KEY,
+    ModuleId      INT            NOT NULL CONSTRAINT FK_ModuleDocImages_Modules REFERENCES dbo.ProjectModules(ModuleId) ON DELETE CASCADE,
+    DocumentName  NVARCHAR(255)  NOT NULL,
+    PageNumber    INT            NOT NULL,
+    FigureOrder   INT            NOT NULL,
+    SectionTitle  NVARCHAR(255)  NULL,
+    SectionFamily NVARCHAR(255)  NULL,
+    Caption       NVARCHAR(500)  NULL,
+    ContentType   NVARCHAR(50)   NOT NULL,
+    Width         INT            NOT NULL,
+    Height        INT            NOT NULL,
+    Sha256        CHAR(64)       NOT NULL,
+    Content       VARBINARY(MAX) NOT NULL,
+    UploadedAt    DATETIME2      NOT NULL CONSTRAINT DF_ModuleDocImages_UploadedAt DEFAULT SYSUTCDATETIME()
+);
+GO
+
+/* ------------------------------------------------------------------ 6. ModuleDocumentFiles */
+IF OBJECT_ID(N'dbo.ModuleDocumentFiles', N'U') IS NULL
+CREATE TABLE dbo.ModuleDocumentFiles (
+    FileId      INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_ModuleDocumentFiles PRIMARY KEY,
+    ModuleId    INT            NOT NULL CONSTRAINT FK_ModuleDocumentFiles_Modules REFERENCES dbo.ProjectModules(ModuleId) ON DELETE CASCADE,
+    FileName    NVARCHAR(255)  NOT NULL,
+    ContentType NVARCHAR(100)  NOT NULL,
+    SizeBytes   BIGINT         NOT NULL,
+    Sha256      CHAR(64)       NOT NULL,
+    Content     VARBINARY(MAX) NOT NULL,
+    UploadedAt  DATETIME2      NOT NULL CONSTRAINT DF_ModuleDocumentFiles_UploadedAt DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT UQ_ModuleDocumentFiles_Module_File UNIQUE (ModuleId, FileName)
+);
+GO
+
+/* ------------------------------------------------------------------ 7. BrdUploads */
+IF OBJECT_ID(N'dbo.BrdUploads', N'U') IS NULL
+CREATE TABLE dbo.BrdUploads (
+    UploadId      INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_BrdUploads PRIMARY KEY,
+    ModuleId      INT           NOT NULL CONSTRAINT FK_BrdUploads_Modules REFERENCES dbo.ProjectModules(ModuleId) ON DELETE CASCADE,
+    FileName      NVARCHAR(255) NOT NULL,
+    FileSizeBytes BIGINT        NULL,
+    Status        NVARCHAR(20)  NOT NULL,
+    Error         NVARCHAR(500) NULL,
+    PageCount     INT           NULL,
+    OcrPages      INT           NULL,
+    SkippedPages  INT           NULL,
+    ChunkCount    INT           NULL,
+    EmbeddingMode NVARCHAR(20)  NULL,
+    WarningsJson  NVARCHAR(MAX) NULL,
+    UploadedAt    DATETIME2     NOT NULL CONSTRAINT DF_BrdUploads_UploadedAt DEFAULT SYSUTCDATETIME()
+);
+GO
+
+/* ------------------------------------------------------------------ 8. ChatSessions */
+IF OBJECT_ID(N'dbo.ChatSessions', N'U') IS NULL
+CREATE TABLE dbo.ChatSessions (
+    SessionId    UNIQUEIDENTIFIER NOT NULL CONSTRAINT PK_ChatSessions PRIMARY KEY CONSTRAINT DF_ChatSessions_Id DEFAULT NEWID(),
+    ProjectId    INT              NOT NULL CONSTRAINT FK_ChatSessions_Projects REFERENCES dbo.Projects(ProjectId) ON DELETE CASCADE,
+    ModuleId     INT              NULL,
+    Title        NVARCHAR(250)    NOT NULL,
+    Source       NVARCHAR(30)     NOT NULL CONSTRAINT DF_ChatSessions_Source DEFAULT N'Playground',
+    ModelUsed    NVARCHAR(100)    NOT NULL,
+    AnalysisMode NVARCHAR(40)     NOT NULL,
+    MessageCount INT              NOT NULL CONSTRAINT DF_ChatSessions_MsgCount DEFAULT 0,
+    TotalTokens  INT              NOT NULL CONSTRAINT DF_ChatSessions_Tokens DEFAULT 0,
+    CreatedAt    DATETIME2        NOT NULL CONSTRAINT DF_ChatSessions_CreatedAt DEFAULT SYSUTCDATETIME(),
+    UpdatedAt    DATETIME2        NOT NULL CONSTRAINT DF_ChatSessions_UpdatedAt DEFAULT SYSUTCDATETIME()
+);
+GO
+
+/* ------------------------------------------------------------------ 9. ChatMessages */
+IF OBJECT_ID(N'dbo.ChatMessages', N'U') IS NULL
+CREATE TABLE dbo.ChatMessages (
+    MessageId     BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_ChatMessages PRIMARY KEY,
+    SessionId     UNIQUEIDENTIFIER     NOT NULL CONSTRAINT FK_ChatMessages_Sessions REFERENCES dbo.ChatSessions(SessionId) ON DELETE CASCADE,
+    Role          NVARCHAR(20)         NOT NULL,
+    Content       NVARCHAR(MAX)        NOT NULL,
+    StepsJson     NVARCHAR(MAX)        NULL,
+    ImagesJson    NVARCHAR(MAX)        NULL,
+    SourcesJson   NVARCHAR(MAX)        NULL,
+    DocumentsJson NVARCHAR(MAX)        NULL,
+    InScope       BIT                  NULL,
+    Reason        NVARCHAR(60)         NULL,
+    TopScore      FLOAT                NULL,
+    ModelUsed     NVARCHAR(100)        NULL,
+    AnalysisMode  NVARCHAR(40)         NULL,
+    PromptTokens  INT                  NULL,
+    OutputTokens  INT                  NULL,
+    TotalTokens   INT                  NULL,
+    LatencyMs     INT                  NULL,
+    CreatedAt     DATETIME2            NOT NULL CONSTRAINT DF_ChatMessages_CreatedAt DEFAULT SYSUTCDATETIME()
+);
+GO
+
+/* ------------------------------------------------------------------ 10. ApiUsageLogs */
+IF OBJECT_ID(N'dbo.ApiUsageLogs', N'U') IS NULL
+CREATE TABLE dbo.ApiUsageLogs (
+    UsageId      BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_ApiUsageLogs PRIMARY KEY,
+    ProjectId    INT                  NULL CONSTRAINT FK_ApiUsageLogs_Projects REFERENCES dbo.Projects(ProjectId) ON DELETE SET NULL,
+    SessionId    UNIQUEIDENTIFIER     NULL,
+    Operation    NVARCHAR(40)         NOT NULL,
+    ModelId      NVARCHAR(100)        NOT NULL,
+    PromptTokens INT                  NOT NULL CONSTRAINT DF_ApiUsageLogs_PromptTokens DEFAULT 0,
+    OutputTokens INT                  NOT NULL CONSTRAINT DF_ApiUsageLogs_OutputTokens DEFAULT 0,
+    TotalTokens  INT                  NOT NULL CONSTRAINT DF_ApiUsageLogs_TotalTokens DEFAULT 0,
+    LatencyMs    INT                  NOT NULL CONSTRAINT DF_ApiUsageLogs_LatencyMs DEFAULT 0,
+    Succeeded    BIT                  NOT NULL CONSTRAINT DF_ApiUsageLogs_Succeeded DEFAULT 1,
+    HttpStatus   INT                  NOT NULL CONSTRAINT DF_ApiUsageLogs_HttpStatus DEFAULT 200,
+    ErrorCode    NVARCHAR(80)         NULL,
+    CreatedAt    DATETIME2            NOT NULL CONSTRAINT DF_ApiUsageLogs_CreatedAt DEFAULT SYSUTCDATETIME()
+);
+GO
+
+/* ------------------------------------------------------------------ Data hygiene (idempotent) */
 UPDATE m SET ChunkCount = c.Cnt
 FROM dbo.ProjectModules m
 CROSS APPLY (SELECT COUNT(*) AS Cnt FROM dbo.ModuleDocChunks d WHERE d.ModuleId = m.ModuleId) c
 WHERE m.ChunkCount <> c.Cnt;
 
-/* Chunks indexed when a module held one document belong to that document (derived from existing rows; idempotent). */
 UPDATE d SET DocumentName = m.BrdFileName
 FROM dbo.ModuleDocChunks d JOIN dbo.ProjectModules m ON m.ModuleId = d.ModuleId
 WHERE d.DocumentName IS NULL AND m.BrdFileName IS NOT NULL;
--- A legacy module without a file name still gets a document name, so its chunks can be replaced or removed like any document.
 UPDATE dbo.ModuleDocChunks SET DocumentName = N'Earlier upload' WHERE DocumentName IS NULL;
-
-UPDATE dbo.SupportTickets SET Status = CASE Status
-        WHEN N'AssignedToDev'   THEN N'AwaitingFix'
-        WHEN N'NeedInfo'        THEN N'NeedsMoreInfo'
-        WHEN N'DevNeedsInfo'    THEN N'NeedsMoreInfo'
-        WHEN N'ForwardedToLead' THEN N'ChangeRequestRouted'
-        WHEN N'Triaging'        THEN N'Analyzing'
-        WHEN N'Closed'          THEN CASE WHEN TriageType = N'ExpectedBehavior' THEN N'ExpectedBehaviorClosed' ELSE N'Closed' END
-        ELSE Status END
-WHERE Status IN (N'AssignedToDev', N'NeedInfo', N'DevNeedsInfo', N'ForwardedToLead', N'Triaging')
-   OR (Status = N'Closed' AND TriageType = N'ExpectedBehavior');
 GO
 
 /* ------------------------------------------------------------------ Indexes */
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_TeamMembers_Team')
-    CREATE INDEX IX_TeamMembers_Team ON dbo.TeamMembers(TeamId);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ProjectModules_Project')
     CREATE INDEX IX_ProjectModules_Project ON dbo.ProjectModules(ProjectId);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ModuleDocChunks_Module')
@@ -209,88 +296,19 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ModuleDocImages_Modul
     CREATE INDEX IX_ModuleDocImages_Module_Doc ON dbo.ModuleDocImages(ModuleId, DocumentName, PageNumber, FigureOrder);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ModuleDocImages_Family')
     CREATE INDEX IX_ModuleDocImages_Family ON dbo.ModuleDocImages(ModuleId, DocumentName, SectionFamily);
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_SupportTickets_Status')
-    CREATE INDEX IX_SupportTickets_Status ON dbo.SupportTickets(Status);
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_SupportTickets_Project')
-    CREATE INDEX IX_SupportTickets_Project ON dbo.SupportTickets(ProjectId);
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_SupportTickets_MessageId')
-    CREATE INDEX IX_SupportTickets_MessageId ON dbo.SupportTickets(EmailMessageId);
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_VerificationRuns_Ticket')
-    CREATE INDEX IX_VerificationRuns_Ticket ON dbo.VerificationRuns(TicketId);
-GO
-
-/* Process guide: questions asked from the HRMS support window (spec docs/sdd/specs/process-guide.md). No tokens or screenshots. */
-IF OBJECT_ID(N'dbo.KnowledgeQueries', N'U') IS NULL
-CREATE TABLE dbo.KnowledgeQueries (
-    QueryId       INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_KnowledgeQueries PRIMARY KEY,
-    ProjectId     INT NOT NULL CONSTRAINT FK_KnowledgeQueries_Projects REFERENCES dbo.Projects(ProjectId) ON DELETE CASCADE,
-    ModuleName    NVARCHAR(200) NULL,          -- module of the page the user asked from
-    RoutePath     NVARCHAR(500) NULL,
-    Question      NVARCHAR(1000) NOT NULL,
-    Answered      BIT NOT NULL,
-    OutOfScope    BIT NOT NULL,
-    Reason        NVARCHAR(20) NOT NULL,        -- answered | outOfScope | noDocuments | document | documentNotFound | documentUnavailable | actionUnsupported | clarify
-    Intent        NVARCHAR(30) NULL,            -- how_to | information | execute_action | document_request | action_status | clarify
-    Answer        NVARCHAR(MAX) NULL,
-    SourcesJson   NVARCHAR(MAX) NULL,
-    TopScore      FLOAT NULL,                   -- best retrieval similarity (for tuning Knowledge:MinScore)
-    Mode          NVARCHAR(10) NOT NULL,        -- gemini | mock
-    ReporterEmail NVARCHAR(255) NULL,
-    CreatedAt     DATETIME2 NOT NULL CONSTRAINT DF_KnowledgeQueries_CreatedAt DEFAULT SYSUTCDATETIME()
-);
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_KnowledgeQueries_Project')
-    CREATE INDEX IX_KnowledgeQueries_Project ON dbo.KnowledgeQueries(ProjectId, CreatedAt DESC);
-GO
-
-/* BRD/PRD upload log: every upload attempt per module, successful or failed (spec docs/sdd/specs/brd-upload-log.md). No secrets. */
-IF OBJECT_ID(N'dbo.BrdUploads', N'U') IS NULL
-CREATE TABLE dbo.BrdUploads (
-    UploadId      INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_BrdUploads PRIMARY KEY,
-    ModuleId      INT NOT NULL CONSTRAINT FK_BrdUploads_Modules REFERENCES dbo.ProjectModules(ModuleId) ON DELETE CASCADE,
-    FileName      NVARCHAR(255) NOT NULL,
-    FileSizeBytes BIGINT NULL,
-    Status        NVARCHAR(20) NOT NULL,        -- Indexed | Failed
-    Error         NVARCHAR(500) NULL,           -- why a failed upload was rejected
-    PageCount     INT NULL,
-    OcrPages      INT NULL,
-    SkippedPages  INT NULL,
-    ChunkCount    INT NULL,
-    EmbeddingMode NVARCHAR(20) NULL,            -- gemini | mock
-    WarningsJson  NVARCHAR(MAX) NULL,
-    UploadedAt    DATETIME2 NOT NULL CONSTRAINT DF_BrdUploads_UploadedAt DEFAULT SYSUTCDATETIME()
-);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_BrdUploads_Module')
     CREATE INDEX IX_BrdUploads_Module ON dbo.BrdUploads(ModuleId, UploadedAt DESC);
-GO
-
-/* One-time history for documents indexed before the log existed (derived from existing rows, not demo data; idempotent). */
-INSERT INTO dbo.BrdUploads (ModuleId, FileName, Status, PageCount, OcrPages, ChunkCount, EmbeddingMode, UploadedAt)
-SELECT m.ModuleId, m.BrdFileName, N'Indexed', m.BrdPageCount, m.BrdOcrPages, m.ChunkCount,
-       CAST(NULL AS NVARCHAR(20)),
-       COALESCE(m.UploadedAt, SYSUTCDATETIME())
-FROM dbo.ProjectModules m
-WHERE m.BrdFileName IS NOT NULL
-  AND NOT EXISTS (SELECT 1 FROM dbo.BrdUploads u WHERE u.ModuleId = m.ModuleId);
-GO
-
-/* Original uploaded documents, byte for byte, so the help assistant can hand out the real SOP/BRD PDF
-   (spec docs/sdd/specs/assistant-intents-and-documents.md). One row per module + file name; re-upload replaces it. No secrets. */
-IF OBJECT_ID(N'dbo.ModuleDocumentFiles', N'U') IS NULL
-CREATE TABLE dbo.ModuleDocumentFiles (
-    FileId        INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_ModuleDocumentFiles PRIMARY KEY,
-    ModuleId      INT NOT NULL CONSTRAINT FK_ModuleDocumentFiles_Modules REFERENCES dbo.ProjectModules(ModuleId) ON DELETE CASCADE,
-    FileName      NVARCHAR(255) NOT NULL,
-    ContentType   NVARCHAR(100) NOT NULL,
-    SizeBytes     BIGINT NOT NULL,
-    Sha256        CHAR(64) NOT NULL,
-    Content       VARBINARY(MAX) NOT NULL,
-    UploadedAt    DATETIME2 NOT NULL CONSTRAINT DF_ModuleDocumentFiles_UploadedAt DEFAULT SYSUTCDATETIME(),
-    CONSTRAINT UQ_ModuleDocumentFiles_Module_File UNIQUE (ModuleId, FileName)
-);
-IF COL_LENGTH(N'dbo.VerificationRuns', N'StepsJson') IS NULL ALTER TABLE dbo.VerificationRuns ADD StepsJson NVARCHAR(MAX) NULL;   -- per-step log + screenshot (spec targeted-reproduction.md)
-IF COL_LENGTH(N'dbo.KnowledgeQueries', N'Intent') IS NULL ALTER TABLE dbo.KnowledgeQueries ADD Intent NVARCHAR(30) NULL;
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ChatSessions_Project_Updated')
+    CREATE INDEX IX_ChatSessions_Project_Updated ON dbo.ChatSessions(ProjectId, UpdatedAt DESC);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ChatMessages_Session')
+    CREATE INDEX IX_ChatMessages_Session ON dbo.ChatMessages(SessionId, CreatedAt ASC);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ApiUsageLogs_Created_Model')
+    CREATE INDEX IX_ApiUsageLogs_Created_Model ON dbo.ApiUsageLogs(CreatedAt DESC, ModelId);
 GO
 
 SELECT N'Schema ready' AS Result,
-       (SELECT COUNT(*) FROM dbo.Teams) AS Teams, (SELECT COUNT(*) FROM dbo.Projects) AS Projects,
-       (SELECT COUNT(*) FROM dbo.ProjectModules) AS Modules, (SELECT COUNT(*) FROM dbo.SupportTickets) AS Tickets;
+       (SELECT COUNT(ProjectId) FROM dbo.Projects) AS Projects,
+       (SELECT COUNT(*) FROM dbo.ProjectModules) AS Modules,
+       (SELECT COUNT(*) FROM dbo.ModuleDocChunks) AS Chunks,
+       (SELECT COUNT(*) FROM dbo.ModuleDocImages) AS Images,
+       (SELECT COUNT(*) FROM dbo.ChatSessions) AS ChatSessions;

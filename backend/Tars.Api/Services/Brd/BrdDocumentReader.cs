@@ -14,20 +14,20 @@ public sealed class BrdDocumentReader(GeminiClientService gemini, IOptions<Gemin
 {
     private readonly GeminiOptions _o = options.Value;
 
-    public async Task<BrdReadResult> ReadAsync(string fileName, byte[] data, CancellationToken ct = default)
+    public async Task<BrdReadResult> ReadAsync(string fileName, byte[] data, CancellationToken ct = default, int? projectId = null)
     {
         var kind = BrdFileType.FromFileName(fileName);
         BrdFileType.EnsureSignature(kind, data);
         return kind switch
         {
-            BrdFileKind.Pdf => await ReadPdfAsync(data, ct),
+            BrdFileKind.Pdf => await ReadPdfAsync(data, projectId, ct),
             BrdFileKind.Docx => DocxBrdReader.Read(data),
             BrdFileKind.Markdown => PlainTextBrdReader.Read(data, markdown: true),
             _ => PlainTextBrdReader.Read(data, markdown: false)
         };
     }
 
-    private async Task<BrdReadResult> ReadPdfAsync(byte[] data, CancellationToken ct)
+    private async Task<BrdReadResult> ReadPdfAsync(byte[] data, int? projectId, CancellationToken ct)
     {
         PdfDocument doc;
         try { doc = PdfDocument.Open(data); }
@@ -46,7 +46,7 @@ public sealed class BrdDocumentReader(GeminiClientService gemini, IOptions<Gemin
             var skipped = 0;
             if (needOcr.Count > 0)
             {
-                if (gemini.IsMock)
+                if (await gemini.IsMockAsync(ct))
                 {
                     skipped = needOcr.Count;
                     warnings.Add($"{needOcr.Count} scanned or unreadable page(s) skipped: Gemini is in mock mode, so OCR is off.");
@@ -59,7 +59,7 @@ public sealed class BrdDocumentReader(GeminiClientService gemini, IOptions<Gemin
                 else
                 {
                     foreach (var batch in needOcr.Select(p => p.PageNumber).Chunk(Math.Max(1, _o.OcrPagesPerRequest)))
-                        await OcrAsync(doc, batch, ocrText, warnings, ct);
+                        await OcrAsync(doc, batch, projectId, ocrText, warnings, ct);
                     skipped = needOcr.Count - ocrText.Count;
                 }
             }
@@ -69,19 +69,19 @@ public sealed class BrdDocumentReader(GeminiClientService gemini, IOptions<Gemin
         }
     }
 
-    private async Task OcrAsync(PdfDocument doc, IReadOnlyList<int> batch, Dictionary<int, string> results, List<string> warnings, CancellationToken ct)
+    private async Task OcrAsync(PdfDocument doc, IReadOnlyList<int> batch, int? projectId, Dictionary<int, string> results, List<string> warnings, CancellationToken ct)
     {
         var pdf = PdfBrdReader.ExtractPages(doc, batch);
         if (pdf.Length > _o.OcrMaxBatchBytes && batch.Count > 1)
         {
             var half = batch.Count / 2;
-            await OcrAsync(doc, batch.Take(half).ToList(), results, warnings, ct);
-            await OcrAsync(doc, batch.Skip(half).ToList(), results, warnings, ct);
+            await OcrAsync(doc, batch.Take(half).ToList(), projectId, results, warnings, ct);
+            await OcrAsync(doc, batch.Skip(half).ToList(), projectId, results, warnings, ct);
             return;
         }
         try
         {
-            var texts = await gemini.OcrPdfPagesAsync(pdf, batch, ct);
+            var texts = await gemini.OcrPdfPagesAsync(pdf, batch, ct, projectId: projectId);
             for (var i = 0; i < batch.Count; i++) results[batch[i]] = texts[i];
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
@@ -89,7 +89,7 @@ public sealed class BrdDocumentReader(GeminiClientService gemini, IOptions<Gemin
             if (batch.Count > 1)
             {
                 log.LogWarning("OCR batch {Pages} failed ({Msg}); retrying page by page", string.Join(",", batch), ex.Message);
-                foreach (var page in batch) await OcrAsync(doc, [page], results, warnings, ct);
+                foreach (var page in batch) await OcrAsync(doc, [page], projectId, results, warnings, ct);
                 return;
             }
             warnings.Add($"Page {batch[0]} could not be read with OCR and was skipped.");

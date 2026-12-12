@@ -276,22 +276,32 @@ public class DocumentImageExtractionTests
 
         // 1. Gemini left images empty -> safety fallback attaches up to 3 directly linked images (diagram -> null, screenshot -> step index)
         var emptyImgsAnswer = new GeminiClientService.GuideAnswer(true, "Use Cluster Master.", ["Open form.", "Fill stores.", "Save."], [1], KnowledgeIntents.HowTo, [], []);
-        var attached = KnowledgeService.BuildAnswerImages(emptyImgsAnswer, KnowledgeIntents.HowTo, candidates, usedChunks, activeModuleId: 15,
-            m => $"http://localhost:5055/api/hrms/doc-images/{m.ImageId}");
+        var attached = ChatRagService.BuildAnswerImages(emptyImgsAnswer, KnowledgeIntents.HowTo, candidates, usedChunks, activeModuleId: 15,
+            m => $"http://localhost:5055/api/v1/doc-images/{m.ImageId}");
 
         Assert.Equal(2, attached.Count);
         Assert.Equal(11, attached[0].ImageId);
-        Assert.Null(attached[0].StepIndex);
+        Assert.Null(attached[0].StepNumber);
         Assert.Equal(12, attached[1].ImageId);
-        Assert.NotNull(attached[1].StepIndex);
+        Assert.NotNull(attached[1].StepNumber);
 
         // 2. Model tried to reference image I3 from module 4 while active module is 15 -> rejected
         var crossModAnswer = new GeminiClientService.GuideAnswer(true, "Use Cluster Master.", ["Step 1"], [1], KnowledgeIntents.HowTo, [],
             [new GeminiClientService.GuideImageRef(3, 1, "Should be blocked"), new GeminiClientService.GuideImageRef(1, null, "Cluster diagram")]);
-        var filtered = KnowledgeService.BuildAnswerImages(crossModAnswer, KnowledgeIntents.HowTo, candidates, usedChunks, activeModuleId: 15,
-            m => $"http://localhost:5055/api/hrms/doc-images/{m.ImageId}");
+        var filtered = ChatRagService.BuildAnswerImages(crossModAnswer, KnowledgeIntents.HowTo, candidates, usedChunks, activeModuleId: 15,
+            m => $"http://localhost:5055/api/v1/doc-images/{m.ImageId}");
         var single = Assert.Single(filtered);
         Assert.Equal(11, single.ImageId);
+
+        // 3. Lead chunk had no direct ImageIdsJson, but candidates hold screenshots for the same winning document -> fallback attaches them
+        var chunkWithoutImageIds = new List<ProjectChunk>
+        {
+            new() { ChunkId = 51, ModuleId = 15, ModuleName = "Cluster Master", DocumentName = "Cluster Master - SOP.pdf", ImageIdsJson = null }
+        };
+        var docFallback = ChatRagService.BuildAnswerImages(emptyImgsAnswer, KnowledgeIntents.Information, candidates, chunkWithoutImageIds, activeModuleId: 15,
+            m => $"http://localhost:5055/api/v1/doc-images/{m.ImageId}");
+        Assert.Equal(2, docFallback.Count);
+        Assert.All(docFallback, img => Assert.Equal("Cluster Master - SOP.pdf", img.DocumentName));
     }
 
     private static Drawing BuildDrawing(string relId) =>
