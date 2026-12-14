@@ -1,5 +1,15 @@
 # CHANGELOG.md
 
+## 2026-12-14 — Clean Architecture, TarsChatbotStudioDb, .env Secrets & Stored Procedures
+
+**Changed:**
+- **Brand Logo:** Replaced SVG logo with the TARS Monolith Robot artwork across `frontend/tars-ui/public/` (`tars-logo.png`, `tars-logo-48.png`, `tars-logo-192.png`, `favicon.ico`), `docs/brand/`, `index.html`, sidebar, compact topbar, onboarding banner, empty states, chat badges, and Playground welcome.
+- **Database Rename:** Migrated `SupportAgentDb` → `TarsChatbotStudioDb` across `database/schema.sql`, `database/mcp-reader.sql`, `tools/mcp/tars-sql/`, `.claude/`, and docs, while preserving `SetApplicationName("SupportAgent")` and DPAPI purpose strings so existing encrypted Gemini/Qdrant keys decrypt seamlessly.
+- **Stored Procedures Only:** Added 3 user-defined Table Types (`dbo.IntIdList`, `dbo.ChunkInsertTableType`, `dbo.DocImageInsertTableType`) and 59 idempotent `dbo.usp_*` Stored Procedures in `database/stored-procedures/` + `database/deploy-procedures.sql`. Converted every Dapper repository in `Tars.Infrastructure/Persistence/` to `CommandType.StoredProcedure` with zero inline SQL in C#.
+- **Backend Clean Architecture:** Refactored `backend/Tars.sln` into `Tars.Domain`, `Tars.Application`, `Tars.Infrastructure`, `Tars.Api`, and `Tars.Api.Tests`, preserving zero-hallucination `ChatRagService` gating, `IntentRules`, read-only Qdrant verification, and signed file delivery.
+- **`.env` Secret Management:** Added root `.env.example`, zero-dependency `DotEnvLoader` in `Tars.Infrastructure`, updated `Program.cs` config precedence (`appsettings` < UserSecrets < `.env` < OS env/CLI), and sanitized `backend/Tars.Api/appsettings.json`.
+- **Frontend Clean Architecture & 4-File Convention:** Reorganized `frontend/tars-ui/src/app/` into `core/`, `domain/`, `infrastructure/`, and `presentation/`, refactored all 25 components into dedicated 4-file folders (`.component.ts`, `.html`, `.scss`, `.spec.ts`), and configured `@angular/build:unit-test` (Vitest + jsdom).
+
 ## 2026-12-11 — Rename to TARS
 
 **Changed:**

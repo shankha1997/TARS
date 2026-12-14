@@ -1,5 +1,21 @@
-using Tars.Api.Services.Brd;
 
+using Tars.Application.DTOs.Chat;
+using Tars.Application.DTOs.Documents;
+using Tars.Application.DTOs.Settings;
+using Tars.Application.DTOs.Vector;
+using Tars.Application.Interfaces.Services;
+using Tars.Application.Options;
+using Tars.Application.Services;
+using Tars.Domain.Catalog;
+using Tars.Domain.Common;
+using Tars.Domain.Entities;
+using Tars.Domain.Enums;
+using Tars.Domain.Exceptions;
+using Tars.Infrastructure.DocumentProcessing.Brd;
+using Tars.Infrastructure.External.Gemini;
+using Tars.Infrastructure.External.Qdrant;
+using Tars.Infrastructure.Persistence;
+using Tars.Infrastructure.Security;
 namespace Tars.Api.Tests;
 
 /// PDF helpers from spec docs/sdd/specs/knowledge-accuracy.md AC-7, AC-7b, AC-7d (moved from the scratch harness).

@@ -1,11 +1,11 @@
 using Microsoft.AspNetCore.Mvc;
-using Tars.Api.Models;
-using Tars.Api.Services;
+using Tars.Application.DTOs.Usage;
+using Tars.Application.Interfaces.Services;
 
 namespace Tars.Api.Controllers;
 
 [Route("api/usage")]
-public sealed class UsageController(UsageTrackingService usage) : ApiControllerBase
+public sealed class UsageController(IUsageTrackingService usage) : ApiControllerBase
 {
     [HttpGet("summary")]
     public async Task<ActionResult<UsageSummaryDto>> Summary([FromQuery] int? projectId, [FromQuery] int days = 7, CancellationToken ct = default) =>

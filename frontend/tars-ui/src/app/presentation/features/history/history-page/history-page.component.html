@@ -1,0 +1,153 @@
+<div class="page">
+  <div class="page-intro">
+    <h1>Chat History</h1>
+    <p>Inspect saved Playground and External API conversations, replay extracted SOP/BRD visuals with freshly signed links, rename or delete threads, and resume any session in Playground.</p>
+  </div>
+
+  <!-- Filter Bar -->
+  <div class="card filter-bar">
+    <div class="input-wrap grow history-search">
+      <input
+        class="input"
+        [(ngModel)]="search"
+        (ngModelChange)="reload()"
+        placeholder="Search session titles or messages…"
+        aria-label="Search chat history"
+      />
+      <span class="input-action muted history-search-icon"><app-icon name="search" [size]="14" /></span>
+    </div>
+
+    <select class="select filter-sel" [(ngModel)]="projectFilter" (ngModelChange)="reload()" aria-label="Filter by project">
+      <option [ngValue]="null">All Projects</option>
+      @for (p of projects(); track p.projectId) {
+        <option [ngValue]="p.projectId">{{ p.projectCode }} — {{ p.projectName }}</option>
+      }
+    </select>
+
+    <select class="select filter-sel" [(ngModel)]="sourceFilter" (ngModelChange)="reload()" aria-label="Filter by source">
+      <option value="">All Sources</option>
+      <option value="Playground">Playground</option>
+      <option value="ExternalApi">External API</option>
+    </select>
+
+    @if (sessions().length > 0) {
+      <button type="button" class="btn btn-danger btn-sm" (click)="clearHistory()">
+        <app-icon name="trash" [size]="13" /> Clear History
+      </button>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="card"><app-skeleton [rows]="5" /></div>
+  } @else if (sessions().length === 0) {
+    <div class="card">
+      <app-empty-state
+        icon="history"
+        title="No chat sessions recorded"
+        description="Conversations from the Chat Playground and external /api/v1/projects/{slug}/chat calls appear here automatically."
+      >
+        <a class="btn btn-primary" routerLink="/playground"><app-icon name="messageSquare" /> Open Chat Playground</a>
+      </app-empty-state>
+    </div>
+  } @else {
+    <div class="split-layout">
+      <!-- Left Master List -->
+      <aside class="card session-pane">
+        <div class="card-header">
+          <div class="card-title tnum">{{ totalCount() }} {{ totalCount() === 1 ? 'Session' : 'Sessions' }}</div>
+        </div>
+        <div class="session-list">
+          @for (s of sessions(); track s.sessionId) {
+            <button
+              type="button"
+              class="session-item"
+              [class.active]="selected()?.session?.sessionId === s.sessionId"
+              (click)="openSession(s)"
+            >
+              <div class="session-top">
+                <span class="code-chip">{{ s.projectCode }}</span>
+                <span class="pill" [class.accent]="s.source === 'Playground'" [class.indigo]="s.source === 'ExternalApi'">
+                  {{ s.source }}
+                </span>
+                <span class="xs muted tnum spacer session-time">{{ s.updatedAt | timeAgo }}</span>
+              </div>
+              <div class="session-title truncate" [title]="s.title">{{ s.title }}</div>
+              <div class="session-meta xs muted tnum">
+                <span>{{ s.modelUsed }}</span>
+                <span>· {{ s.messageCount }} msgs</span>
+                <span>· {{ s.totalTokens }} tok</span>
+              </div>
+            </button>
+          }
+        </div>
+      </aside>
+
+      <!-- Right Detail Replay -->
+      <section class="card detail-pane">
+        @if (loadingDetail()) {
+          <app-skeleton [rows]="4" />
+        } @else if (selected(); as detail) {
+          <div class="card-header">
+            <div class="grow detail-title-wrap">
+              @if (renaming()) {
+                <form class="rename-row" (submit)="$event.preventDefault(); saveRename(detail.session.sessionId)">
+                  <input class="input" [(ngModel)]="renameDraft" name="renameDraft" aria-label="Session title" />
+                  <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="renaming.set(false)">Cancel</button>
+                </form>
+              } @else {
+                <div class="card-title truncate">{{ detail.session.title }}</div>
+                <div class="card-subtitle tnum">
+                  {{ detail.session.projectName }} · {{ detail.session.source }} · {{ detail.session.createdAt | fullDate }}
+                </div>
+              }
+            </div>
+            <div class="detail-actions">
+              <button type="button" class="btn btn-primary btn-sm" (click)="continueInPlayground(detail)">
+                <app-icon name="messageSquare" [size]="13" /> Continue in Playground
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" (click)="startRename(detail.session)">
+                <app-icon name="pencil" [size]="13" /> Rename
+              </button>
+              <button type="button" class="btn btn-danger btn-icon btn-sm" (click)="deleteSession(detail.session)" aria-label="Delete session">
+                <app-icon name="trash" [size]="13" />
+              </button>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="chat-stream">
+              @for (m of detail.messages; track m.messageId) {
+                <app-chat-message-card
+                  [role]="m.role"
+                  [content]="m.content"
+                  [steps]="m.steps"
+                  [images]="m.images"
+                  [sources]="m.sources"
+                  [documents]="m.documents"
+                  [inScope]="m.inScope"
+                  [reason]="m.reason"
+                  [topScore]="m.topScore"
+                  [modelUsed]="m.modelUsed"
+                  [analysisMode]="m.analysisMode"
+                  [usage]="m.usage"
+                  [latencyMs]="m.latencyMs"
+                  [createdAt]="m.createdAt"
+                  (zoomImage)="zoom($event)"
+                />
+              }
+            </div>
+          </div>
+        } @else {
+          <app-empty-state
+            icon="messageSquare"
+            title="Select a conversation"
+            description="Choose any chat session on the left to inspect its full transcript, visual figures, and citations."
+          />
+        }
+      </section>
+    </div>
+  }
+</div>
+
+<app-lightbox [src]="zoomSrc()" [caption]="zoomCaption()" (closed)="zoomSrc.set(null)" />

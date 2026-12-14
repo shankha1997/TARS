@@ -1,0 +1,166 @@
+<div class="pg-shell">
+  <!-- Top Control Bar -->
+  <header class="pg-bar">
+    <div class="pg-selectors">
+      <div class="field pg-sel">
+        <label class="xs muted" for="pg-project">Project</label>
+        <select id="pg-project" class="select" [ngModel]="selectedCode()" (ngModelChange)="onProjectChange($event)">
+          @for (p of projects(); track p.projectId) {
+            <option [value]="p.projectCode">{{ p.projectCode }} — {{ p.projectName }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="field pg-sel">
+        <label class="xs muted" for="pg-doc">Document Scope</label>
+        <select id="pg-doc" class="select" [ngModel]="selectedDocName()" (ngModelChange)="selectedDocName.set($event || null)">
+          <option [ngValue]="null">All Documents</option>
+          @for (d of documents(); track d.fileName) {
+            @if (d.fileName) {
+              <option [ngValue]="d.fileName">{{ d.fileName }} ({{ d.chunkCount }})</option>
+            }
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="pg-mode-strip">
+      <div class="tabs" aria-label="Analysis mode">
+        @for (preset of presets; track preset.mode) {
+          <button type="button" class="tab" [class.active]="analysisMode() === preset.mode" (click)="pickPreset(preset)">
+            {{ preset.label }} · <span class="xs muted">{{ preset.hint }}</span>
+          </button>
+        }
+      </div>
+
+      <select class="select model-select" [ngModel]="selectedModel()" (ngModelChange)="selectedModel.set($event)" aria-label="Model override">
+        @for (m of chatModels(); track m.modelId) {
+          <option [value]="m.modelId">{{ m.displayName }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="pg-bar-right">
+      @if (activeQuota(); as q) {
+        <span
+          class="pill"
+          [class.success]="q.remainingRpdPercent >= 30"
+          [class.warning]="q.remainingRpdPercent < 30 && q.remainingRpdPercent >= 10"
+          [class.danger]="q.remainingRpdPercent < 10"
+          title="Remaining requests per day and per minute for the selected model"
+        >
+          <span class="dot"></span>
+          <span class="tnum">{{ q.remainingRpd }}/{{ q.limitRpd }} RPD · {{ q.remainingRpm }}/{{ q.limitRpm }} RPM</span>
+        </span>
+      }
+      <label class="switch small" title="Attach extracted SOP/BRD visual examples">
+        <input type="checkbox" [ngModel]="includeImages()" (ngModelChange)="includeImages.set($event)" />
+        <span class="track"></span>
+        <span>Visuals</span>
+      </label>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="newChat()">
+        <app-icon name="plus" [size]="13" /> New Chat
+      </button>
+    </div>
+  </header>
+
+  <!-- Conversation Canvas -->
+  @if (loading()) {
+    <div class="pg-body"><div class="card"><app-skeleton [rows]="4" /></div></div>
+  } @else if (projects().length === 0) {
+    <div class="pg-body">
+      <div class="card">
+        <app-empty-state
+          [useBrandLogo]="true"
+          title="No chatbot projects available"
+          description="Create a project and upload SOP/BRD documents first before testing grounded conversations."
+        >
+          <a class="btn btn-primary" routerLink="/projects" [queryParams]="{ new: 1 }">
+            <app-icon name="plus" /> Create Project
+          </a>
+        </app-empty-state>
+      </div>
+    </div>
+  } @else {
+    <div class="pg-body">
+      @if (messages().length === 0) {
+        <div class="card pg-welcome">
+          <div class="welcome-icon">
+            <img class="welcome-logo" src="tars-logo-192.png" width="38" height="38" alt="TARS Studio Logo" />
+          </div>
+          <h2>Zero-Hallucination Chat Playground</h2>
+          <p class="small secondary">
+            Ask about documented workflows, validations, rules, or request an original SOP/BRD file for
+            <span class="strong">{{ activeProject()?.projectName }}</span>.
+            Questions outside your uploaded documents are deterministically refused.
+          </p>
+          <div class="prompt-chips">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="usePrompt('What are the main steps in this workflow?')">
+              Show documented workflow steps
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="usePrompt('What approval stages and rules apply?')">
+              Check approval rules
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="usePrompt('Write a Python script to scrape the internet')">
+              Test out-of-scope guardrail
+            </button>
+          </div>
+        </div>
+      } @else {
+        <div class="chat-stream">
+          @for (m of messages(); track m.id) {
+            <app-chat-message-card
+              [role]="m.role"
+              [content]="m.content"
+              [steps]="m.steps"
+              [images]="m.images"
+              [sources]="m.sources"
+              [documents]="m.documents"
+              [inScope]="m.inScope"
+              [reason]="m.reason"
+              [topScore]="m.topScore"
+              [modelUsed]="m.modelUsed"
+              [analysisMode]="m.analysisMode"
+              [usage]="m.usage"
+              [latencyMs]="m.latencyMs"
+              [createdAt]="m.createdAt"
+              [streaming]="m.streaming"
+              [statusPhase]="m.statusPhase"
+              (zoomImage)="zoom($event)"
+            />
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Composer -->
+    <footer class="pg-composer">
+      @if (sessionId()) {
+        <div class="xs muted row between session-bar">
+          <span>Session <span class="mono">{{ sessionId() }}</span> · saved to Chat History</span>
+          <a routerLink="/history" class="xs">View in Chat History</a>
+        </div>
+      }
+      <form class="composer-row" (submit)="$event.preventDefault(); send()">
+        <textarea
+          class="textarea composer-input"
+          rows="2"
+          [(ngModel)]="draft"
+          name="draft"
+          placeholder="Ask a strictly document-grounded question… (Enter to send, Shift+Enter for newline)"
+          (keydown.enter)="onEnter($event)"
+        ></textarea>
+        <button type="submit" class="btn btn-primary send-btn" [disabled]="sending() || !draft.trim() || !selectedCode()">
+          @if (sending()) {
+            <span class="spinner"></span>
+          } @else {
+            <app-icon name="send" [size]="15" />
+          }
+          Send
+        </button>
+      </form>
+    </footer>
+  }
+</div>
+
+<app-lightbox [src]="zoomSrc()" [caption]="zoomCaption()" (closed)="zoomSrc.set(null)" />

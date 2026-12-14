@@ -1,14 +1,14 @@
 using Microsoft.AspNetCore.Mvc;
-using Tars.Api.Models;
-using Tars.Api.Services;
+using Tars.Application.DTOs.Vector;
+using Tars.Application.Interfaces.Services;
 
 namespace Tars.Api.Controllers;
 
 [Route("api/vector")]
 public sealed class VectorController(
-    QdrantVectorService qdrant,
-    QdrantSettingsService qdrantSettings,
-    QdrantSyncService qdrantSync,
+    IQdrantVectorService qdrant,
+    IQdrantSettingsService qdrantSettings,
+    IQdrantSyncService qdrantSync,
     ILogger<VectorController> log) : ApiControllerBase
 {
     [HttpGet("settings")]
@@ -30,7 +30,7 @@ public sealed class VectorController(
         }
     }
 
-    /// Strictly read-only connectivity probe against candidate or active Qdrant settings (`GET /collections`).
+    /// <summary>Strictly read-only connectivity probe against candidate or active Qdrant settings (`GET /collections`).</summary>
     [HttpPost("settings/validate")]
     public async Task<ActionResult<VectorVerifyResultDto>> ValidateSettings(VectorTokenValidateDto? dto, CancellationToken ct)
     {
@@ -42,7 +42,7 @@ public sealed class VectorController(
         return Ok(result);
     }
 
-    /// Strictly read-only connectivity check against Qdrant Cloud (`GET /collections`).
+    /// <summary>Strictly read-only connectivity check against Qdrant Cloud (`GET /collections`).</summary>
     [HttpGet("verify")]
     [HttpPost("verify")]
     public async Task<ActionResult<VectorVerifyResultDto>> Verify(CancellationToken ct) =>

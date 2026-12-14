@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Tars.Api</RootNamespace>
     <NoWarn>$(NoWarn);CS1998;CS1591</NoWarn>
-    <!-- Secrets (Gemini key, HMAC secret) live in dotnet user-secrets or DPAPI-encrypted DB settings, never in appsettings.json. -->
+    <!-- Secrets (Gemini key, HMAC secret) live in .env, dotnet user-secrets, or DPAPI-encrypted DB settings, never in appsettings.json. -->
     <!-- Kept as ethan-api-... so existing local dotnet user-secrets stay attached after the rename to TARS. -->
     <UserSecretsId>ethan-api-7f3c2a91-5d4e-4b8a-9c61-2e0f8b6d4a17</UserSecretsId>
   </PropertyGroup>
@@ -16,10 +16,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Dapper" Version="2.1.100" />
-    <PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
-    <PackageReference Include="Microsoft.Data.SqlClient" Version="8.0.0" />
-    <PackageReference Include="PdfPig" Version="0.1.16" />
+    <ProjectReference Include="..\Tars.Application\Tars.Application.csproj" />
+    <ProjectReference Include="..\Tars.Infrastructure\Tars.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Swashbuckle.AspNetCore" Version="11.0.1" />
   </ItemGroup>
 

@@ -1,0 +1,94 @@
+<div
+  class="dz"
+  [class.over]="over()"
+  [class.busy]="busy()"
+  [class.compact]="compact()"
+  role="button"
+  tabindex="0"
+  (click)="browse()"
+  (keydown.enter)="browse()"
+  (keydown.space)="browse(); $event.preventDefault()"
+  (dragover)="onDragOver($event)"
+  (dragleave)="over.set(false)"
+  (drop)="onDrop($event)"
+  [attr.aria-label]="'Select up to 50 documents for ' + label()"
+>
+  <input #file type="file" hidden multiple [accept]="accept" (change)="onPick($event)" />
+  @if (busy()) {
+    <span class="spinner busy-spinner"></span>
+    <div class="grow">
+      <div class="small strong">
+        @if (progress() !== null && progress()! < 100) {
+          Uploading {{ queued().length }} {{ queued().length === 1 ? 'document' : 'documents' }} ({{ progress() }}%)…
+        } @else {
+          Extracting text, visuals &amp; embeddings for {{ queued().length }} {{ queued().length === 1 ? 'document' : 'documents' }}…
+        }
+      </div>
+      <div class="xs muted">Chunking sections, running OCR where needed, and indexing vectors in one batch.</div>
+      @if (progress() !== null) {
+        <div class="batch-progress"><span class="batch-progress-fill" [style.width.%]="progress()"></span></div>
+      }
+    </div>
+  } @else {
+    <div class="dz-icon"><app-icon name="upload" [size]="18" /></div>
+    <div class="grow">
+      <div class="small">
+        <span class="strong">
+          {{ queued().length > 0 ? 'Add more documents to batch' : (compact() ? 'Select SOP, BRD, PRD or Guide files' : 'Drop SOP, BRD, PRD or Guide files here') }}
+        </span>
+        <span class="muted">&nbsp;or click to browse</span>
+      </div>
+      <div class="xs muted">PDF, DOCX, Markdown or TXT · Select up to {{ maxFiles }} files altogether (max 30 MB per file · same filename replaces existing)</div>
+    </div>
+    <span class="code-chip tnum">{{ queued().length }} / {{ maxFiles }}</span>
+  }
+</div>
+
+@if (queued().length > 0) {
+  <div class="batch-panel">
+    <div class="batch-head">
+      <div class="small strong tnum">
+        Selected Batch: {{ queued().length }} / {{ maxFiles }} {{ queued().length === 1 ? 'file' : 'files' }}
+        <span class="xs muted">({{ formatSize(totalBytes()) }})</span>
+      </div>
+      <div class="batch-actions">
+        <button type="button" class="btn btn-ghost btn-sm" (click)="clearQueue()" [disabled]="busy()">Clear All</button>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="browse()" [disabled]="busy() || queued().length >= maxFiles">
+          <app-icon name="plus" [size]="13" /> Add More
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" (click)="submitBatch()" [disabled]="busy()">
+          @if (busy()) {
+            <span class="spinner"></span>
+          } @else {
+            <app-icon name="upload" [size]="13" />
+          }
+          Upload {{ queued().length }} {{ queued().length === 1 ? 'File' : 'Files' }}
+        </button>
+      </div>
+    </div>
+
+    <ul class="batch-list" aria-label="Selected files ready for upload">
+      @for (f of queued(); track f.name) {
+        <li class="batch-item">
+          <span class="code-chip">{{ extOf(f.name) }}</span>
+          <span class="small truncate grow" [title]="f.name">{{ f.name }}</span>
+          <span class="xs muted tnum nowrap">{{ formatSize(f.size) }}</span>
+          <button
+            type="button"
+            class="btn btn-ghost btn-icon btn-sm"
+            (click)="removeFile(f.name)"
+            [disabled]="busy()"
+            [attr.aria-label]="'Remove ' + f.name"
+            title="Remove from batch"
+          >
+            <app-icon name="x" [size]="13" />
+          </button>
+        </li>
+      }
+    </ul>
+  </div>
+}
+
+@if (error()) {
+  <div class="field-error batch-error">{{ error() }}</div>
+}

@@ -1,0 +1,110 @@
+:host {
+  flex: none;
+  height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 20px 0 24px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  z-index: 30;
+}
+
+.topbar-logo {
+  display: none;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  object-fit: contain;
+}
+
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13.5px;
+}
+
+.crumbs > span {
+  white-space: nowrap;
+}
+
+h1 {
+  font-size: 15px;
+  font-weight: 700;
+  min-width: 0;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-full);
+  background: var(--canvas);
+  white-space: nowrap;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success-dot);
+  box-shadow: 0 0 0 3px var(--success-bg);
+  flex: none;
+}
+
+.dot.live-beacon {
+  animation: pulse 1.8s ease-in-out infinite;
+}
+
+.dot.off {
+  background: var(--danger-dot);
+  box-shadow: 0 0 0 3px var(--danger-bg);
+}
+
+.menu {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .menu {
+    display: inline-flex;
+  }
+
+  .topbar-logo {
+    display: block;
+  }
+
+  :host {
+    padding: 0 12px;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 860px) {
+  .status,
+  .key-cta {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .action {
+    width: 34px;
+    padding: 0;
+  }
+
+  .action-label {
+    display: none;
+  }
+
+  .crumbs > span,
+  .crumbs > app-icon {
+    display: none !important;
+  }
+}

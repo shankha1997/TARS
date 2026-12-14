@@ -1,0 +1,59 @@
+<a class="brand" routerLink="/dashboard" (click)="layout.closeNav()" aria-label="TARS Command Center">
+  <img class="logo" src="tars-logo-192.png" width="36" height="36" alt="TARS Studio Logo" />
+  <div class="brand-text">
+    <div class="brand-name">TARS</div>
+    <div class="brand-sub">Chatbot API Studio</div>
+  </div>
+</a>
+
+<nav aria-label="Primary">
+  @for (group of groups; track group.label) {
+    <div class="group-label">{{ group.label }}</div>
+    @for (item of group.items; track item.link) {
+      <a class="nav-item" [routerLink]="item.link" routerLinkActive="active" (click)="layout.closeNav()">
+        <app-icon [name]="item.icon" />
+        <span class="grow truncate">{{ item.label }}</span>
+        @if (item.count?.(); as n) {
+          <span class="count-badge">{{ n }}</span>
+        }
+      </a>
+    }
+  }
+</nav>
+
+<div class="spacer"></div>
+
+@if (!status.setupDone()) {
+  <div class="setup">
+    <div class="row between">
+      <span class="setup-title">Studio Setup</span>
+      <span class="xs muted tnum">{{ status.completed() }}/{{ status.steps().length }}</span>
+    </div>
+    <div class="progress"><i [style.width.%]="(status.completed() / status.steps().length) * 100"></i></div>
+    @for (s of status.steps(); track s.key) {
+      <a class="setup-step" [class.done]="s.done" [routerLink]="s.link" (click)="layout.closeNav()">
+        <span class="tick">
+          @if (s.done) {
+            <app-icon name="check" [size]="11" [stroke]="3" />
+          }
+        </span>
+        {{ s.label }}
+      </a>
+    }
+  </div>
+}
+
+<div class="env">
+  @if (status.offline()) {
+    <span class="pill danger"><span class="dot"></span>API offline</span>
+  } @else if (status.summary(); as s) {
+    <span class="pill" [class.success]="s.ai.hasApiKey && s.ai.isValidated" [class.warning]="!s.ai.hasApiKey || !s.ai.isValidated">
+      <span class="dot"></span>
+      {{ s.ai.isMock ? 'Mock mode' : s.ai.isValidated ? 'Gemini live' : 'Key unverified' }}
+    </span>
+    <span class="pill" [class.info]="s.vectorStore.connected" [class.neutral]="!s.vectorStore.connected">
+      <span class="dot"></span>
+      {{ s.vectorStore.connected ? 'Qdrant' : 'SQL RAG' }}
+    </span>
+  }
+</div>

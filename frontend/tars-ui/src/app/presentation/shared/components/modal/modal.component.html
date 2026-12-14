@@ -1,0 +1,18 @@
+<div class="overlay-backdrop modal-backdrop" [class.open]="open()" (click)="closed.emit()"></div>
+<section
+  class="modal"
+  [class.open]="open()"
+  [style.--modal-w]="width() + 'px'"
+  role="dialog"
+  aria-modal="true"
+  [attr.aria-hidden]="!open()"
+>
+  <header class="modal-header">
+    <h2>{{ title() }}</h2>
+    @if (subtitle()) {
+      <p class="small muted modal-subtitle">{{ subtitle() }}</p>
+    }
+  </header>
+  <div class="modal-body"><ng-content /></div>
+  <footer class="modal-footer"><ng-content select="[modal-footer]" /></footer>
+</section>

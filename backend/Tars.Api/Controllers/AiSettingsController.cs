@@ -1,11 +1,11 @@
 using Microsoft.AspNetCore.Mvc;
-using Tars.Api.Models;
-using Tars.Api.Services;
+using Tars.Application.DTOs.Settings;
+using Tars.Application.Interfaces.Services;
 
 namespace Tars.Api.Controllers;
 
 [Route("api/settings/ai")]
-public sealed class AiSettingsController(AiSettingsService aiSettings) : ApiControllerBase
+public sealed class AiSettingsController(IAiSettingsService aiSettings) : ApiControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<AiSettingsDto>> Get(CancellationToken ct) =>

@@ -1,14 +1,14 @@
 using Microsoft.AspNetCore.Mvc;
-using Tars.Api.Data;
-using Tars.Api.Models;
-using Tars.Api.Services;
+using Tars.Application.DTOs.Chat;
+using Tars.Application.Interfaces.Repositories;
+using Tars.Application.Interfaces.Services;
 
 namespace Tars.Api.Controllers;
 
 [Route("api/chat-history")]
 public sealed class ChatHistoryController(
-    ChatHistoryRepository repo,
-    ChatRagService chatRag) : ApiControllerBase
+    IChatHistoryRepository repo,
+    IChatRagService chatRag) : ApiControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<ChatSessionPageDto>> List(

@@ -1,0 +1,5 @@
+@if (status() !== null && status() !== undefined) {
+  <span [class]="'pill http-pill ' + tone()">
+    <span class="dot"></span>HTTP {{ status() }}
+  </span>
+}

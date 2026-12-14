@@ -1,17 +1,19 @@
 using Microsoft.AspNetCore.Mvc;
-using Tars.Api.Data;
-using Tars.Api.Models;
-using Tars.Api.Services;
+using Tars.Application.DTOs.Projects;
+using Tars.Application.DTOs.Vector;
+using Tars.Application.Interfaces.Repositories;
+using Tars.Application.Interfaces.Services;
+using Tars.Domain.Catalog;
 
 namespace Tars.Api.Controllers;
 
 [Route("api/projects")]
 public sealed class ProjectsController(
-    ProjectRepository projects,
-    ProjectKeyService keyService,
-    QdrantVectorService qdrant,
-    QdrantSyncService qdrantSync,
-    ProjectSearchMetaCache searchMeta,
+    IProjectRepository projects,
+    IProjectKeyService keyService,
+    IQdrantVectorService qdrant,
+    IQdrantSyncService qdrantSync,
+    IProjectSearchMetaCache searchMeta,
     ILogger<ProjectsController> log) : ApiControllerBase
 {
     [HttpGet]

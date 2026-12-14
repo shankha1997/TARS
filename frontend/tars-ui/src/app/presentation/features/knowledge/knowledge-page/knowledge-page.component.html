@@ -1,0 +1,281 @@
+<div class="page">
+  <div class="page-intro">
+    <h1>Knowledge Base</h1>
+    <p>Upload SOPs, BRDs, PRDs, and manuals directly to a project. TARS automatically chunks sections, runs OCR on scanned pages, and extracts diagrams/screenshots for grounded visual answers.</p>
+  </div>
+
+  @if (loadingProjects()) {
+    <div class="card"><app-skeleton [rows]="3" /></div>
+  } @else if (projects().length === 0) {
+    <div class="card">
+      <app-empty-state
+        icon="layers"
+        title="Create a project first"
+        description="Uploaded documents belong to a project. Create a chatbot project first, then upload SOPs, BRDs, and guides here."
+      >
+        <a class="btn btn-primary" routerLink="/projects" [queryParams]="{ new: 1 }">
+          <app-icon name="layers" /> Go to Projects &amp; APIs
+        </a>
+      </app-empty-state>
+    </div>
+  } @else {
+    <div class="toolbar card">
+      <div class="field project-field">
+        <label class="label" for="kb-project">Project</label>
+        <select id="kb-project" class="select" (change)="selectProject(+$any($event.target).value)">
+          @for (p of projects(); track p.projectId) {
+            <option [value]="p.projectId" [selected]="p.projectId === selectedId()">{{ p.projectCode }} — {{ p.projectName }}</option>
+          }
+        </select>
+      </div>
+      @if (selected(); as p) {
+        <div class="kb-meta grow">
+          <div><span class="xs muted">Documents</span><div class="small tnum strong">{{ documents().length }}</div></div>
+          <div><span class="xs muted">Chunks</span><div class="small tnum strong">{{ totalChunks() }}</div></div>
+          <div><span class="xs muted">Visuals</span><div class="small tnum strong">{{ totalImages() }}</div></div>
+          <div><span class="xs muted">Strictness</span><div class="small tnum strong">{{ p.strictnessThreshold.toFixed(2) }}</div></div>
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" class="btn btn-secondary btn-sm" (click)="syncVectors()" [disabled]="syncingVectors()">
+            @if (syncingVectors()) {
+              <span class="spinner"></span>
+            } @else {
+              <app-icon name="database" [size]="13" />
+            }
+            Sync Qdrant Vectors
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="reindexProject()" [disabled]="reindexing() || documents().length === 0">
+            @if (reindexing()) {
+              <span class="spinner"></span>
+            } @else {
+              <app-icon name="refresh" [size]="13" />
+            }
+            Re-Index All
+          </button>
+          <a class="btn btn-tonal btn-sm" [routerLink]="['/playground', p.projectCode]">
+            <app-icon name="messageSquare" [size]="13" /> Open Playground
+          </a>
+        </div>
+      }
+    </div>
+
+    <!-- Direct Project Upload Dropzone (up to 50 files per batch) -->
+    <section class="card upload-card fade-in">
+      <app-brd-dropzone
+        #dropzone
+        [busy]="uploading()"
+        [compact]="documents().length > 0"
+        [progress]="uploadProgress()"
+        [label]="selected()?.projectName ?? 'project'"
+        (filesSelected)="uploadFiles($event)"
+      />
+      @if (batchErrors().length > 0) {
+        <div class="callout warning batch-callout">
+          <app-icon name="alert" class="callout-icon" />
+          <div class="grow">
+            <div class="row between">
+              <h4>{{ batchErrors().length }} file(s) failed in batch</h4>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="batchErrors.set([])">Dismiss</button>
+            </div>
+            <ul class="batch-err-list">
+              @for (err of batchErrors(); track err.fileName) {
+                <li class="xs"><span class="mono strong">{{ err.fileName }}</span>: {{ err.error }}</li>
+              }
+            </ul>
+          </div>
+        </div>
+      }
+    </section>
+
+    @if (loadingDocs()) {
+      <div class="card"><app-skeleton [rows]="3" /></div>
+    } @else {
+      <section class="card docs-card fade-in">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Indexed Documents</div>
+            <div class="card-subtitle tnum">
+              {{ documents().length }} {{ documents().length === 1 ? 'document' : 'documents' }} · {{ totalChunks() }} chunks · {{ totalImages() }} visuals
+            </div>
+          </div>
+          @if (totalChunks() > 0) {
+            <button type="button" class="btn btn-secondary btn-sm" (click)="openInspector()">
+              <app-icon name="eye" [size]="14" /> Inspect Chunks &amp; Visuals
+            </button>
+          }
+        </div>
+
+        @if (documents().length === 0) {
+          <app-empty-state
+            icon="fileText"
+            title="No documents indexed yet"
+            [description]="'Drop your SOP, BRD, PRD, or guide files in the dropzone above to index knowledge directly into ' + (selected()?.projectName ?? 'this project') + '.'"
+          />
+        } @else {
+          <ul class="doc-list" aria-label="Uploaded project documents">
+            @for (d of documents(); track d.fileName) {
+              <li class="doc-row">
+                <div class="doc-icon"><app-icon name="fileText" [size]="16" /></div>
+                <div class="grow doc-info">
+                  <div class="doc-head">
+                    <span class="doc-name truncate" [title]="d.fileName ?? ''">{{ d.fileName || 'Uploaded document' }}</span>
+                    @if (d.embeddingMode === 'gemini') {
+                      <span class="pill success"><span class="dot"></span>Gemini</span>
+                    } @else if (d.embeddingMode === 'mock') {
+                      <span class="pill warning"><span class="dot"></span>Mock</span>
+                    }
+                  </div>
+                  <div class="doc-stats xs muted tnum">
+                    <span>{{ d.chunkCount }} chunks</span>
+                    @if (d.pageCount) {
+                      <span>· {{ d.pageCount }} p.</span>
+                    }
+                    @if (d.ocrPages) {
+                      <span>· {{ d.ocrPages }} OCR</span>
+                    }
+                    <span class="pill indigo" title="Extracted diagrams &amp; screenshots">
+                      <app-icon name="image" [size]="10" />&nbsp;{{ d.imageCount }} {{ d.imageCount === 1 ? 'visual' : 'visuals' }}
+                    </span>
+                    @if (d.uploadedAt) {
+                      <span>· updated {{ d.uploadedAt | timeAgo }}</span>
+                    }
+                  </div>
+                </div>
+                <div class="doc-actions">
+                  @if (d.fileName) {
+                    <button type="button" class="btn btn-secondary btn-sm" (click)="openInspector(d.fileName)">
+                      <app-icon name="eye" [size]="13" /> Inspect
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-icon btn-sm"
+                      (click)="reindexDoc(d.fileName)"
+                      [disabled]="reindexing()"
+                      title="Re-index document"
+                      [attr.aria-label]="'Re-index ' + d.fileName"
+                    >
+                      <app-icon name="refresh" [size]="14" />
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-icon btn-sm"
+                      (click)="removeDocument(d)"
+                      [disabled]="!!removing()[d.fileName]"
+                      title="Delete document"
+                      [attr.aria-label]="'Remove ' + d.fileName"
+                    >
+                      <app-icon name="trash" [size]="14" />
+                    </button>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+
+    @if (selectedId(); as projectId) {
+      <app-brd-upload-history [projectId]="projectId" [refresh]="uploadsVersion()" />
+    }
+  }
+</div>
+
+<!-- Chunk & Visual Inspector Drawer -->
+<app-drawer
+  [open]="inspectorOpen()"
+  [width]="720"
+  [title]="'Chunk & Visual Inspector · ' + (selected()?.projectName ?? '')"
+  [subtitle]="loadingInspector() ? 'Loading…' : filteredChunks().length + ' chunks · ' + filteredImages().length + ' extracted figures'"
+  (closed)="inspectorOpen.set(false)"
+>
+  <div class="inspector-bar">
+    <div class="tabs">
+      <button type="button" class="tab" [class.active]="inspectorTab() === 'chunks'" (click)="inspectorTab.set('chunks')">
+        Text Chunks ({{ filteredChunks().length }})
+      </button>
+      <button type="button" class="tab" [class.active]="inspectorTab() === 'visuals'" (click)="inspectorTab.set('visuals')">
+        Extracted Visuals ({{ filteredImages().length }})
+      </button>
+    </div>
+    @if (chunkDocs().length > 1) {
+      <select class="select doc-filter" (change)="chunkDoc.set($any($event.target).value)" aria-label="Filter by document">
+        <option value="">All documents</option>
+        @for (d of chunkDocs(); track d) {
+          <option [value]="d" [selected]="d === chunkDoc()">{{ d }}</option>
+        }
+      </select>
+    }
+  </div>
+
+  @if (loadingInspector()) {
+    <app-skeleton [rows]="4" />
+  } @else if (inspectorTab() === 'chunks') {
+    <div class="input-wrap chunk-search">
+      <input
+        class="input"
+        [value]="chunkQuery()"
+        (input)="chunkQuery.set($any($event.target).value)"
+        placeholder="Filter chunks by text or section…"
+        aria-label="Filter chunks"
+      />
+      <span class="input-action muted chunk-search-icon"><app-icon name="search" [size]="14" /></span>
+    </div>
+    <div class="chunk-list">
+      @for (c of filteredChunks(); track c.chunkId) {
+        <div class="chunk-card">
+          <div class="row between small chunk-head">
+            <span class="row chunk-title-row">
+              <span class="code-chip">#{{ c.chunkIndex + 1 }}</span>
+              <span class="strong truncate" [title]="c.sectionTitle || ''">{{ c.sectionTitle || 'Untitled section' }}</span>
+              @if (c.documentName) {
+                <span class="xs muted truncate">{{ c.documentName }}</span>
+              }
+            </span>
+            <span class="xs muted tnum nowrap">
+              @if (c.imageCount > 0) {
+                <span class="pill indigo">{{ c.imageCount }} fig</span>&nbsp;
+              }
+              @if (c.startPage) {
+                {{ c.startPage === c.endPage || !c.endPage ? 'p. ' + c.startPage : 'p. ' + c.startPage + '–' + c.endPage }} ·
+              }
+              {{ c.wordCount }}w
+            </span>
+          </div>
+          <p class="chunk-text" [class.clamp]="!expanded()[c.chunkId]">{{ c.chunkText }}</p>
+          <button type="button" class="link-btn xs" (click)="toggleChunk(c.chunkId)">
+            {{ expanded()[c.chunkId] ? 'Show less' : 'Show full chunk' }}
+          </button>
+        </div>
+      } @empty {
+        <div class="muted small chunk-empty">No matching chunks found.</div>
+      }
+    </div>
+  } @else {
+    @if (filteredImages().length === 0) {
+      <app-empty-state
+        icon="image"
+        title="No extracted visual figures"
+        description="Upload a PDF or DOCX containing screenshots, flowcharts, or architecture diagrams to see them extracted here."
+      />
+    } @else {
+      <div class="visual-grid">
+        @for (img of filteredImages(); track img.imageId) {
+          <button type="button" class="visual-card" (click)="zoom(img.url, (img.caption || img.documentName) + ' · p. ' + img.pageNumber)">
+            <img [src]="img.url" [alt]="img.caption || img.documentName" loading="lazy" />
+            <div class="visual-meta">
+              <div class="xs strong truncate">{{ img.caption || ('Figure ' + img.figureOrder) }}</div>
+              <div class="xs muted truncate">{{ img.documentName }} · p. {{ img.pageNumber }} ({{ img.width }}×{{ img.height }})</div>
+            </div>
+          </button>
+        }
+      </div>
+    }
+  }
+  <ng-container drawer-footer>
+    <button type="button" class="btn btn-secondary" (click)="reindexProject()" [disabled]="reindexing()">Re-Index Documents</button>
+    <button type="button" class="btn btn-secondary" (click)="inspectorOpen.set(false)">Close</button>
+  </ng-container>
+</app-drawer>
+
+<app-lightbox [src]="zoomSrc()" [caption]="zoomCaption()" (closed)="zoomSrc.set(null)" />

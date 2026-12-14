@@ -1,0 +1,24 @@
+<app-sidebar class="sidebar" [class.open]="layout.navOpen()" />
+<div class="nav-backdrop" [class.open]="layout.navOpen()" (click)="layout.closeNav()"></div>
+<div class="panel">
+  <app-topbar />
+  <main #scroller class="content">
+    @if (status.showOnboardingBanner()) {
+      <app-ai-onboarding />
+    }
+    <router-outlet />
+  </main>
+</div>
+
+<app-modal
+  [open]="status.onboardingModalOpen()"
+  [width]="660"
+  title="Configure Gemini API Key"
+  subtitle="Stored encrypted with Windows DPAPI. Validate against Google Gemini to unlock live models."
+  (closed)="status.closeOnboarding()"
+>
+  <app-ai-onboarding [inModal]="true" (completed)="status.closeOnboarding()" />
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-secondary" (click)="status.closeOnboarding()">Close</button>
+  </ng-container>
+</app-modal>

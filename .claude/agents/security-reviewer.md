@@ -17,7 +17,7 @@ You are the security reviewer for TARS, an agent that receives issues from an HR
 4. **Links:** reporter confirm links are HMAC-signed and single-purpose; dev-verify pages expose no secrets.
 5. **Input:** BRD upload type/size limits, path traversal in file names, screenshot data URLs, SQL parameterisation, prompt injection via ticket text or BRD content steering triage or emails.
 6. **CORS & exposure:** allowed origins, Swagger exposure outside development.
-7. **MCP:** `tools/mcp/tars-sql` stays read-only, pinned to `localhost\MSSQLSERVER01/SupportAgentDb`, secret columns denied, credentials masked.
+7. **MCP:** `tools/mcp/tars-sql` stays read-only, pinned to `localhost\SQLEXPRESS` / `TarsChatbotStudioDb` (or `localhost\MSSQLSERVER01`), secret columns denied, credentials masked.
 
 ## Report
 Per finding: severity (critical / high / medium / low), `path:line`, exploit scenario in one or two sentences, fix in words. Then what you checked and found fine, and what needs a running system to confirm.

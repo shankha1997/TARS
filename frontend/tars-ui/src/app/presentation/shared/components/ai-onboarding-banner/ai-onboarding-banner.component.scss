@@ -1,0 +1,88 @@
+.onboard-panel {
+  margin: 18px 30px 0;
+  padding: 18px 20px;
+  background: var(--surface);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-card);
+}
+
+.onboard-panel.in-modal {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.onboard-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.onboard-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
+}
+
+.onboard-logo {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  display: block;
+}
+
+.onboard-title {
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.onboard-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tier-field {
+  width: 136px;
+  flex: none;
+}
+
+.model-field {
+  width: 198px;
+  flex: none;
+}
+
+.onboard-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.result-callout {
+  margin-top: 12px;
+}
+
+@media (max-width: 900px) {
+  .onboard-panel {
+    margin: 14px 16px 0;
+    padding: 14px;
+  }
+
+  .tier-field,
+  .model-field {
+    width: 100%;
+  }
+}

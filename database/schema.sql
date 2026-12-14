@@ -2,14 +2,14 @@
    TARS — Multi-Project AI Chatbot API Studio
    SQL Server 2019 / 2022 / 2025 — pure DDL, 100% idempotent, NO seed data.
 
-   • Fresh server  : creates SupportAgentDb and all 10 tables (empty).
+   • Fresh server  : creates TarsChatbotStudioDb and all 10 tables (empty).
    • Existing DB   : retires obsolete ticket/team/Playwright tables & columns cleanly,
                      creates missing tables, and adds missing columns without dropping data.
    Run:  sqlcmd -S "<server>" -E -C -b -i database\schema.sql
    ===================================================================================== */
-IF DB_ID(N'SupportAgentDb') IS NULL CREATE DATABASE SupportAgentDb;
+IF DB_ID(N'TarsChatbotStudioDb') IS NULL CREATE DATABASE TarsChatbotStudioDb;
 GO
-USE SupportAgentDb;
+USE TarsChatbotStudioDb;
 GO
 
 /* ------------------------------------------------------------------ Retire obsolete tables (FK-safe order) */

@@ -1,0 +1,284 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ConfirmService } from '../../../../core/services/confirm.service';
+import { usePage } from '../../../../core/services/page.service';
+import { SetupStatusService } from '../../../../core/services/setup-status.service';
+import { ToastService } from '../../../../core/services/toast.service';
+import { Project, ProjectApiKey, ProjectUpsert } from '../../../../domain/models';
+import { ApiService } from '../../../../infrastructure/api/api.service';
+import { DrawerComponent } from '../../../shared/components/drawer/drawer.component';
+import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
+import { SnippetViewerComponent } from '../../../shared/components/snippet-viewer/snippet-viewer.component';
+import { TimeAgoPipe } from '../../../shared/pipes/time-ago.pipe';
+
+type SnippetTab = 'curl' | 'fetch' | 'angular' | 'csharp';
+
+@Component({
+  selector: 'app-projects-page',
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    DrawerComponent,
+    EmptyStateComponent,
+    IconComponent,
+    SkeletonComponent,
+    SnippetViewerComponent,
+    TimeAgoPipe
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './projects-page.component.html',
+  styleUrl: './projects-page.component.scss'
+})
+export class ProjectsPageComponent {
+  protected readonly api = inject(ApiService);
+  private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
+  private readonly fb = inject(FormBuilder);
+  protected readonly status = inject(SetupStatusService);
+
+  protected readonly projects = signal<Project[]>([]);
+  protected readonly loading = signal(true);
+  protected readonly drawerOpen = signal(false);
+  protected readonly editing = signal<Project | null>(null);
+  protected readonly saving = signal(false);
+  protected readonly submitted = signal(false);
+  protected readonly activeCount = computed(() => this.projects().filter(p => p.isActive).length);
+  protected readonly chatModels = computed(() => (this.status.aiSettings()?.availableModels ?? []).filter(m => !m.isEmbedding));
+
+  protected readonly apiTarget = signal<Project | null>(null);
+  protected readonly revealedKey = signal<string | null>(null);
+  protected readonly loadingKey = signal(false);
+  protected readonly rotatingKey = signal(false);
+  protected readonly syncingVectors = signal(false);
+  protected readonly snippetTab = signal<SnippetTab>('curl');
+
+  protected readonly form = this.fb.nonNullable.group({
+    projectCode: ['', [Validators.required, Validators.maxLength(80), Validators.pattern(/^[A-Za-z0-9_-]+$/)]],
+    projectName: ['', [Validators.required, Validators.maxLength(200)]],
+    description: [''],
+    defaultModel: [''],
+    defaultAnalysisMode: ['Balanced'],
+    strictnessThreshold: [0.55],
+    includeVisualExamples: [true],
+    isActive: [true]
+  });
+
+  constructor() {
+    usePage({
+      section: 'Workspace',
+      title: 'Projects & APIs',
+      action: { label: 'New Project', icon: 'plus', run: () => this.openCreate() }
+    });
+    void this.load();
+    if (inject(ActivatedRoute).snapshot.queryParamMap.get('new')) this.openCreate();
+  }
+
+  private async load(): Promise<void> {
+    try {
+      this.projects.set(await this.api.projects());
+    } catch (e) {
+      this.toast.error('Could not load projects', e);
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  protected bad(name: keyof typeof this.form.controls): boolean {
+    const c = this.form.controls[name];
+    return c.invalid && (c.touched || this.submitted());
+  }
+
+  protected openCreate(): void {
+    this.editing.set(null);
+    this.submitted.set(false);
+    this.form.reset({
+      projectCode: '',
+      projectName: '',
+      description: '',
+      defaultModel: '',
+      defaultAnalysisMode: 'Balanced',
+      strictnessThreshold: 0.55,
+      includeVisualExamples: true,
+      isActive: true
+    });
+    this.drawerOpen.set(true);
+  }
+
+  protected openEdit(p: Project): void {
+    this.editing.set(p);
+    this.submitted.set(false);
+    this.form.reset({
+      projectCode: p.projectCode,
+      projectName: p.projectName,
+      description: p.description ?? '',
+      defaultModel: p.defaultModel ?? '',
+      defaultAnalysisMode: p.defaultAnalysisMode,
+      strictnessThreshold: p.strictnessThreshold,
+      includeVisualExamples: p.includeVisualExamples,
+      isActive: p.isActive
+    });
+    this.drawerOpen.set(true);
+  }
+
+  protected async save(): Promise<void> {
+    this.submitted.set(true);
+    if (this.form.invalid || this.saving()) return;
+    this.saving.set(true);
+    const v = this.form.getRawValue();
+    const body: ProjectUpsert = {
+      projectCode: v.projectCode.trim().toLowerCase(),
+      projectName: v.projectName.trim(),
+      description: v.description.trim() || null,
+      defaultModel: v.defaultModel || null,
+      defaultAnalysisMode: v.defaultAnalysisMode,
+      strictnessThreshold: Number(v.strictnessThreshold),
+      includeVisualExamples: v.includeVisualExamples,
+      isActive: v.isActive
+    };
+    try {
+      const target = this.editing();
+      if (target) {
+        await this.api.updateProject(target.projectId, body);
+        this.toast.success('Project updated', body.projectName);
+        this.drawerOpen.set(false);
+        await this.load();
+      } else {
+        const res = await this.api.createProject(body);
+        this.toast.success('Project created', `${res.project.projectName} (${res.project.projectCode})`);
+        this.drawerOpen.set(false);
+        await this.load();
+        this.apiTarget.set(res.project);
+        this.revealedKey.set(res.apiKey);
+      }
+      void this.status.refresh();
+    } catch (e) {
+      this.toast.error('Could not save project', e);
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  protected async remove(p: Project): Promise<void> {
+    const ok = await this.confirm.ask({
+      title: `Delete ${p.projectName}?`,
+      message: 'This permanently deletes its indexed documents, visual figures, and chat history.',
+      confirmLabel: 'Delete Project',
+      danger: true
+    });
+    if (!ok) return;
+    try {
+      await this.api.deleteProject(p.projectId);
+      this.toast.success('Project deleted', p.projectName);
+      if (this.apiTarget()?.projectId === p.projectId) this.apiTarget.set(null);
+      await this.load();
+      void this.status.refresh();
+    } catch (e) {
+      this.toast.error('Could not delete project', e);
+    }
+  }
+
+  protected openApiDrawer(p: Project): void {
+    this.apiTarget.set(p);
+    this.revealedKey.set(null);
+  }
+
+  protected async toggleKeyReveal(p: Project): Promise<void> {
+    if (this.revealedKey()) {
+      this.revealedKey.set(null);
+      return;
+    }
+    this.loadingKey.set(true);
+    try {
+      const res: ProjectApiKey = await this.api.projectApiKey(p.projectId);
+      this.revealedKey.set(res.apiKey);
+    } catch (e) {
+      this.toast.error('Could not reveal API key', e);
+    } finally {
+      this.loadingKey.set(false);
+    }
+  }
+
+  protected async copyActiveKey(p: Project): Promise<void> {
+    try {
+      const key = this.revealedKey() ?? (await this.api.projectApiKey(p.projectId)).apiKey;
+      this.revealedKey.set(key);
+      await navigator.clipboard.writeText(key);
+      this.toast.success('Project API key copied');
+    } catch (e) {
+      this.toast.error('Could not copy API key', e);
+    }
+  }
+
+  protected async rotateKey(p: Project): Promise<void> {
+    const ok = await this.confirm.ask({
+      title: 'Rotate Project API Key?',
+      message: `Existing clients using ${p.projectApiKeyPrefix} will immediately receive 401 Unauthorized until updated with the new key.`,
+      confirmLabel: 'Rotate Key',
+      danger: true
+    });
+    if (!ok) return;
+    this.rotatingKey.set(true);
+    try {
+      const res = await this.api.rotateProjectApiKey(p.projectId);
+      this.revealedKey.set(res.apiKey);
+      this.toast.success('API key rotated', res.apiKeyPrefix);
+      await this.load();
+    } catch (e) {
+      this.toast.error('Could not rotate API key', e);
+    } finally {
+      this.rotatingKey.set(false);
+    }
+  }
+
+  protected async syncVectors(p: Project): Promise<void> {
+    this.syncingVectors.set(true);
+    try {
+      const res = await this.api.syncProjectVectors(p.projectId);
+      this.toast.success('Qdrant synced', `${res.syncedChunks} chunks (${res.geminiChunks} Gemini + ${res.mockOnlyChunks} mock)`);
+    } catch (e) {
+      this.toast.error('Qdrant sync failed', e);
+    } finally {
+      this.syncingVectors.set(false);
+    }
+  }
+
+  protected async copyText(text: string, label: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(text);
+      this.toast.success(`${label} copied`);
+    } catch {
+      this.toast.error('Clipboard unavailable');
+    }
+  }
+
+  protected snippetLabel(): string {
+    return {
+      curl: 'bash · cURL',
+      fetch: 'typescript · Fetch SSE',
+      angular: 'typescript · Angular HttpClient',
+      csharp: 'csharp · HttpClient'
+    }[this.snippetTab()];
+  }
+
+  protected activeSnippet(): string {
+    const p = this.apiTarget();
+    if (!p) return '';
+    const key = this.revealedKey() ?? '<YOUR_PROJECT_API_KEY>';
+    const chatUrl = this.api.chatEndpoint(p.projectCode);
+    const streamUrl = this.api.chatStreamEndpoint(p.projectCode);
+
+    switch (this.snippetTab()) {
+      case 'curl':
+        return `curl -X POST "${chatUrl}" \\\n  -H "Content-Type: application/json" \\\n  -H "X-Project-Api-Key: ${key}" \\\n  -d '{"question":"How do I complete the approval workflow?","analysisMode":"${p.defaultAnalysisMode}","includeImages":true}'`;
+      case 'fetch':
+        return `const res = await fetch("${streamUrl}", {\n  method: "POST",\n  headers: {\n    "Content-Type": "application/json",\n    "X-Project-Api-Key": "${key}"\n  },\n  body: JSON.stringify({\n    question: "Walk me through the workflow steps",\n    analysisMode: "${p.defaultAnalysisMode}",\n    includeImages: true\n  })\n});\n\nconst reader = res.body!.getReader();\nconst decoder = new TextDecoder();\nwhile (true) {\n  const { value, done } = await reader.read();\n  if (done) break;\n  console.log(decoder.decode(value));\n}`;
+      case 'angular':
+        return `askChatbot(question: string, sessionId?: string) {\n  return this.http.post<ChatResponse>("${chatUrl}", {\n    question,\n    sessionId,\n    analysisMode: "${p.defaultAnalysisMode}",\n    includeImages: true\n  }, {\n    headers: { "X-Project-Api-Key": "${key}" }\n  });\n}`;
+      case 'csharp':
+        return `using var req = new HttpRequestMessage(HttpMethod.Post, "${chatUrl}");\nreq.Headers.Add("X-Project-Api-Key", "${key}");\nreq.Content = JsonContent.Create(new {\n    question = "What are the documented steps?",\n    analysisMode = "${p.defaultAnalysisMode}",\n    includeImages = true\n});\nusing var res = await httpClient.SendAsync(req);\nres.EnsureSuccessStatusCode();\nvar reply = await res.Content.ReadFromJsonAsync<ChatResponse>();`;
+    }
+  }
+}

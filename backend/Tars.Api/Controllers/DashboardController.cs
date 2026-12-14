@@ -1,16 +1,16 @@
 using Microsoft.AspNetCore.Mvc;
-using Tars.Api.Data;
-using Tars.Api.Models;
-using Tars.Api.Services;
+using Tars.Application.DTOs.Dashboard;
+using Tars.Application.Interfaces.Repositories;
+using Tars.Application.Interfaces.Services;
 
 namespace Tars.Api.Controllers;
 
 [Route("api/dashboard")]
 public sealed class DashboardController(
-    DashboardRepository dashboard,
-    AiSettingsService aiSettings,
-    UsageTrackingService usage,
-    QdrantVectorService qdrant) : ApiControllerBase
+    IDashboardRepository dashboard,
+    IAiSettingsService aiSettings,
+    IUsageTrackingService usage,
+    IQdrantVectorService qdrant) : ApiControllerBase
 {
     [HttpGet("summary")]
     public async Task<ActionResult<DashboardSummaryDto>> Summary(CancellationToken ct)

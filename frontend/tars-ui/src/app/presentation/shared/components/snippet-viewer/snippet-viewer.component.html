@@ -1,0 +1,10 @@
+<div class="terminal">
+  <div class="terminal-bar">
+    <span class="lights"><i></i><i></i><i></i></span>
+    <span class="grow truncate">{{ label() }}</span>
+    <button type="button" class="btn-term" (click)="copy(code())">
+      <app-icon [name]="copied() ? 'check' : 'copy'" [size]="13" /> {{ copied() ? 'Copied' : 'Copy' }}
+    </button>
+  </div>
+  <pre>{{ code() }}</pre>
+</div>

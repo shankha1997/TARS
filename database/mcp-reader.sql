@@ -5,7 +5,7 @@
 -- The MCP server connects with your Windows login and then runs every query as this user
 -- (EXECUTE AS USER ... WITH NO REVERT). It has no login and can only SELECT, so INSERT, UPDATE,
 -- DELETE, DDL and EXEC fail inside SQL Server whatever the query text says.
-USE SupportAgentDb;
+USE TarsChatbotStudioDb;
 GO
 
 IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = N'tars_mcp_reader')

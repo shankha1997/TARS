@@ -1,0 +1,11 @@
+<div class="stack skeleton-container" [style.gap.px]="gap()" aria-busy="true" aria-label="Loading">
+  @for (r of list(); track r) {
+    <div class="row skeleton-item">
+      <div class="skeleton skeleton-avatar"></div>
+      <div class="stack grow skeleton-lines">
+        <div class="skeleton skeleton-line-lg" [style.width.%]="60 - (r % 3) * 12"></div>
+        <div class="skeleton skeleton-line-sm" [style.width.%]="38 + (r % 2) * 14"></div>
+      </div>
+    </div>
+  }
+</div>

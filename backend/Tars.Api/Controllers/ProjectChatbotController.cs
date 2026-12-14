@@ -2,22 +2,26 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using Tars.Api.Data;
-using Tars.Api.Models;
-using Tars.Api.Services;
+using Tars.Application.Common;
+using Tars.Application.DTOs.Chat;
+using Tars.Application.Interfaces.Repositories;
+using Tars.Application.Interfaces.Services;
+using Tars.Domain.Entities;
+using Tars.Domain.Enums;
 
 namespace Tars.Api.Controllers;
 
 [Route("api/v1")]
 public sealed class ProjectChatbotController(
-    ProjectRepository projects,
-    ModuleRepository modules,
-    DocumentFileRepository files,
-    DocumentImageRepository images,
-    DocumentLinkService links,
-    ChatRagService chatRag,
-    AiSettingsService aiSettings,
-    QdrantVectorService qdrant,
+    IProjectRepository projects,
+    IModuleRepository modules,
+    IDocumentFileRepository files,
+    IDocumentImageRepository images,
+    IDocumentLinkService links,
+    IProjectKeyService keyService,
+    IChatRagService chatRag,
+    IAiSettingsService aiSettings,
+    IQdrantVectorService qdrant,
     ILogger<ProjectChatbotController> logger) : ApiControllerBase
 {
     public const string ChatRateLimitPolicy = "chatbot";
@@ -122,9 +126,9 @@ public sealed class ProjectChatbotController(
     public async Task<IActionResult> DownloadDocument(string token, CancellationToken ct)
     {
         var check = links.Verify(token, DateTimeOffset.UtcNow, out var link);
-        if (check == DocumentLinkService.Check.Expired)
+        if (check == TokenCheckStatus.Expired)
             return StatusCode(StatusCodes.Status410Gone, new ApiError("This download link has expired. Ask the chatbot again to refresh it."));
-        if (check != DocumentLinkService.Check.Valid || link is null)
+        if (check != TokenCheckStatus.Valid || link is null)
             return NotFoundError("This download link is not valid.");
 
         var module = await modules.GetAsync(link.ModuleId);
@@ -145,9 +149,9 @@ public sealed class ProjectChatbotController(
     public async Task<IActionResult> DownloadImage(string token, CancellationToken ct)
     {
         var check = links.VerifyImageToken(token, DateTimeOffset.UtcNow, out var link);
-        if (check == DocumentLinkService.Check.Expired)
+        if (check == TokenCheckStatus.Expired)
             return StatusCode(StatusCodes.Status410Gone, new ApiError("This image link has expired. Reload the chat session to refresh it."));
-        if (check != DocumentLinkService.Check.Valid || link is null)
+        if (check != TokenCheckStatus.Valid || link is null)
             return NotFoundError("This image link is not valid.");
 
         var module = await modules.GetAsync(link.ModuleId);
@@ -186,7 +190,7 @@ public sealed class ProjectChatbotController(
 
         if (!string.IsNullOrWhiteSpace(apiKeyHeader))
         {
-            if (!ProjectKeyService.VerifyHash(apiKeyHeader, project.ProjectApiKeyHash))
+            if (!keyService.Verify(apiKeyHeader, project.ProjectApiKeyHash))
                 return (null, "ExternalApi", Fail(StatusCodes.Status401Unauthorized, "Invalid X-Project-Api-Key for this project."));
             return (project, isPlaygroundHeader ? "Playground" : "ExternalApi", null);
         }

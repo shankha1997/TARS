@@ -1,0 +1,14 @@
+@if (src()) {
+  <div class="lb fade-in" (click)="closed.emit()" role="dialog" aria-modal="true" [attr.aria-label]="caption() || 'Document visual'">
+    <div class="lb-bar" (click)="$event.stopPropagation()">
+      <span class="truncate">{{ caption() }}</span>
+      <a class="btn btn-sm btn-secondary" [href]="src()" target="_blank" rel="noopener">
+        <app-icon name="external" [size]="13" /> Open
+      </a>
+      <button type="button" class="btn btn-sm btn-secondary btn-icon" (click)="closed.emit()" aria-label="Close">
+        <app-icon name="x" [size]="14" />
+      </button>
+    </div>
+    <img [src]="src()" [alt]="caption()" (click)="$event.stopPropagation()" />
+  </div>
+}

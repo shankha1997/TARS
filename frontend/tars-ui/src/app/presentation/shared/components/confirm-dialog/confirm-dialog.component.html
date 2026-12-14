@@ -1,0 +1,15 @@
+<app-modal [open]="!!confirm.pending()" [title]="confirm.pending()?.title ?? ''" [width]="440" (closed)="confirm.answer(false)">
+  <p class="confirm-message">{{ confirm.pending()?.message }}</p>
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-secondary" (click)="confirm.answer(false)">Cancel</button>
+    <button
+      type="button"
+      class="btn"
+      [class.btn-danger-solid]="confirm.pending()?.danger"
+      [class.btn-primary]="!confirm.pending()?.danger"
+      (click)="confirm.answer(true)"
+    >
+      {{ confirm.pending()?.confirmLabel ?? 'Confirm' }}
+    </button>
+  </ng-container>
+</app-modal>

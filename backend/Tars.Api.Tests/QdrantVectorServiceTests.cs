@@ -5,10 +5,24 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using Tars.Api.Data;
-using Tars.Api.Models;
-using Tars.Api.Services;
 
+using Tars.Application.DTOs.Chat;
+using Tars.Application.DTOs.Documents;
+using Tars.Application.DTOs.Settings;
+using Tars.Application.DTOs.Vector;
+using Tars.Application.Interfaces.Services;
+using Tars.Application.Options;
+using Tars.Application.Services;
+using Tars.Domain.Catalog;
+using Tars.Domain.Common;
+using Tars.Domain.Entities;
+using Tars.Domain.Enums;
+using Tars.Domain.Exceptions;
+using Tars.Infrastructure.DocumentProcessing.Brd;
+using Tars.Infrastructure.External.Gemini;
+using Tars.Infrastructure.External.Qdrant;
+using Tars.Infrastructure.Persistence;
+using Tars.Infrastructure.Security;
 namespace Tars.Api.Tests;
 
 public class QdrantVectorServiceTests
@@ -239,7 +253,7 @@ public class QdrantVectorServiceTests
         var cfg = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:DefaultConnection"] = "Server=localhost;Database=SupportAgentDb;Trusted_Connection=True;",
+                ["ConnectionStrings:DefaultConnection"] = "Server=localhost;Database=TarsChatbotStudioDb;Trusted_Connection=True;",
                 ["Qdrant:ApiKey"] = "secret-from-user-secrets-1234"
             })
             .Build();

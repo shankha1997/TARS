@@ -4,9 +4,24 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using Tars.Api.Models;
-using Tars.Api.Services;
 
+using Tars.Application.DTOs.Chat;
+using Tars.Application.DTOs.Documents;
+using Tars.Application.DTOs.Settings;
+using Tars.Application.DTOs.Vector;
+using Tars.Application.Interfaces.Services;
+using Tars.Application.Options;
+using Tars.Application.Services;
+using Tars.Domain.Catalog;
+using Tars.Domain.Common;
+using Tars.Domain.Entities;
+using Tars.Domain.Enums;
+using Tars.Domain.Exceptions;
+using Tars.Infrastructure.DocumentProcessing.Brd;
+using Tars.Infrastructure.External.Gemini;
+using Tars.Infrastructure.External.Qdrant;
+using Tars.Infrastructure.Persistence;
+using Tars.Infrastructure.Security;
 namespace Tars.Api.Tests;
 
 public class MultiTurnConversationTests
@@ -576,6 +591,156 @@ public class MultiTurnConversationTests
 
         Assert.Contains("HEAD_COUNT_REQUISITION_MANUAL_SOP_Sub_Function_Head.docx", queriedDocs);
         Assert.Contains((string?)null, queriedDocs);
+    }
+
+    [Fact]
+    public void Container_module_releases_narrow_anchor_when_self_contained_question_targets_unanchored_branch()
+    {
+        var container = new ProjectModule { ModuleId = 5, ProjectId = 3, ModuleName = "Project Knowledge" };
+        var modules = new List<ProjectModule> { container };
+        var docs = new List<DocumentMatcher.Doc>
+        {
+            new(5, "Project Knowledge", "Department_Transfer_Outside_Depot_SOP_Function_Head.docx"),
+            new(5, "Project Knowledge", "Department_Transfer_Outside_Depot_SOP_HR_SPOC_OnRoll.docx"),
+            new(5, "Project Knowledge", "Department_Transfer_Within_Depot_SOP_Depot_Admin.docx"),
+            new(5, "Project Knowledge", "Department_Transfer_Within_Depot_SOP_Function_Head.docx")
+        };
+        var history = new List<KnowledgeTurnDto>
+        {
+            new() { Role = "user", Text = "Give me detailed repro steps for On Roll department transfer within or outside depot." },
+            new()
+            {
+                Role = "assistant",
+                Text = "HR SPOC (On-roll) initiates outside depot transfer and Function Head approves it.",
+                ModuleName = "Project Knowledge",
+                Documents =
+                [
+                    "Department_Transfer_Outside_Depot_SOP_Function_Head",
+                    "Department_Transfer_Outside_Depot_SOP_HR_SPOC_OnRoll"
+                ]
+            }
+        };
+
+        var expandedAnchor = ChatRagService.ResolveConversationAnchor(
+            "Give me detailed repro steps for On Roll department transfer within and outside depot.",
+            history, modules, docs);
+        Assert.False(expandedAnchor.IsExplicitSwitch);
+        Assert.Empty(expandedAnchor.AnchoredDocuments);
+
+        var sameBranchFollowUp = ChatRagService.ResolveConversationAnchor(
+            "can you please elaborate?",
+            history, modules, docs);
+        Assert.NotEmpty(sameBranchFollowUp.AnchoredDocuments);
+        Assert.Contains("Department_Transfer_Outside_Depot_SOP_Function_Head.docx", sameBranchFollowUp.AnchoredDocuments);
+    }
+
+    [Fact]
+    public void ExpandComparativeQueries_splits_distinct_doc_branches_only()
+    {
+        var docs = new List<DocumentMatcher.Doc>
+        {
+            new(5, "Project Knowledge", "Department_Transfer_Outside_Depot_SOP_HR_SPOC_OnRoll.docx"),
+            new(5, "Project Knowledge", "Department_Transfer_Within_Depot_SOP_Depot_Admin.docx")
+        };
+
+        var split = ChatRagService.ExpandComparativeQueries(
+            "Give me detailed repro steps for On Roll department transfer within or outside depot.",
+            docs);
+        Assert.Equal(2, split.Count);
+        Assert.Contains("within depot", split[0], StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("outside", split[0], StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("outside depot", split[1], StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("within", split[1], StringComparison.OrdinalIgnoreCase);
+
+        var offTopic = ChatRagService.ExpandComparativeQueries("Write a Python or Java script.", docs);
+        Assert.Empty(offTopic);
+    }
+
+    [Fact]
+    public void RankCandidates_spreads_top_slots_across_distinct_relevant_documents_preserving_top_and_gate()
+    {
+        var opts = new KnowledgeOptions { TopK = 4 };
+        var anchor = new ChatRagService.ConversationAnchor(null, 5, "Project Knowledge", new HashSet<string>(StringComparer.OrdinalIgnoreCase), null, false);
+        var candidates = new[]
+        {
+            new ChatRagService.ScoredCandidate(1, 5, "Project Knowledge", "Outside_A.docx", "01 How it works", 768, 0.85, 0.30, 0.85, 0.30),
+            new ChatRagService.ScoredCandidate(2, 5, "Project Knowledge", "Outside_A.docx", "02 Your role", 768, 0.84, 0.29, 0.84, 0.29),
+            new ChatRagService.ScoredCandidate(3, 5, "Project Knowledge", "Outside_A.docx", "03 Navigation", 768, 0.83, 0.28, 0.83, 0.28),
+            new ChatRagService.ScoredCandidate(4, 5, "Project Knowledge", "Outside_B.docx", "01 How it works", 768, 0.82, 0.27, 0.82, 0.27),
+            new ChatRagService.ScoredCandidate(5, 5, "Project Knowledge", "Within_A.docx", "01 How it works", 768, 0.80, 0.25, 0.80, 0.25),
+            new ChatRagService.ScoredCandidate(6, 5, "Project Knowledge", "Within_B.docx", "01 How it works", 768, 0.79, 0.24, 0.79, 0.24)
+        };
+
+        var (gate, top) = ChatRagService.RankCandidates(candidates, opts, null, anchor, (_, _) => 0, "within and outside transfer");
+        Assert.NotNull(gate);
+        Assert.Equal(1, gate!.ChunkId);
+        Assert.Equal(1, top[0].ChunkId);
+
+        var topKDocs = top.Take(opts.TopK).Select(c => c.DocumentName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Assert.Contains("Outside_A.docx", topKDocs);
+        Assert.Contains("Outside_B.docx", topKDocs);
+        Assert.Contains("Within_A.docx", topKDocs);
+        Assert.Contains("Within_B.docx", topKDocs);
+    }
+
+    [Fact]
+    public async Task StreamJsonAsync_retries_fallback_model_when_first_stream_returns_truncated_json()
+    {
+        var requestedUrls = new List<string>();
+        var handler = new StubHttpHandler((req, _) =>
+        {
+            var url = req.RequestUri?.ToString() ?? "";
+            requestedUrls.Add(url);
+            if (url.Contains("gemini-3.8-flash:", StringComparison.OrdinalIgnoreCase))
+            {
+                const string truncatedSse = "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"{\\\"intent\\\":\\\"how_to\\\",\"}]},\"finishReason\":\"STOP\"}],\"usageMetadata\":{\"promptTokenCount\":100,\"candidatesTokenCount\":15,\"totalTokenCount\":115}}\n\n";
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(truncatedSse, Encoding.UTF8, "text/event-stream")
+                };
+            }
+
+            const string validJson = "{\\\"intent\\\":\\\"how_to\\\",\\\"inScope\\\":true,\\\"answer\\\":\\\"Within and Outside Depot workflows documented.\\\",\\\"steps\\\":[\\\"Open Within Depot SOP\\\",\\\"Open Outside Depot SOP\\\"],\\\"images\\\":[],\\\"usedSources\\\":[1],\\\"documents\\\":[]}";
+            var validSse = $"data: {{\"candidates\":[{{\"content\":{{\"parts\":[{{\"text\":\"{validJson}\"}}]}},\"finishReason\":\"STOP\"}}],\"usageMetadata\":{{\"promptTokenCount\":100,\"candidatesTokenCount\":40,\"totalTokenCount\":140}}}}\n\n";
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(validSse, Encoding.UTF8, "text/event-stream")
+            };
+        });
+
+        var gemini = new GeminiClientService(
+            new SingleHttpFactory(new HttpClient(handler)),
+            Options.Create(new GeminiOptions
+            {
+                ApiKey = "test-key",
+                MockGemini = false,
+                DefaultModel = "gemini-3.8-flash",
+                FallbackModels = ["gemini-3.5-flash-lite", "gemini-3.6-flash"]
+            }),
+            NullLogger<GeminiClientService>.Instance);
+
+        var restarted = false;
+        var result = await gemini.AnswerFromDocumentsAsync(
+            "HRMS",
+            "Give me detailed repro steps for On Roll department transfer within and outside depot.",
+            [],
+            ["(Project Knowledge · Within Depot)\nSteps...", "(Project Knowledge · Outside Depot)\nSteps..."],
+            "gemini-3.8-flash",
+            AnalysisModes.Balanced,
+            CancellationToken.None,
+            ["Department_Transfer_Within_Depot_SOP_Depot_Admin.docx"],
+            partial =>
+            {
+                if (partial.Restart) restarted = true;
+                return Task.CompletedTask;
+            });
+
+        Assert.True(restarted);
+        Assert.Equal("gemini-3.5-flash-lite", result.ModelUsed);
+        Assert.True(result.InScope);
+        Assert.Equal(2, result.Steps.Count);
+        Assert.Contains(requestedUrls, u => u.Contains("gemini-3.8-flash:", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(requestedUrls, u => u.Contains("gemini-3.5-flash-lite:", StringComparison.OrdinalIgnoreCase));
     }
 
     private sealed class StubHttpHandler(Func<HttpRequestMessage, string, HttpResponseMessage> fn) : HttpMessageHandler

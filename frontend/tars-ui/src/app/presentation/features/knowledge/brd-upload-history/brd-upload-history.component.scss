@@ -1,0 +1,26 @@
+.history {
+  margin-top: 18px;
+}
+
+.doc {
+  gap: 8px;
+  min-width: 0;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.err {
+  color: var(--danger);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.warn {
+  color: var(--warning);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

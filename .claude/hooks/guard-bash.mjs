@@ -13,7 +13,7 @@ const RULES = [
   [/\bgit\s+(reset\s+--hard|clean\s+-[a-z]*f|push\s+(-f|--force)(\s|$))/i, 'destructive git command'],
   [/\bdotnet\s+user-secrets\s+(list|clear)\b/i, 'printing or wiping user secrets'],
   [/\b(type|cat|Get-Content|gc)\b[^|;]*appsettings[^|;]*\.json[^|;]*\|\s*(curl|Invoke-WebRequest|iwr|Invoke-RestMethod|irm)\b/i, 'sending config secrets over the network'],
-  [/\bsqlcmd\b(?![^|;]*MSSQLSERVER01)[^|;]*\s-S\s*["']?(localhost|\.|\(local\)|127\.0\.0\.1)["']?(\s|$)/i, 'sqlcmd against the default SQL instance (TARS only uses localhost\\MSSQLSERVER01)'],
+  [/\bsqlcmd\b(?![^|;]*(?:MSSQLSERVER01|SQLEXPRESS))[^|;]*\s-S\s*["']?(localhost|\.|\(local\)|127\.0\.0\.1)["']?(\s|$)/i, 'sqlcmd against the default SQL instance (TARS only uses localhost\\SQLEXPRESS or localhost\\MSSQLSERVER01)'],
 ];
 
 let raw = '';

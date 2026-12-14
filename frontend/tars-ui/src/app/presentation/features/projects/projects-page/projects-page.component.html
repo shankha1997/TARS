@@ -1,0 +1,277 @@
+<div class="page">
+  <div class="page-intro">
+    <h1>Projects &amp; Chatbot APIs</h1>
+    <p>Create isolated AI chatbot endpoints per product or workspace. Each project gets its own API key, strictness threshold, visual settings, and REST/SSE routes.</p>
+  </div>
+
+  <div class="card">
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (projects().length === 0) {
+      <app-empty-state
+        icon="layers"
+        title="Create your first chatbot project"
+        description="Register a project slug to instantly generate dedicated /chat and /chat/stream API endpoints with an encrypted API key."
+      >
+        <button type="button" class="btn btn-primary" (click)="openCreate()"><app-icon name="plus" /> New Project</button>
+      </app-empty-state>
+    } @else {
+      <div class="card-header">
+        <div>
+          <div class="card-title">Registered Chatbot Projects</div>
+          <div class="card-subtitle tnum">{{ projects().length }} total · {{ activeCount() }} active</div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Project</th>
+              <th>Endpoint Slug</th>
+              <th>Model &amp; Mode</th>
+              <th>Grounding</th>
+              <th class="tnum">KB</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of projects(); track p.projectId) {
+              <tr>
+                <td class="fill">
+                  <div class="cell-title">{{ p.projectName }}</div>
+                  @if (p.description) {
+                    <div class="cell-sub truncate" [title]="p.description">{{ p.description }}</div>
+                  }
+                  <div class="cell-sub xs muted">Updated {{ p.updatedAt | timeAgo }}</div>
+                </td>
+                <td>
+                  <div class="code-chip">{{ p.projectCode }}</div>
+                  <div class="cell-sub mono xs">{{ p.projectApiKeyPrefix }}</div>
+                </td>
+                <td>
+                  <div class="mono small">{{ p.defaultModel || 'Global default' }}</div>
+                  <div class="cell-sub"><span class="pill accent">{{ p.defaultAnalysisMode }}</span></div>
+                </td>
+                <td class="tnum small">
+                  <div>Min {{ p.strictnessThreshold.toFixed(2) }}</div>
+                  <div class="xs muted">Visuals {{ p.includeVisualExamples ? 'On' : 'Off' }}</div>
+                </td>
+                <td class="tnum small">
+                  <a routerLink="/knowledge" [queryParams]="{ project: p.projectId }">
+                    {{ p.documentCount }} {{ p.documentCount === 1 ? 'doc' : 'docs' }}
+                  </a>
+                  <div class="xs muted">{{ p.imageCount }} imgs · {{ p.chatSessionCount }} chats</div>
+                </td>
+                <td>
+                  @if (p.isActive) {
+                    <span class="pill success"><span class="dot"></span>Active</span>
+                  } @else {
+                    <span class="pill"><span class="dot"></span>Inactive</span>
+                  }
+                </td>
+                <td class="actions">
+                  <div class="proj-row-actions">
+                    <button type="button" class="btn btn-tonal btn-sm" (click)="openApiDrawer(p)">
+                      <app-icon name="code" [size]="13" /> API &amp; Key
+                    </button>
+                    <a class="btn btn-secondary btn-sm" [routerLink]="['/playground', p.projectCode]">
+                      <app-icon name="messageSquare" [size]="13" /> Chat
+                    </a>
+                    <button type="button" class="btn btn-ghost btn-icon btn-sm" (click)="openEdit(p)" aria-label="Edit project">
+                      <app-icon name="pencil" />
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-icon btn-sm" (click)="remove(p)" aria-label="Delete project">
+                      <app-icon name="trash" />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+<!-- Create / Edit Project Drawer -->
+<app-drawer
+  [open]="drawerOpen()"
+  [width]="580"
+  [title]="editing() ? 'Edit ' + editing()!.projectName : 'New Chatbot Project'"
+  subtitle="Configure the URL slug, model defaults, zero-hallucination strictness, and visual SOP examples."
+  (closed)="drawerOpen.set(false)"
+>
+  <form [formGroup]="form" (ngSubmit)="save()" id="projectForm" class="stack lg">
+    <div class="grid-2">
+      <div class="field">
+        <label class="label" for="p-code">Project Slug (Code)</label>
+        <input id="p-code" class="input mono" formControlName="projectCode" placeholder="e.g. hrms-portal" [class.invalid]="bad('projectCode')" />
+        @if (bad('projectCode')) {
+          <span class="field-error">Letters, digits, '-' or '_' only (max 80).</span>
+        } @else {
+          <span class="hint">
+            Used in <span class="mono">/api/v1/projects/{{ (form.controls.projectCode.value || 'slug').toLowerCase() }}/chat</span>
+          </span>
+        }
+      </div>
+      <div class="field">
+        <label class="label" for="p-name">Project Name</label>
+        <input id="p-name" class="input" formControlName="projectName" placeholder="e.g. Enterprise HRMS" [class.invalid]="bad('projectName')" />
+        @if (bad('projectName')) {
+          <span class="field-error">Project name is required.</span>
+        }
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="label" for="p-desc">Description <span class="opt">(optional)</span></label>
+      <textarea
+        id="p-desc"
+        class="textarea"
+        rows="2"
+        formControlName="description"
+        placeholder="What SOPs, BRDs, or product guides this chatbot answers."
+      ></textarea>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label class="label" for="p-model">Default Model Override <span class="opt">(optional)</span></label>
+        <select id="p-model" class="select" formControlName="defaultModel">
+          <option value="">Inherit global AI settings</option>
+          @for (m of chatModels(); track m.modelId) {
+            <option [value]="m.modelId">{{ m.displayName }} ({{ m.tierSummary }})</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label class="label" for="p-mode">Default Analysis Mode</label>
+        <select id="p-mode" class="select" formControlName="defaultAnalysisMode">
+          <option value="Fast">Fast (Flash-Lite)</option>
+          <option value="Balanced">Balanced (3.8 Flash)</option>
+          <option value="Deep">Deep Analysis (4 Hydrogen)</option>
+          <option value="StrictVisual">Precision &amp; Visual (4 Neon)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="row between">
+        <label class="label" for="p-strict">Zero-Hallucination Strictness Threshold</label>
+        <span class="code-chip tnum">{{ form.controls.strictnessThreshold.value.toFixed(2) }}</span>
+      </div>
+      <input id="p-strict" type="range" min="0.40" max="0.80" step="0.01" formControlName="strictnessThreshold" />
+      <span class="hint">Higher values refuse borderline matches more aggressively before calling Gemini (recommended: 0.55).</span>
+    </div>
+
+    <div class="grid-2">
+      <label class="switch">
+        <input type="checkbox" formControlName="includeVisualExamples" />
+        <span class="track"></span>
+        <span>Include visual SOP/BRD figures</span>
+      </label>
+      <label class="switch">
+        <input type="checkbox" formControlName="isActive" />
+        <span class="track"></span>
+        <span>{{ form.controls.isActive.value ? 'Active — API enabled' : 'Inactive' }}</span>
+      </label>
+    </div>
+  </form>
+  <ng-container drawer-footer>
+    <button type="button" class="btn btn-secondary" (click)="drawerOpen.set(false)">Cancel</button>
+    <button type="submit" form="projectForm" class="btn btn-primary" [disabled]="saving()">
+      @if (saving()) {
+        <span class="spinner"></span>
+      }
+      {{ editing() ? 'Save Changes' : 'Create Project' }}
+    </button>
+  </ng-container>
+</app-drawer>
+
+<!-- Per-Project API Endpoint & SDK Drawer -->
+<app-drawer
+  [open]="!!apiTarget()"
+  [width]="680"
+  [title]="'API & Integration · ' + (apiTarget()?.projectName ?? '')"
+  [subtitle]="'Slug: ' + (apiTarget()?.projectCode ?? '')"
+  (closed)="apiTarget.set(null)"
+>
+  @if (apiTarget(); as p) {
+    <div class="stack lg">
+      <section class="endpoint-box">
+        <div class="section-label section-label-gap">Generated Endpoints</div>
+        <div class="ep-list">
+          <div class="ep-row">
+            <span class="pill accent">POST</span>
+            <code class="grow truncate" [title]="api.chatEndpoint(p.projectCode)">{{ api.chatEndpoint(p.projectCode) }}</code>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="copyText(api.chatEndpoint(p.projectCode), 'Chat endpoint')">Copy</button>
+          </div>
+          <div class="ep-row">
+            <span class="pill indigo">POST SSE</span>
+            <code class="grow truncate" [title]="api.chatStreamEndpoint(p.projectCode)">{{ api.chatStreamEndpoint(p.projectCode) }}</code>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="copyText(api.chatStreamEndpoint(p.projectCode), 'Stream endpoint')">Copy</button>
+          </div>
+          <div class="ep-row">
+            <span class="pill success">GET</span>
+            <code class="grow truncate" [title]="api.healthEndpoint(p.projectCode)">{{ api.healthEndpoint(p.projectCode) }}</code>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="copyText(api.healthEndpoint(p.projectCode), 'Health endpoint')">Copy</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="endpoint-box">
+        <div class="row between section-label-gap">
+          <span class="section-label">Project API Key (X-Project-Api-Key)</span>
+          <div class="row key-actions">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="toggleKeyReveal(p)" [disabled]="loadingKey()">
+              <app-icon [name]="revealedKey() ? 'eyeOff' : 'eye'" [size]="13" />
+              {{ revealedKey() ? 'Hide' : 'Reveal Key' }}
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="copyActiveKey(p)">
+              <app-icon name="copy" [size]="13" /> Copy Key
+            </button>
+            <button type="button" class="btn btn-danger btn-sm" (click)="rotateKey(p)" [disabled]="rotatingKey()">
+              <app-icon name="refresh" [size]="13" /> Rotate
+            </button>
+          </div>
+        </div>
+        <div class="code-block mono">
+          {{ revealedKey() || (p.projectApiKeyPrefix + '••••••••••••••••••••••') }}
+        </div>
+        <div class="hint key-hint">
+          Send in request header <span class="mono">X-Project-Api-Key</span>. Stored hashed (SHA-256) and DPAPI-encrypted.
+        </div>
+      </section>
+
+      <section>
+        <div class="row between snippets-head">
+          <span class="section-label">Integration Snippets</span>
+          <div class="tabs">
+            <button type="button" class="tab" [class.active]="snippetTab() === 'curl'" (click)="snippetTab.set('curl')">cURL</button>
+            <button type="button" class="tab" [class.active]="snippetTab() === 'fetch'" (click)="snippetTab.set('fetch')">JS Fetch (Stream)</button>
+            <button type="button" class="tab" [class.active]="snippetTab() === 'angular'" (click)="snippetTab.set('angular')">Angular Service</button>
+            <button type="button" class="tab" [class.active]="snippetTab() === 'csharp'" (click)="snippetTab.set('csharp')">C# HttpClient</button>
+          </div>
+        </div>
+        <app-snippet-viewer [label]="snippetLabel()" [code]="activeSnippet()" />
+      </section>
+    </div>
+  }
+  <ng-container drawer-footer>
+    @if (apiTarget(); as p) {
+      <button type="button" class="btn btn-secondary" (click)="syncVectors(p)" [disabled]="syncingVectors()">
+        @if (syncingVectors()) {
+          <span class="spinner"></span>
+        } @else {
+          <app-icon name="database" [size]="14" />
+        }
+        Sync Qdrant Vectors
+      </button>
+      <a class="btn btn-primary" [routerLink]="['/playground', p.projectCode]" (click)="apiTarget.set(null)">
+        <app-icon name="messageSquare" [size]="14" /> Test in Playground
+      </a>
+    }
+  </ng-container>
+</app-drawer>

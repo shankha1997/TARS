@@ -27,5 +27,5 @@ paths:
 ## Class Name Collisions
 - **Rule:** Component styles apply to every element with that class inside the component, including global helpers. Do not name a component class `wrap`, `row`, `stack`, `grow`, `muted`, `block`… (it broke the dev-verify header once).
 
-## States & Components
-- **Rule:** Every list/detail has loading (`app-skeleton`), empty (`app-empty-state`) and error (toast) states. Standalone components, `ChangeDetectionStrategy.OnPush`, signals, `inject()`. Data only through `core/api.service.ts`. Icon-only buttons get `aria-label`.
+## States, Clean Architecture & 4-File Components
+- **Rule:** Organize `src/app/` into `core/`, `domain/`, `infrastructure/`, and `presentation/`. Every component lives in its own folder with 4 files (`<name>.component.ts`, `.component.html`, `.component.scss`, `.component.spec.ts`) — never inline `template` or `styles` strings, never use static inline `style="..."`, and cover each component with a TestBed/Vitest `.spec.ts`. Every list/detail has loading (`app-skeleton`), empty (`app-empty-state`) and error (toast) states. Standalone components, `ChangeDetectionStrategy.OnPush`, signals, `inject()`. API calls go through `infrastructure/api/*` (and facade `api.service.ts`). Icon-only buttons get `aria-label`.

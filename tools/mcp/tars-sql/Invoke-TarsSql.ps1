@@ -9,16 +9,16 @@
   Safety, in order:
     1. -Server must be local (localhost, ., (local), 127.0.0.1, optional \Instance) and is reached over
        SHARED MEMORY ("lpc:"), which can only connect to this machine.
-    2. -Database must be SupportAgentDb (TARS's database) and contain TARS's core tables.
+    2. -Database must be TarsChatbotStudioDb (TARS's database) and contain TARS's core tables.
     3. The SQL runs as the login-less database user tars_mcp_reader (database\mcp-reader.sql) after
        EXECUTE AS USER ... WITH NO REVERT. It holds SELECT only, so writes, DDL and EXEC fail inside
-       SQL Server, and it is denied the secret columns (Projects.TestPassword, SupportTickets.ReporterAuthTokenEnc).
+       SQL Server, and it is denied the secret columns (AiProviderSettings.ApiKeyEnc, Projects.ProjectApiKeyEnc, Projects.ProjectApiKeyHash).
     4. Windows authentication only; no passwords. Pooling is off so an impersonated session is never reused.
 #>
 [CmdletBinding()]
 param(
-    [string]$Server = 'localhost\MSSQLSERVER01',
-    [string]$Database = 'SupportAgentDb'
+    [string]$Server = 'localhost\SQLEXPRESS',
+    [string]$Database = 'TarsChatbotStudioDb'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -46,7 +46,7 @@ function Convert-Value($v) {
 }
 
 if ($Server -notmatch '^(localhost|\.|\(local\)|127\.0\.0\.1)(\\[A-Za-z][A-Za-z0-9_]{0,63})?$') { Stop-WithError "Refusing server '$Server': only a local development instance is allowed." }
-if ($Database -ne 'SupportAgentDb') { Stop-WithError "Refusing database '$Database': this server only reads TARS's database SupportAgentDb." }
+if ($Database -ne 'TarsChatbotStudioDb') { Stop-WithError "Refusing database '$Database': this server only reads TARS's database TarsChatbotStudioDb." }
 
 try {
     $reader0 = New-Object System.IO.StreamReader([Console]::OpenStandardInput(), $utf8)
@@ -65,7 +65,7 @@ try {
     $connection.Open()
 
     $c = $connection.CreateCommand(); $c.CommandTimeout = 10
-    $c.CommandText = "SELECT COUNT(*) FROM sys.tables WHERE schema_id = SCHEMA_ID('dbo') AND name IN (N'Projects', N'SupportTickets', N'ProjectModules', N'Teams')"
+    $c.CommandText = "SELECT COUNT(*) FROM sys.tables WHERE schema_id = SCHEMA_ID('dbo') AND name IN (N'Projects', N'ProjectModules', N'AiProviderSettings', N'ChatSessions')"
     if ([int]$c.ExecuteScalar() -ne 4) { Stop-WithError "Database '$Database' does not look like TARS's (core tables missing). Run database\schema.sql first." }
 
     $c.CommandText = "SELECT COUNT(*) FROM sys.database_principals WHERE name = N'tars_mcp_reader' AND type = 'S'"

@@ -1,0 +1,48 @@
+<button type="button" class="btn btn-ghost btn-icon menu" (click)="layout.toggleNav()" aria-label="Toggle navigation">
+  <app-icon name="menu" />
+</button>
+<img class="topbar-logo" src="tars-logo-48.png" width="22" height="22" alt="TARS Studio Logo" />
+<div class="crumbs grow">
+  @if (page.header().section) {
+    <span class="muted">{{ page.header().section }}</span>
+    <app-icon name="chevronRight" [size]="14" class="muted" />
+  }
+  <h1 class="truncate">{{ page.header().title }}</h1>
+</div>
+
+@if (status.needsKeyOnboarding() && !status.offline()) {
+  <button type="button" class="btn btn-tonal btn-sm key-cta" (click)="status.openOnboarding()">
+    <app-icon name="key" [size]="13" /> Connect Gemini Key
+  </button>
+}
+
+<div class="status small">
+  @if (status.offline()) {
+    <span class="dot off"></span>
+    <span class="secondary">API unreachable</span>
+  } @else if (status.summary(); as s) {
+    <span class="dot" [class.live-beacon]="!s.ai.isMock"></span>
+    <span class="secondary tnum">
+      {{ s.ai.defaultModel }} · {{ s.todayUsage.activeModelRemainingPercent }}% RPD left
+    </span>
+  }
+</div>
+
+<button
+  type="button"
+  class="btn btn-ghost btn-icon"
+  (click)="theme.toggle()"
+  [attr.aria-label]="theme.theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
+  [title]="theme.theme() === 'dark' ? 'Light theme' : 'Dark theme'"
+>
+  <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" />
+</button>
+
+@if (page.header().action; as a) {
+  <button type="button" class="btn btn-primary action" [disabled]="a.disabled" (click)="a.run()" [attr.aria-label]="a.label">
+    @if (a.icon) {
+      <app-icon [name]="a.icon" />
+    }
+    <span class="action-label">{{ a.label }}</span>
+  </button>
+}

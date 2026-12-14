@@ -3,10 +3,6 @@ using System.IO.Compression;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
-using Tars.Api.Data;
-using Tars.Api.Models;
-using Tars.Api.Services;
-using Tars.Api.Services.Brd;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using UglyToad.PdfPig;
@@ -17,6 +13,23 @@ using A = DocumentFormat.OpenXml.Drawing;
 using DW = DocumentFormat.OpenXml.Drawing.Wordprocessing;
 using PIC = DocumentFormat.OpenXml.Drawing.Pictures;
 
+using Tars.Application.DTOs.Chat;
+using Tars.Application.DTOs.Documents;
+using Tars.Application.DTOs.Settings;
+using Tars.Application.DTOs.Vector;
+using Tars.Application.Interfaces.Services;
+using Tars.Application.Options;
+using Tars.Application.Services;
+using Tars.Domain.Catalog;
+using Tars.Domain.Common;
+using Tars.Domain.Entities;
+using Tars.Domain.Enums;
+using Tars.Domain.Exceptions;
+using Tars.Infrastructure.DocumentProcessing.Brd;
+using Tars.Infrastructure.External.Gemini;
+using Tars.Infrastructure.External.Qdrant;
+using Tars.Infrastructure.Persistence;
+using Tars.Infrastructure.Security;
 namespace Tars.Api.Tests;
 
 public class DocumentImageExtractionTests
@@ -275,7 +288,7 @@ public class DocumentImageExtractionTests
         };
 
         // 1. Gemini left images empty -> safety fallback attaches up to 3 directly linked images (diagram -> null, screenshot -> step index)
-        var emptyImgsAnswer = new GeminiClientService.GuideAnswer(true, "Use Cluster Master.", ["Open form.", "Fill stores.", "Save."], [1], KnowledgeIntents.HowTo, [], []);
+        var emptyImgsAnswer = new GuideAnswer(true, "Use Cluster Master.", ["Open form.", "Fill stores.", "Save."], [1], KnowledgeIntents.HowTo, [], []);
         var attached = ChatRagService.BuildAnswerImages(emptyImgsAnswer, KnowledgeIntents.HowTo, candidates, usedChunks, activeModuleId: 15,
             m => $"http://localhost:5055/api/v1/doc-images/{m.ImageId}");
 
@@ -286,8 +299,8 @@ public class DocumentImageExtractionTests
         Assert.NotNull(attached[1].StepNumber);
 
         // 2. Model tried to reference image I3 from module 4 while active module is 15 -> rejected
-        var crossModAnswer = new GeminiClientService.GuideAnswer(true, "Use Cluster Master.", ["Step 1"], [1], KnowledgeIntents.HowTo, [],
-            [new GeminiClientService.GuideImageRef(3, 1, "Should be blocked"), new GeminiClientService.GuideImageRef(1, null, "Cluster diagram")]);
+        var crossModAnswer = new GuideAnswer(true, "Use Cluster Master.", ["Step 1"], [1], KnowledgeIntents.HowTo, [],
+            [new GuideImageRef(3, 1, "Should be blocked"), new GuideImageRef(1, null, "Cluster diagram")]);
         var filtered = ChatRagService.BuildAnswerImages(crossModAnswer, KnowledgeIntents.HowTo, candidates, usedChunks, activeModuleId: 15,
             m => $"http://localhost:5055/api/v1/doc-images/{m.ImageId}");
         var single = Assert.Single(filtered);

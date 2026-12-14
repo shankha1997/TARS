@@ -1,0 +1,159 @@
+<div class="page">
+  <div class="page-intro">
+    <h1>Command Center</h1>
+    <p>Monitor live Gemini connectivity, remaining model quota, vector search readiness, and jump straight into any chatbot project.</p>
+  </div>
+
+  @if (loading()) {
+    <div class="card"><app-skeleton [rows]="4" /></div>
+  } @else {
+    @if (status.summary(); as s) {
+      <!-- Live Status Strip + Quota Gauge -->
+      <section class="status-strip card fade-in">
+        <div class="strip-cell">
+          <div class="xs muted">Gemini Engine</div>
+          <div class="strip-val">
+            @if (s.ai.hasApiKey && s.ai.isValidated) {
+              <span class="pill success live"><span class="dot"></span>Connected Live</span>
+            } @else if (s.ai.isMock) {
+              <span class="pill warning"><span class="dot"></span>Mock Mode</span>
+            } @else {
+              <span class="pill warning"><span class="dot"></span>Unverified Key</span>
+            }
+            <span class="code-chip">{{ s.ai.quotaTier }}</span>
+          </div>
+          <div class="xs muted strip-sub">
+            Model <span class="mono">{{ s.ai.defaultModel }}</span> · {{ s.ai.defaultAnalysisMode }}
+          </div>
+        </div>
+
+        <div class="strip-cell">
+          <div class="xs muted">Vector Store (Qdrant Cloud)</div>
+          <div class="strip-val">
+            @if (s.vectorStore.connected) {
+              <span class="pill info live"><span class="dot"></span>Qdrant Online</span>
+              <span class="code-chip tnum">{{ s.vectorStore.pointCount }} vectors</span>
+            } @else if (s.vectorStore.enabled && !s.vectorStore.hasToken) {
+              <span class="pill warning"><span class="dot"></span>API Key Missing → SQL</span>
+            } @else if (s.vectorStore.enabled) {
+              <span class="pill warning"><span class="dot"></span>Qdrant Offline → SQL</span>
+            } @else {
+              <span class="pill accent"><span class="dot"></span>SQL Lexical RAG</span>
+            }
+          </div>
+          <div class="xs muted mono strip-sub">{{ s.vectorStore.collectionName }}</div>
+        </div>
+
+        <div class="strip-cell quota-cell">
+          <div class="row between">
+            <span class="xs muted">Active Model Quota Remaining ({{ s.ai.defaultModel }})</span>
+            <span class="xs strong tnum">{{ s.todayUsage.activeModelRemainingPercent }}% RPD left</span>
+          </div>
+          <div class="meter-track quota-track">
+            <div
+              class="meter-fill"
+              [class.warn]="s.todayUsage.activeModelRemainingPercent < 30 && s.todayUsage.activeModelRemainingPercent >= 10"
+              [class.danger]="s.todayUsage.activeModelRemainingPercent < 10"
+              [style.width.%]="s.todayUsage.activeModelRemainingPercent"
+            ></div>
+          </div>
+          <div class="row between xs muted tnum">
+            <span>{{ s.todayUsage.activeModelRemainingRpd }} / {{ s.todayUsage.activeModelLimitRpd }} RPD remaining</span>
+            @if (activeRpm(); as rpm) {
+              <span>{{ rpm.remainingRpm }}/{{ rpm.limitRpm }} RPM · {{ s.todayUsage.tokens }} tok today</span>
+            } @else {
+              <span>{{ s.todayUsage.requests }} req · {{ s.todayUsage.tokens }} tok today</span>
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- KPI Grid -->
+      <section class="stat-grid kpi-section">
+        <div class="stat">
+          <div class="stat-label"><app-icon name="layers" [size]="14" /> Active Projects</div>
+          <div class="stat-value tnum">{{ s.activeProjects }} <span class="small muted">/ {{ s.projects }}</span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label"><app-icon name="fileText" [size]="14" /> Indexed Documents</div>
+          <div class="stat-value tnum">{{ s.documents }} <span class="small muted">· {{ s.chunks }} chunks</span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label"><app-icon name="image" [size]="14" /> Visual SOP Figures</div>
+          <div class="stat-value tnum">{{ s.images }} <span class="small muted">· {{ s.chunks }} chunks</span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label"><app-icon name="messageSquare" [size]="14" /> Chat Sessions</div>
+          <div class="stat-value tnum">{{ s.chatSessions }} <span class="small muted">· {{ s.chatMessages }} msgs</span></div>
+        </div>
+      </section>
+    }
+
+    <!-- Quick Launch Projects -->
+    <section class="launch-section">
+      <div class="row between launch-head">
+        <div>
+          <h2 class="section-heading">Project Quick Launch</h2>
+          <p class="xs muted">Jump directly to live grounded chat testing, document indexing, or copy the REST endpoint.</p>
+        </div>
+        <a class="btn btn-secondary btn-sm" routerLink="/projects"><app-icon name="layers" [size]="14" /> Manage Projects</a>
+      </div>
+
+      @if (projects().length === 0) {
+        <div class="card">
+          <app-empty-state
+            [useBrandLogo]="true"
+            title="No chatbot projects yet"
+            description="Create your first project to generate a dedicated /api/v1/projects/{slug}/chat endpoint and project API key."
+          >
+            <a class="btn btn-primary" routerLink="/projects" [queryParams]="{ new: 1 }">
+              <app-icon name="plus" /> Create Project
+            </a>
+          </app-empty-state>
+        </div>
+      } @else {
+        <div class="grid-3">
+          @for (p of projects(); track p.projectId) {
+            <article class="card proj-card fade-in">
+              <div class="card-body">
+                <div class="row between proj-head">
+                  <div class="grow proj-title-wrap">
+                    <div class="card-title truncate">{{ p.projectName }}</div>
+                    <div class="row proj-badges">
+                      <span class="code-chip">{{ p.projectCode }}</span>
+                      <span class="pill" [class.success]="p.isActive" [class.neutral]="!p.isActive">
+                        <span class="dot"></span>{{ p.isActive ? 'Active' : 'Inactive' }}
+                      </span>
+                    </div>
+                  </div>
+                  <span class="pill accent">{{ p.defaultAnalysisMode }}</span>
+                </div>
+
+                @if (p.description) {
+                  <p class="small muted proj-desc">{{ p.description }}</p>
+                }
+
+                <div class="proj-metrics tnum xs muted">
+                  <span>{{ p.documentCount }} docs</span>
+                  <span>{{ p.imageCount }} visuals</span>
+                  <span>{{ p.chatSessionCount }} chats</span>
+                </div>
+              </div>
+              <div class="card-footer proj-actions">
+                <a class="btn btn-primary btn-sm" [routerLink]="['/playground', p.projectCode]">
+                  <app-icon name="messageSquare" [size]="13" /> Test Chat
+                </a>
+                <a class="btn btn-secondary btn-sm" routerLink="/knowledge" [queryParams]="{ project: p.projectId }">
+                  <app-icon name="upload" [size]="13" /> Upload Docs
+                </a>
+                <button type="button" class="btn btn-ghost btn-sm" (click)="copyEndpoint(p.projectCode)" title="Copy chat endpoint">
+                  <app-icon name="copy" [size]="13" /> Endpoint
+                </button>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </section>
+  }
+</div>

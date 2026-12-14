@@ -1,24 +1,30 @@
 using Microsoft.AspNetCore.Mvc;
-using Tars.Api.Data;
-using Tars.Api.Models;
-using Tars.Api.Services;
-using Tars.Api.Services.Brd;
+using Tars.Application.Common;
+using Tars.Application.DTOs.Documents;
+using Tars.Application.Interfaces.Repositories;
+using Tars.Application.Interfaces.Services;
+using Tars.Application.Services;
+using Tars.Domain.Exceptions;
 
 namespace Tars.Api.Controllers;
 
-/// Project-scoped document upload, inspection, re-indexing, and deletion (independent of modules).
+/// <summary>Project-scoped document upload, inspection, re-indexing, and deletion (independent of modules).</summary>
 public sealed class DocumentsController(
-    ModuleRepository modules,
-    ProjectRepository projects,
-    RagDocumentService rag,
-    BrdUploadRepository uploads,
-    DocumentFileRepository files,
-    DocumentImageRepository docImages,
-    DocumentLinkService links,
-    QdrantVectorService qdrant,
-    ProjectSearchMetaCache searchMeta,
+    IModuleRepository modules,
+    IProjectRepository projects,
+    IRagDocumentService rag,
+    IBrdUploadRepository uploads,
+    IDocumentFileRepository files,
+    IDocumentImageRepository docImages,
+    IDocumentLinkService links,
+    IQdrantVectorService qdrant,
+    IProjectSearchMetaCache searchMeta,
     ILogger<DocumentsController> log) : ApiControllerBase
 {
+    public const int MaxBatchFiles = 50;
+    public const long MaxSingleFileBytes = 30_000_000;
+    private const long MaxBatchBodyBytes = 1_500_000_000L;
+
     [HttpGet("api/projects/{projectId:int}/documents")]
     public async Task<ActionResult<List<ModuleDocumentDto>>> GetDocuments(int projectId)
     {
@@ -31,10 +37,6 @@ public sealed class DocumentsController(
             d.HasFile = d.FileName is not null && stored.ContainsKey((d.ModuleId, d.FileName.ToLowerInvariant()));
         return docs;
     }
-
-    public const int MaxBatchFiles = 50;
-    public const long MaxSingleFileBytes = 30_000_000;
-    private const long MaxBatchBodyBytes = 1_500_000_000L;
 
     [HttpPost("api/projects/{projectId:int}/documents")]
     [Consumes("multipart/form-data")]
@@ -52,7 +54,7 @@ public sealed class DocumentsController(
         return result is not null ? result : BadRequestError(error ?? "Upload failed.");
     }
 
-    /// Uploads and indexes up to 50 SOP/BRD/PRD/manual files in a single batch (max 30 MB per file).
+    /// <summary>Uploads and indexes up to 50 SOP/BRD/PRD/manual files in a single batch (max 30 MB per file).</summary>
     [HttpPost("api/projects/{projectId:int}/documents/batch")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(MaxBatchBodyBytes)]
@@ -130,7 +132,6 @@ public sealed class DocumentsController(
             return (null, extErr);
         }
 
-        // If this filename previously existed in another internal container of the same project, clean it up cleanly first.
         var priorIds = await modules.FindProjectDocumentModuleIdsAsync(projectId, fileName);
         foreach (var mid in priorIds.Where(id => id != containerId))
         {
@@ -205,7 +206,7 @@ public sealed class DocumentsController(
                 c.StartPage,
                 c.EndPage,
                 c.DocumentName,
-                DocumentImageRepository.ParseIds(c.ImageIdsJson).Count))
+                DocumentHelper.ParseImageIds(c.ImageIdsJson).Count))
             .ToList();
     }
 
@@ -215,7 +216,7 @@ public sealed class DocumentsController(
         if (await projects.GetAsync(projectId) is null)
             return NotFoundError($"Project {projectId} was not found.");
 
-        var exp = DateTimeOffset.UtcNow + DocumentLinkService.ImageLifetime;
+        var exp = DateTimeOffset.UtcNow + DocumentLinkDefaults.ImageLifetime;
         return (await docImages.GetByProjectAsync(projectId, documentName))
             .Select(img => new ModuleImageDto(
                 img.ImageId,

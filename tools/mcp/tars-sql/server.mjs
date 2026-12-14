@@ -13,9 +13,9 @@ import { z } from 'zod';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const HELPER = path.join(here, 'Invoke-TarsSql.ps1');
-// Pinned on purpose (same as backend appsettings.json): no environment variable or tool argument can retarget this server.
-const SERVER = 'localhost\\MSSQLSERVER01';
-const DATABASE = 'SupportAgentDb';
+// Pinned on purpose (local development instance: localhost\SQLEXPRESS, or localhost\MSSQLSERVER01 on multi-instance hosts).
+const SERVER = 'localhost\\SQLEXPRESS';
+const DATABASE = 'TarsChatbotStudioDb';
 
 function runPowerShell(scriptPath, scriptArgs, stdinText, timeoutMs) {
   return new Promise((resolve, reject) => {
@@ -61,7 +61,7 @@ const server = new McpServer({ name: 'tars-sql', version: '0.1.0' });
 
 server.registerTool('tars_sql_info', {
   title: 'TARS SQL: connection info',
-  description: "Which SQL Server instance and database this server reads (TARS's SupportAgentDb), the Windows login, the user queries run as, and row counts of the main tables.",
+  description: "Which SQL Server instance and database this server reads (TARS's TarsChatbotStudioDb), the Windows login, the user queries run as, and row counts of the main tables.",
   inputSchema: {},
   annotations: READ,
 }, guard(async () => asText(await sql(`

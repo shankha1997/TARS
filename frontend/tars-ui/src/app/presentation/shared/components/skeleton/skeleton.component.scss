@@ -1,0 +1,26 @@
+.skeleton-container {
+  padding: 16px 18px;
+}
+
+.skeleton-item {
+  gap: 12px;
+}
+
+.skeleton-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  flex: none;
+}
+
+.skeleton-lines {
+  gap: 6px;
+}
+
+.skeleton-line-lg {
+  height: 11px;
+}
+
+.skeleton-line-sm {
+  height: 9px;
+}

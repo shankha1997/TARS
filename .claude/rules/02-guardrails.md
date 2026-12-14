@@ -5,11 +5,11 @@
 - **Example:** Need a new npm package? Ask, then change `package.json` and run `npm install`. Never touch the lockfile by hand.
 
 ## Secrets Never Enter Files or Chat
-- **Rule:** The Gemini API key, Gmail app password, `App:HmacSecret` and Playwright test passwords live in `dotnet user-secrets` or environment variables (`Gemini__ApiKey`, `Mail__AppPassword`, `App__HmacSecret`), never in a committed file, doc, log or chat message. Do not print `appsettings.json` values.
-- **Example:** To configure Gemini, tell the user to run `dotnet user-secrets set "Gemini:ApiKey" "<key>" --project backend/Tars.Api`. Do not write the key yourself.
+- **Rule:** The Gemini API key, Qdrant Cloud URL/key, and `App:HmacSecret` live in gitignored `.env`, `dotnet user-secrets`, DPAPI DB settings, or environment variables (`GEMINI_API_KEY` / `Gemini__ApiKey`, `QDRANT_URL` / `Qdrant__Url`, `QDRANT_API_KEY` / `Qdrant__ApiKey`, `APP_HMAC_SECRET` / `App__HmacSecret`), never in a committed file, doc, log or chat message. Do not print secrets.
+- **Example:** Configure `.env` from `.env.example`, or run `dotnet user-secrets set "Gemini:ApiKey" "<key>" --project backend/Tars.Api`. Do not commit keys.
 
 ## Database Safety
-- **Rule:** TARS uses only `localhost\MSSQLSERVER01`, database `SupportAgentDb`. Never point a script or tool at the default instance `localhost`. Schema changes go through `database/schema.sql` (idempotent: `IF OBJECT_ID ... IS NULL`, `IF COL_LENGTH ... IS NULL`), never ad-hoc DDL. Read data through the `tars-sql` MCP server (read-only).
+- **Rule:** TARS uses `TarsChatbotStudioDb` on `localhost\SQLEXPRESS` (or `localhost\MSSQLSERVER01` on multi-instance setups). Never point a script or tool at the default instance `localhost`. Schema changes go through `database/schema.sql` (idempotent: `IF OBJECT_ID ... IS NULL`, `IF COL_LENGTH ... IS NULL`) and `database/stored-procedures/*.sql`, never ad-hoc DDL. Read data through the `tars-sql` MCP server (read-only).
 
 ## Live Systems
 - **Rule:** Playwright only replays **read-only** bugs against the real HRMS. Never add a code path that replays write/destructive steps (`POST/PUT/DELETE` that change data) against a live system.
