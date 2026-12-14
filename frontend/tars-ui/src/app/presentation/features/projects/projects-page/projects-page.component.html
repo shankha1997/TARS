@@ -4,95 +4,205 @@
     <p>Create isolated AI chatbot endpoints per product or workspace. Each project gets its own API key, strictness threshold, visual settings, and REST/SSE routes.</p>
   </div>
 
-  <div class="card">
-    @if (loading()) {
-      <app-skeleton [rows]="4" />
-    } @else if (projects().length === 0) {
+  @if (loading()) {
+    <div class="card card-body"><app-skeleton [rows]="4" /></div>
+  } @else if (projects().length === 0) {
+    <div class="card">
       <app-empty-state
         icon="layers"
         title="Create your first chatbot project"
         description="Register a project slug to instantly generate dedicated /chat and /chat/stream API endpoints with an encrypted API key."
       >
-        <button type="button" class="btn btn-primary" (click)="openCreate()"><app-icon name="plus" /> New Project</button>
+        <button type="button" class="btn btn-primary" (click)="openCreate()">
+          <app-icon name="plus" />
+          <span>New Project</span>
+        </button>
       </app-empty-state>
-    } @else {
-      <div class="card-header">
-        <div>
-          <div class="card-title">Registered Chatbot Projects</div>
-          <div class="card-subtitle tnum">{{ projects().length }} total · {{ activeCount() }} active</div>
+    </div>
+  } @else {
+    <!-- KPI Overview Strip -->
+    <section class="stat-grid proj-stats fade-in">
+      <div class="stat">
+        <div class="stat-label"><app-icon name="layers" [size]="14" /> Active Endpoints</div>
+        <div class="stat-value tnum">{{ activeCount() }} <span class="small muted">/ {{ projects().length }}</span></div>
+      </div>
+      <div class="stat">
+        <div class="stat-label"><app-icon name="fileText" [size]="14" /> Knowledge Docs</div>
+        <div class="stat-value tnum">{{ totalDocs() }}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label"><app-icon name="image" [size]="14" /> Visual SOP Figures</div>
+        <div class="stat-value tnum">{{ totalImages() }}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label"><app-icon name="messageSquare" [size]="14" /> Logged Chats</div>
+        <div class="stat-value tnum">{{ totalChats() }}</div>
+      </div>
+    </section>
+
+    <!-- Search & Filter Bar -->
+    <div class="card proj-toolbar row wrap between">
+      <div class="input-wrap proj-search grow">
+        <input
+          class="input"
+          [value]="searchQuery()"
+          (input)="searchQuery.set($any($event.target).value)"
+          placeholder="Search projects by name, slug, model, or mode…"
+          aria-label="Search registered projects"
+        />
+        <span class="input-action muted proj-search-icon"><app-icon name="search" [size]="14" /></span>
+      </div>
+
+      <div class="row wrap">
+        <div class="tabs" aria-label="Filter projects by status">
+          <button type="button" class="tab" [class.active]="statusFilter() === 'all'" (click)="statusFilter.set('all')">
+            All ({{ projects().length }})
+          </button>
+          <button type="button" class="tab" [class.active]="statusFilter() === 'active'" (click)="statusFilter.set('active')">
+            Active ({{ activeCount() }})
+          </button>
+          <button type="button" class="tab" [class.active]="statusFilter() === 'inactive'" (click)="statusFilter.set('inactive')">
+            Inactive ({{ projects().length - activeCount() }})
+          </button>
         </div>
       </div>
-      <div class="table-wrap">
-        <table class="table">
-          <thead>
-            <tr>
-              <th>Project</th>
-              <th>Endpoint Slug</th>
-              <th>Model &amp; Mode</th>
-              <th>Grounding</th>
-              <th class="tnum">KB</th>
-              <th>Status</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (p of projects(); track p.projectId) {
-              <tr>
-                <td class="fill">
-                  <div class="cell-title">{{ p.projectName }}</div>
-                  @if (p.description) {
-                    <div class="cell-sub truncate" [title]="p.description">{{ p.description }}</div>
-                  }
-                  <div class="cell-sub xs muted">Updated {{ p.updatedAt | timeAgo }}</div>
-                </td>
-                <td>
-                  <div class="code-chip">{{ p.projectCode }}</div>
-                  <div class="cell-sub mono xs">{{ p.projectApiKeyPrefix }}</div>
-                </td>
-                <td>
-                  <div class="mono small">{{ p.defaultModel || 'Global default' }}</div>
-                  <div class="cell-sub"><span class="pill accent">{{ p.defaultAnalysisMode }}</span></div>
-                </td>
-                <td class="tnum small">
-                  <div>Min {{ p.strictnessThreshold.toFixed(2) }}</div>
-                  <div class="xs muted">Visuals {{ p.includeVisualExamples ? 'On' : 'Off' }}</div>
-                </td>
-                <td class="tnum small">
-                  <a routerLink="/knowledge" [queryParams]="{ project: p.projectId }">
-                    {{ p.documentCount }} {{ p.documentCount === 1 ? 'doc' : 'docs' }}
-                  </a>
-                  <div class="xs muted">{{ p.imageCount }} imgs · {{ p.chatSessionCount }} chats</div>
-                </td>
-                <td>
-                  @if (p.isActive) {
-                    <span class="pill success"><span class="dot"></span>Active</span>
-                  } @else {
-                    <span class="pill"><span class="dot"></span>Inactive</span>
-                  }
-                </td>
-                <td class="actions">
-                  <div class="proj-row-actions">
-                    <button type="button" class="btn btn-tonal btn-sm" (click)="openApiDrawer(p)">
-                      <app-icon name="code" [size]="13" /> API &amp; Key
-                    </button>
-                    <a class="btn btn-secondary btn-sm" [routerLink]="['/playground', p.projectCode]">
-                      <app-icon name="messageSquare" [size]="13" /> Chat
-                    </a>
-                    <button type="button" class="btn btn-ghost btn-icon btn-sm" (click)="openEdit(p)" aria-label="Edit project">
-                      <app-icon name="pencil" />
-                    </button>
-                    <button type="button" class="btn btn-ghost btn-icon btn-sm" (click)="remove(p)" aria-label="Delete project">
-                      <app-icon name="trash" />
-                    </button>
+    </div>
+
+    @if (filteredProjects().length === 0) {
+      <div class="card">
+        <app-empty-state
+          icon="search"
+          title="No matching projects"
+          description="Try clearing the search query or switching the status filter."
+        >
+          <button type="button" class="btn btn-secondary" (click)="searchQuery.set(''); statusFilter.set('all')">
+            Reset Filters
+          </button>
+        </app-empty-state>
+      </div>
+    } @else {
+      <div class="proj-grid">
+        @for (p of filteredProjects(); track p.projectId) {
+          <article class="card proj-card fade-in">
+            <div class="card-body proj-card-body">
+              <!-- Card Top Identity & Quick Actions -->
+              <div class="row top between">
+                <div class="row top grow proj-title-cluster">
+                  <div class="proj-emblem" aria-hidden="true">{{ initials(p.projectName) }}</div>
+                  <div class="grow proj-title-text">
+                    <div class="row wrap">
+                      <h2 class="proj-name truncate">{{ p.projectName }}</h2>
+                      @if (p.isActive) {
+                        <span class="pill success"><span class="dot"></span>Active</span>
+                      } @else {
+                        <span class="pill"><span class="dot"></span>Inactive</span>
+                      }
+                    </div>
+                    <div class="xs muted">
+                      Slug <span class="code-chip">{{ p.projectCode }}</span> · Updated {{ p.updatedAt | timeAgo }}
+                    </div>
                   </div>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+                </div>
+
+                <div class="row nowrap">
+                  <button type="button" class="btn btn-ghost btn-icon btn-sm" (click)="openEdit(p)" aria-label="Edit project" title="Edit settings">
+                    <app-icon name="pencil" [size]="14" />
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-icon btn-sm" (click)="remove(p)" aria-label="Delete project" title="Delete project">
+                    <app-icon name="trash" [size]="14" />
+                  </button>
+                </div>
+              </div>
+
+              @if (p.description) {
+                <p class="small secondary proj-desc" [title]="p.description">{{ p.description }}</p>
+              }
+
+              <!-- Endpoint & Key Quick Strip -->
+              <div class="proj-route-box">
+                <div class="row between proj-route-line">
+                  <span class="pill accent">POST</span>
+                  <code class="grow truncate proj-route-path" [title]="api.chatEndpoint(p.projectCode)">
+                    /api/v1/projects/{{ p.projectCode }}/chat
+                  </code>
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-icon btn-sm"
+                    (click)="copyText(api.chatEndpoint(p.projectCode), 'Chat endpoint')"
+                    aria-label="Copy chat endpoint URL"
+                    title="Copy full endpoint URL"
+                  >
+                    <app-icon name="copy" [size]="13" />
+                  </button>
+                </div>
+                <div class="row between wrap proj-key-meta">
+                  <span class="row xs muted mono">
+                    <app-icon name="key" [size]="12" />
+                    <span>{{ p.projectApiKeyPrefix }}••••••••</span>
+                  </span>
+                  <button type="button" class="link-btn xs strong" (click)="openApiDrawer(p)">
+                    View Key &amp; SDKs
+                  </button>
+                </div>
+              </div>
+
+              <!-- 3-Column Spec Summary -->
+              <div class="proj-spec-grid">
+                <div class="proj-spec-cell">
+                  <span class="xs muted">Model &amp; Mode</span>
+                  <div class="mono xs strong truncate" [title]="p.defaultModel || 'Global default'">
+                    {{ p.defaultModel || 'Global default' }}
+                  </div>
+                  <div><span class="pill indigo">{{ p.defaultAnalysisMode }}</span></div>
+                </div>
+
+                <div class="proj-spec-cell">
+                  <span class="xs muted">Grounding Gate</span>
+                  <div class="small strong tnum">Min {{ p.strictnessThreshold.toFixed(2) }}</div>
+                  <div class="xs muted">Visuals {{ p.includeVisualExamples ? 'On' : 'Off' }}</div>
+                </div>
+
+                <div class="proj-spec-cell">
+                  <span class="xs muted">Knowledge &amp; Usage</span>
+                  <a class="small strong tnum" routerLink="/knowledge" [queryParams]="{ project: p.projectId }">
+                    {{ p.documentCount }} {{ p.documentCount === 1 ? 'document' : 'documents' }}
+                  </a>
+                  <div class="xs muted tnum">{{ p.imageCount }} imgs · {{ p.chatSessionCount }} chats</div>
+                </div>
+              </div>
+            </div>
+
+            <footer class="card-footer row between wrap">
+              <a class="btn btn-ghost btn-sm" routerLink="/knowledge" [queryParams]="{ project: p.projectId }">
+                <app-icon name="fileText" [size]="13" />
+                <span>Knowledge Base</span>
+              </a>
+              <div class="row nowrap">
+                <button type="button" class="btn btn-tonal btn-sm" (click)="openApiDrawer(p)">
+                  <app-icon name="code" [size]="13" />
+                  <span>API &amp; Key</span>
+                </button>
+                <a class="btn btn-secondary btn-sm" [routerLink]="['/playground', p.projectCode]">
+                  <app-icon name="messageSquare" [size]="13" />
+                  <span>Open Chat</span>
+                </a>
+              </div>
+            </footer>
+          </article>
+        }
+
+        @if (filteredProjects().length === 1 && !searchQuery().trim() && statusFilter() === 'all') {
+          <button type="button" class="proj-add-card" (click)="openCreate()">
+            <span class="proj-add-icon"><app-icon name="plus" [size]="20" /></span>
+            <span class="proj-add-title">Create Another Chatbot API</span>
+            <span class="xs muted proj-add-sub">
+              Spin up an isolated endpoint with dedicated SOP/BRD indexing, strictness gate, and API key.
+            </span>
+          </button>
+        }
       </div>
     }
-  </div>
+  }
 </div>
 
 <!-- Create / Edit Project Drawer -->

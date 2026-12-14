@@ -46,7 +46,34 @@ export class ProjectsPageComponent {
   protected readonly saving = signal(false);
   protected readonly submitted = signal(false);
   protected readonly activeCount = computed(() => this.projects().filter(p => p.isActive).length);
+  protected readonly totalDocs = computed(() => this.projects().reduce((sum, p) => sum + p.documentCount, 0));
+  protected readonly totalImages = computed(() => this.projects().reduce((sum, p) => sum + p.imageCount, 0));
+  protected readonly totalChats = computed(() => this.projects().reduce((sum, p) => sum + p.chatSessionCount, 0));
+  protected readonly searchQuery = signal('');
+  protected readonly statusFilter = signal<'all' | 'active' | 'inactive'>('all');
+  protected readonly filteredProjects = computed(() => {
+    const q = this.searchQuery().trim().toLowerCase();
+    const status = this.statusFilter();
+    return this.projects().filter(p => {
+      if (status === 'active' && !p.isActive) return false;
+      if (status === 'inactive' && p.isActive) return false;
+      if (!q) return true;
+      return (
+        p.projectName.toLowerCase().includes(q) ||
+        p.projectCode.toLowerCase().includes(q) ||
+        (p.description ?? '').toLowerCase().includes(q) ||
+        (p.defaultModel ?? '').toLowerCase().includes(q) ||
+        p.defaultAnalysisMode.toLowerCase().includes(q)
+      );
+    });
+  });
   protected readonly chatModels = computed(() => (this.status.aiSettings()?.availableModels ?? []).filter(m => !m.isEmbedding));
+
+  protected initials(name: string): string {
+    const words = name.trim().split(/\s+/).filter(Boolean);
+    if (words.length >= 2) return `${words[0][0]}${words[1][0]}`.toUpperCase();
+    return (words[0] ?? 'AI').slice(0, 2).toUpperCase();
+  }
 
   protected readonly apiTarget = signal<Project | null>(null);
   protected readonly revealedKey = signal<string | null>(null);

@@ -1,20 +1,18 @@
 @if (role() === 'user') {
   <article class="msg-bubble user fade-in">
-    <div class="msg-head">
-      <span class="xs strong">You</span>
-      @if (createdAt()) {
-        <span class="xs muted">{{ createdAt()! | timeAgo }}</span>
-      }
-    </div>
-    <p class="msg-text">{{ content() }}</p>
+    <p class="msg-user-text">{{ content() }}</p>
+    @if (createdAt()) {
+      <div class="msg-bubble-time xs muted">{{ createdAt()! | timeAgo }}</div>
+    }
   </article>
 } @else {
   <article class="msg-bubble assistant fade-in" [class.out-of-scope]="inScope() === false">
-    <div class="msg-head">
-      <div class="msg-badges">
-        <span class="pill accent">
-          <img class="card-logo" src="tars-logo-48.png" width="13" height="13" alt="TARS Studio Logo" /> TARS
-        </span>
+    <header class="msg-head">
+      <div class="msg-identity">
+        <div class="msg-avatar" aria-hidden="true">
+          <img class="card-logo" src="tars-logo-48.png" width="15" height="15" alt="TARS Studio Logo" />
+        </div>
+        <span class="msg-author">TARS</span>
         @if (inScope() === false) {
           <span class="pill danger"><span class="dot"></span>Out of Scope · {{ reason() || 'Not Found' }}</span>
         } @else if (streaming() && statusPhase()) {
@@ -22,112 +20,198 @@
         } @else if (inScope() === true) {
           <span class="pill success"><span class="dot"></span>Grounded</span>
         }
-        @if (modelUsed()) {
-          <span class="code-chip">{{ modelUsed() }}</span>
+      </div>
+
+      <div class="msg-actions-meta">
+        @if (modelUsed() || latencyMs() || usage()?.totalTokens) {
+          <span class="xs muted mono tnum msg-telemetry">
+            @if (modelUsed()) {
+              <span>{{ modelUsed() }}</span>
+            }
+            @if (latencyMs()) {
+              <span>· {{ latencyMs() }}ms</span>
+            }
+            @if (usage()?.totalTokens) {
+              <span>· {{ usage()!.totalTokens }} tok</span>
+            }
+          </span>
         }
-        @if (analysisMode()) {
-          <span class="code-chip">{{ analysisMode() }}</span>
+        @if (!streaming() && (content() || steps().length > 0)) {
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm msg-copy-btn"
+            (click)="copyAnswer()"
+            [attr.aria-label]="copied() ? 'Copied response' : 'Copy response'"
+            title="Copy response"
+          >
+            <app-icon [name]="copied() ? 'check' : 'copy'" [size]="13" />
+            <span>{{ copied() ? 'Copied' : 'Copy' }}</span>
+          </button>
         }
       </div>
-      @if (latencyMs() || usage()?.totalTokens) {
-        <span class="xs muted tnum nowrap">
-          @if (latencyMs()) {
-            {{ latencyMs() }} ms
-          }
-          @if (usage()?.totalTokens) {
-            · {{ usage()!.totalTokens }} tok
-          }
-        </span>
+    </header>
+
+    <div class="msg-bubble-body">
+      @if (inScope() === false) {
+        <div class="oos-note">
+          <app-icon name="shield" [size]="15" />
+          <span>Zero-Hallucination Guardrail: no matching evidence passed the strict similarity gate. Refusing to fabricate.</span>
+        </div>
       }
-    </div>
 
-    @if (inScope() === false) {
-      <div class="oos-note">
-        <app-icon name="shield" [size]="15" />
-        <span>Zero-Hallucination Guardrail: no matching evidence passed the strict similarity gate. Refusing to fabricate.</span>
-      </div>
-    }
+      @if (isThinkingEmpty()) {
+        <div class="msg-thinking" aria-live="polite">
+          <span class="thinking-bar"></span>
+          <span class="thinking-bar short"></span>
+        </div>
+      }
 
-    <div class="msg-text">
-      {{ content() }}@if (streaming()) {<span class="streaming-cursor"></span>}
-    </div>
-
-    @if (steps().length > 0) {
-      <ol class="step-list">
-        @for (step of steps(); track $index; let idx = $index) {
-          <li class="step-card">
-            <span class="step-num">{{ idx + 1 }}</span>
-            <div class="grow">
-              <div class="step-body">{{ step }}</div>
-              @if (stepImages(idx + 1).length > 0) {
-                <div class="step-figs">
-                  @for (img of stepImages(idx + 1); track img.imageId) {
-                    <button type="button" class="visual-card" (click)="zoomImage.emit(img)">
-                      <img [src]="img.url" [alt]="img.caption" loading="lazy" />
-                      <div class="visual-meta">
-                        <div class="xs strong truncate">{{ img.caption }}</div>
-                        <div class="xs muted truncate">{{ img.documentName }} · p. {{ img.pageNumber }}</div>
-                      </div>
-                    </button>
+      @if (proseBlocks().length > 0) {
+        <div class="msg-prose">
+          @for (block of proseBlocks(); track $index; let bIdx = $index) {
+            @if (block.kind === 'heading') {
+              <h4 class="prose-heading">
+                @for (run of block.runs ?? []; track $index) {
+                  @if (run.kind === 'bold') {
+                    <strong>{{ run.text }}</strong>
+                  } @else if (run.kind === 'code') {
+                    <code>{{ run.text }}</code>
+                  } @else {
+                    {{ run.text }}
                   }
-                </div>
-              }
-            </div>
-          </li>
-        }
-      </ol>
-    }
-
-    @if (galleryImages().length > 0) {
-      <div class="gallery-wrap">
-        <div class="section-label gallery-label">Visual SOP / BRD Reference Figures</div>
-        <div class="visual-strip">
-          @for (img of galleryImages(); track img.imageId) {
-            <button type="button" class="visual-card" (click)="zoomImage.emit(img)">
-              <img [src]="img.url" [alt]="img.caption" loading="lazy" />
-              <div class="visual-meta">
-                <div class="xs strong truncate">{{ img.caption }}</div>
-                <div class="xs muted truncate">{{ img.documentName }} · p. {{ img.pageNumber }}</div>
-              </div>
-            </button>
+                }
+                @if (streaming() && bIdx === proseBlocks().length - 1 && parsedSteps().length === 0) {
+                  <span class="streaming-cursor"></span>
+                }
+              </h4>
+            } @else if (block.kind === 'list') {
+              <ul class="prose-list">
+                @for (item of block.items ?? []; track $index; let iIdx = $index) {
+                  <li>
+                    @for (run of item; track $index) {
+                      @if (run.kind === 'bold') {
+                        <strong>{{ run.text }}</strong>
+                      } @else if (run.kind === 'code') {
+                        <code>{{ run.text }}</code>
+                      } @else {
+                        {{ run.text }}
+                      }
+                    }
+                    @if (streaming() && bIdx === proseBlocks().length - 1 && iIdx === (block.items?.length ?? 1) - 1 && parsedSteps().length === 0) {
+                      <span class="streaming-cursor"></span>
+                    }
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="prose-p">
+                @for (run of block.runs ?? []; track $index) {
+                  @if (run.kind === 'bold') {
+                    <strong>{{ run.text }}</strong>
+                  } @else if (run.kind === 'code') {
+                    <code>{{ run.text }}</code>
+                  } @else {
+                    {{ run.text }}
+                  }
+                }
+                @if (streaming() && bIdx === proseBlocks().length - 1 && parsedSteps().length === 0) {
+                  <span class="streaming-cursor"></span>
+                }
+              </p>
+            }
           }
         </div>
-      </div>
-    }
+      }
 
-    @if (documents().length > 0) {
-      <div class="doc-chips">
-        @for (doc of documents(); track doc.fileName) {
-          <a class="doc-chip" [href]="doc.url" target="_blank" rel="noopener">
-            <app-icon name="download" [size]="13" />
-            <span class="truncate">{{ doc.fileName }}</span>
-            @if (doc.moduleName && doc.moduleName !== 'Project Knowledge') {
-              <span class="xs muted">({{ doc.moduleName }})</span>
+      @if (parsedSteps().length > 0) {
+        <ol class="step-list">
+          @for (step of parsedSteps(); track $index; let idx = $index) {
+            @if (step.showTag) {
+              <li class="step-group-head" aria-hidden="true">
+                <span class="step-tag">{{ step.tag }}</span>
+              </li>
             }
-          </a>
-        }
-      </div>
-    }
-
-    @if (sources().length > 0 || topScore() !== null) {
-      <details class="proof-box">
-        <summary class="xs muted">
-          Grounded Proof · {{ sources().length }} {{ sources().length === 1 ? 'citation' : 'citations' }}
-          @if (topScore() !== null && topScore() !== undefined) {
-            · top score {{ topScore()!.toFixed(3) }}
-          }
-        </summary>
-        <ul class="source-list">
-          @for (s of sources(); track $index) {
-            <li class="source-item xs">
-              <span class="strong">
-                [{{ s.documentName || s.moduleName }}@if (s.sectionTitle) { · {{ s.sectionTitle }}}@if (s.startPage) { · p. {{ s.startPage === s.endPage || !s.endPage ? s.startPage : s.startPage + '–' + s.endPage }}}]
-              </span>
-              <span class="code-chip tnum">{{ s.score.toFixed(3) }}</span>
+            <li class="step-card">
+              <span class="step-num">{{ idx + 1 }}</span>
+              <div class="step-main">
+                <div class="step-body">{{ step.body }}</div>
+                @if (stepImages(idx + 1).length > 0) {
+                  <div class="step-figs">
+                    @for (img of stepImages(idx + 1); track img.imageId) {
+                      <button type="button" class="visual-card" (click)="zoomImage.emit(img)">
+                        <img [src]="img.url" [alt]="img.caption" loading="lazy" />
+                        <div class="visual-meta">
+                          <div class="xs strong truncate">{{ img.caption }}</div>
+                          <div class="xs muted truncate">{{ img.documentName }} · p. {{ img.pageNumber }}</div>
+                        </div>
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
             </li>
           }
-        </ul>
-      </details>
-    }
+        </ol>
+      }
+
+      @if (galleryImages().length > 0) {
+        <div class="gallery-wrap">
+          <div class="section-label gallery-label">Visual SOP / BRD Reference Figures</div>
+          <div class="visual-strip">
+            @for (img of galleryImages(); track img.imageId) {
+              <button type="button" class="visual-card" (click)="zoomImage.emit(img)">
+                <img [src]="img.url" [alt]="img.caption" loading="lazy" />
+                <div class="visual-meta">
+                  <div class="xs strong truncate">{{ img.caption }}</div>
+                  <div class="xs muted truncate">{{ img.documentName }} · p. {{ img.pageNumber }}</div>
+                </div>
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      @if (documents().length > 0) {
+        <div class="doc-chips">
+          @for (doc of documents(); track doc.fileName) {
+            <a class="doc-chip" [href]="doc.url" target="_blank" rel="noopener">
+              <app-icon name="download" [size]="13" />
+              <span class="truncate">{{ doc.fileName }}</span>
+              @if (doc.moduleName && doc.moduleName !== 'Project Knowledge') {
+                <span class="xs muted">({{ doc.moduleName }})</span>
+              }
+            </a>
+          }
+        </div>
+      }
+
+      @if (sources().length > 0 || topScore() !== null) {
+        <details class="proof-box">
+          <summary class="xs muted proof-summary">
+            <app-icon name="fileText" [size]="12" />
+            <span>
+              Grounded Proof · {{ sources().length }} {{ sources().length === 1 ? 'citation' : 'citations' }}
+              @if (topScore() !== null && topScore() !== undefined) {
+                · top score {{ topScore()!.toFixed(3) }}
+              }
+            </span>
+          </summary>
+          <ul class="source-list">
+            @for (s of sources(); track $index) {
+              <li class="source-item xs">
+                <span class="strong truncate">
+                  {{ s.documentName || s.moduleName }}@if (s.sectionTitle) { · {{ s.sectionTitle }}}@if (s.startPage) { · p. {{ s.startPage === s.endPage || !s.endPage ? s.startPage : s.startPage + '–' + s.endPage }}}
+                </span>
+                <span class="code-chip tnum">{{ s.score.toFixed(3) }}</span>
+              </li>
+            }
+          </ul>
+        </details>
+      }
+
+      @if (createdAt() && !streaming()) {
+        <div class="msg-bubble-time xs muted">{{ createdAt()! | timeAgo }}</div>
+      }
+    </div>
   </article>
 }

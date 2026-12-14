@@ -1,7 +1,101 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { ChatDocument, ChatImage, ChatSource, ChatUsage } from '../../../../domain/models';
 import { TimeAgoPipe } from '../../pipes/time-ago.pipe';
 import { IconComponent } from '../icon/icon.component';
+
+export interface ProseRun {
+  kind: 'text' | 'bold' | 'code';
+  text: string;
+}
+
+export interface ProseBlock {
+  kind: 'heading' | 'list' | 'paragraph';
+  runs?: ProseRun[];
+  items?: ProseRun[][];
+}
+
+export interface ParsedStep {
+  tag: string | null;
+  showTag: boolean;
+  body: string;
+}
+
+function parseInlineRuns(text: string): ProseRun[] {
+  const runs: ProseRun[] = [];
+  const rx = /(\*\*[^*\n]+\*\*|`[^`\n]+`)/g;
+  let last = 0;
+  let match: RegExpExecArray | null;
+  while ((match = rx.exec(text)) !== null) {
+    if (match.index > last) {
+      runs.push({ kind: 'text', text: text.slice(last, match.index) });
+    }
+    const token = match[0];
+    if (token.startsWith('**') && token.endsWith('**')) {
+      runs.push({ kind: 'bold', text: token.slice(2, -2) });
+    } else if (token.startsWith('`') && token.endsWith('`')) {
+      runs.push({ kind: 'code', text: token.slice(1, -1) });
+    } else {
+      runs.push({ kind: 'text', text: token });
+    }
+    last = rx.lastIndex;
+  }
+  if (last < text.length) {
+    runs.push({ kind: 'text', text: text.slice(last) });
+  }
+  return runs.length > 0 ? runs : [{ kind: 'text', text }];
+}
+
+function parseProseBlocks(raw: string): ProseBlock[] {
+  const normalized = raw.replace(/\r\n/g, '\n').trim();
+  if (!normalized) return [];
+
+  const blocks: ProseBlock[] = [];
+  let paraLines: string[] = [];
+  let listItems: ProseRun[][] = [];
+
+  const flushPara = () => {
+    if (paraLines.length === 0) return;
+    blocks.push({ kind: 'paragraph', runs: parseInlineRuns(paraLines.join('\n')) });
+    paraLines = [];
+  };
+
+  const flushList = () => {
+    if (listItems.length === 0) return;
+    blocks.push({ kind: 'list', items: listItems });
+    listItems = [];
+  };
+
+  for (const line of normalized.split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed) {
+      flushPara();
+      flushList();
+      continue;
+    }
+
+    const headingMatch = /^#{1,4}\s+(.+)$/.exec(trimmed);
+    if (headingMatch) {
+      flushPara();
+      flushList();
+      blocks.push({ kind: 'heading', runs: parseInlineRuns(headingMatch[1].trim()) });
+      continue;
+    }
+
+    const bulletMatch = /^(?:[-*•])\s+(.+)$/.exec(trimmed);
+    if (bulletMatch) {
+      flushPara();
+      listItems.push(parseInlineRuns(bulletMatch[1].trim()));
+      continue;
+    }
+
+    flushList();
+    paraLines.push(trimmed);
+  }
+
+  flushPara();
+  flushList();
+  return blocks;
+}
 
 @Component({
   selector: 'app-chat-message-card',
@@ -29,12 +123,32 @@ export class ChatMessageCardComponent {
   readonly statusPhase = input<string | null>(null);
   readonly zoomImage = output<ChatImage>();
 
+  protected readonly copied = signal(false);
+
   protected readonly phaseLabel = computed(() => {
     const p = this.statusPhase();
     if (p === 'searching') return 'Searching Qdrant vectors…';
     if (p === 'synthesizing' || p === 'writing') return 'Synthesizing grounded steps…';
     return 'Thinking…';
   });
+
+  protected readonly proseBlocks = computed(() => parseProseBlocks(this.content()));
+
+  protected readonly parsedSteps = computed<ParsedStep[]>(() => {
+    let prevTag: string | null = null;
+    return this.steps().map((raw, idx) => {
+      const m = /^\[([^\]]{2,64})\]\s*(.+)$/.exec(raw.trim());
+      const tag = m ? m[1].trim() : null;
+      const body = m ? m[2].trim() : raw;
+      const showTag = tag !== null && (idx === 0 || tag !== prevTag);
+      prevTag = tag;
+      return { tag, showTag, body };
+    });
+  });
+
+  protected readonly isThinkingEmpty = computed(
+    () => this.streaming() && !this.content().trim() && this.steps().length === 0
+  );
 
   protected stepImages(stepNumber: number): ChatImage[] {
     if (this.steps().length === 0) return [];
@@ -47,4 +161,21 @@ export class ChatMessageCardComponent {
       img => !hasSteps || !img.stepNumber || img.stepNumber < 1 || img.stepNumber > this.steps().length
     );
   });
+
+  protected async copyAnswer(): Promise<void> {
+    const parts: string[] = [];
+    if (this.content().trim()) parts.push(this.content().trim());
+    if (this.steps().length > 0) {
+      parts.push(this.steps().map((s, i) => `${i + 1}. ${s}`).join('\n'));
+    }
+    const text = parts.join('\n\n');
+    if (!text || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      this.copied.set(true);
+      setTimeout(() => this.copied.set(false), 1800);
+    } catch {
+      // Clipboard API may be blocked in non-secure contexts
+    }
+  }
 }
