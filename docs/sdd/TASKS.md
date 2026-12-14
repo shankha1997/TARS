@@ -205,3 +205,11 @@ Tick a box only after the checks named in `.claude/rules/02-guardrails.md` pass.
 - [x] Frontend & kit: `frontend/tars-ui` (`tars-ui`), TARS brand SVGs/PNG/ICO, `window.TARS_API_URL` + `tars.theme` (with legacy fallbacks), `hrms-integration-kit/` copy and `__tarsJourney`
 - [x] Tooling & docs: `tools/mcp/tars-sql` (`tars_mcp_reader`), `docker-compose.yml` (`tars-qdrant`), `.mcp.json`, `.claude/skills/tars-*`, `README.md`, `CLAUDE.md`, `docs/`, `docs/TARS-BRD.pdf` (12p, `overflow=none`), `docs/TARS-PRD.pdf` (19p, `overflow=none`)
 - [x] Verified: `dotnet test backend\Tars.sln` (103/103 passed), `npm run build` in `frontend/tars-ui` (dist built cleanly)
+
+## Chat answer reliability and speed (2026-12-14, spec `specs/chat-answer-reliability.md`)
+- [x] Low thinking on Gemini 3+ answers (not flash-lite), doubled `MaxOutputTokens`, up to four retry rounds when no model answers, stalled models skipped for 5 minutes, partial answers instead of refusals, new topic searched without the previous question
+- [x] `database/schema.sql` upgrades a database whose `Projects`→`Teams` foreign key has a system-generated name; `TarsChatbotStudioDb` restored from `SupportAgentDb` on `localhost\MSSQLSERVER01`
+- [x] Department Transfer SOPs uploaded; every role document contributes its steps, up to 40 steps per answer
+- [x] Tests 123/123; conversation replayed through the real pipeline with a scripted Gemini
+- [x] Both reported questions re-asked with a valid Gemini key (timings in the spec)
+- [ ] Set the Qdrant URL and run Sync, then re-ask both questions with semantic search

@@ -18,8 +18,12 @@ IF OBJECT_ID(N'dbo.SupportTickets', N'U') IS NOT NULL DROP TABLE dbo.SupportTick
 IF OBJECT_ID(N'dbo.KnowledgeQueries', N'U') IS NOT NULL DROP TABLE dbo.KnowledgeQueries;
 IF OBJECT_ID(N'dbo.TeamMembers', N'U') IS NOT NULL DROP TABLE dbo.TeamMembers;
 
-IF OBJECT_ID(N'dbo.Projects', N'U') IS NOT NULL AND OBJECT_ID(N'dbo.FK_Projects_Teams', N'F') IS NOT NULL
-    ALTER TABLE dbo.Projects DROP CONSTRAINT FK_Projects_Teams;
+-- Looked up by target: databases created before the rename have a system-generated FK name.
+DECLARE @dropTeamFks NVARCHAR(MAX) = N'';
+SELECT @dropTeamFks += N'ALTER TABLE ' + QUOTENAME(OBJECT_SCHEMA_NAME(parent_object_id)) + N'.' + QUOTENAME(OBJECT_NAME(parent_object_id))
+    + N' DROP CONSTRAINT ' + QUOTENAME(name) + N'; '
+FROM sys.foreign_keys WHERE referenced_object_id = OBJECT_ID(N'dbo.Teams');
+IF LEN(@dropTeamFks) > 0 EXEC sp_executesql @dropTeamFks;
 
 IF OBJECT_ID(N'dbo.Teams', N'U') IS NOT NULL DROP TABLE dbo.Teams;
 GO

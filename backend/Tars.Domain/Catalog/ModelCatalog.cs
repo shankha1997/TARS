@@ -40,7 +40,7 @@ public static class AnalysisModes
                 TopK: 6,
                 SectionFamilyMaxExtra: 6,
                 MaxVisuals: 4,
-                MaxOutputTokens: 2048,
+                MaxOutputTokens: 4096,
                 StrictnessAdjustment: 0.0,
                 PromptInstruction: "Be crisp, structured, and informative. Give an overview plus clear numbered steps preserving every required role, field name, status transition, and condition from the excerpts."),
             [Balanced] = new(
@@ -50,7 +50,7 @@ public static class AnalysisModes
                 TopK: 8,
                 SectionFamilyMaxExtra: 10,
                 MaxVisuals: 6,
-                MaxOutputTokens: 4096,
+                MaxOutputTokens: 8192,
                 StrictnessAdjustment: 0.0,
                 PromptInstruction: "Synthesize thoroughly across all matching sections. Explain actors/roles, preconditions, approval flow, validation rules, and exact UI labels, always providing detailed numbered workflow steps and relevant visual figures when supported by the excerpts."),
             [Deep] = new(
@@ -60,7 +60,7 @@ public static class AnalysisModes
                 TopK: 12,
                 SectionFamilyMaxExtra: 12,
                 MaxVisuals: 8,
-                MaxOutputTokens: 6144,
+                MaxOutputTokens: 12288,
                 StrictnessAdjustment: -0.02,
                 PromptInstruction: "Perform an exhaustive cross-section synthesis across all retrieved excerpts. Document every role, workflow stage, branch, precondition, status transition, validation rule, edge case, and UI label in full detail alongside ordered steps and matching visual examples."),
             [StrictVisual] = new(
@@ -70,7 +70,7 @@ public static class AnalysisModes
                 TopK: 14,
                 SectionFamilyMaxExtra: 12,
                 MaxVisuals: 8,
-                MaxOutputTokens: 6144,
+                MaxOutputTokens: 12288,
                 StrictnessAdjustment: 0.03,
                 PromptInstruction: "Maximum precision mode. Quote exact field names, statuses, rules, thresholds, and screen labels verbatim from the excerpts in thorough detail. Pair every workflow stage with its matching diagram or UI screenshot whenever available.")
         };

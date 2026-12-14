@@ -635,6 +635,57 @@ public class MultiTurnConversationTests
     }
 
     [Fact]
+    public void New_topic_in_container_module_is_searched_without_the_previous_question()
+    {
+        var modules = new List<ProjectModule> { new() { ModuleId = 5, ProjectId = 3, ModuleName = "Project Knowledge" } };
+        var docs = new List<DocumentMatcher.Doc>
+        {
+            new(5, "Project Knowledge", "Department_Transfer_Outside_Depot_SOP_HR_SPOC_OnRoll.docx"),
+            new(5, "Project Knowledge", "Territory_Requisition_SOP_Depot_Admin.docx")
+        };
+        var history = new List<KnowledgeTurnDto>
+        {
+            new() { Role = "user", Text = "Give me detailed repro steps for On Roll department transfer within and outside depot." },
+            new()
+            {
+                Role = "assistant", Text = "Open Administration and click Department Transfer.", ModuleName = "Project Knowledge",
+                Documents = ["Department_Transfer_Outside_Depot_SOP_HR_SPOC_OnRoll"]
+            }
+        };
+        var vocab = new Dictionary<string, int>();
+        var terms = new HashSet<string>();
+
+        const string newTopic = "Tell me in details about territory requisition for every user groups.";
+        var switched = ChatRagService.ResolveConversationAnchor(newTopic, history, modules, docs);
+        Assert.Equal([newTopic], ChatRagService.BuildSearchTexts(newTopic, switched, vocab, terms));
+
+        const string followUp = "can you please elaborate?";
+        var same = ChatRagService.ResolveConversationAnchor(followUp, history, modules, docs);
+        Assert.Contains("department transfer", ChatRagService.BuildSearchTexts(followUp, same, vocab, terms)[1]);
+    }
+
+    [Fact]
+    public async Task Every_role_document_of_one_process_contributes_its_steps()
+    {
+        var all = (
+            from doc in Enumerable.Range(0, 7)
+            from i in Enumerable.Range(0, 5)
+            select new ProjectChunk
+            {
+                ChunkId = doc * 10 + i + 1, ModuleId = 5, ModuleName = "Project Knowledge", DocumentName = $"SOP_Role_{doc}.docx",
+                ChunkIndex = i, SectionTitle = i switch { 0 => "How it works", 1 => "Your role", 2 => "Navigation", _ => "Steps" }, ChunkText = "text"
+            }).ToList();
+        var winners = all.Where(c => c.SectionTitle == "Navigation").ToList();
+
+        // With every chunk passed in, the method needs none of the service's dependencies.
+        var service = System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(ChatRagService));
+        var method = typeof(ChatRagService).GetMethod("WithSectionFamilyAsync", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        var excerpts = await (Task<List<ProjectChunk>>)method.Invoke(service, [3, winners, null, all, 10, true, CancellationToken.None, true])!;
+
+        Assert.Equal(14, excerpts.Count(c => c.SectionTitle == "Steps"));
+    }
+
+    [Fact]
     public void ExpandComparativeQueries_splits_distinct_doc_branches_only()
     {
         var docs = new List<DocumentMatcher.Doc>
@@ -741,6 +792,78 @@ public class MultiTurnConversationTests
         Assert.Equal(2, result.Steps.Count);
         Assert.Contains(requestedUrls, u => u.Contains("gemini-3.8-flash:", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(requestedUrls, u => u.Contains("gemini-3.5-flash-lite:", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Answer_retries_once_when_every_model_is_busy_and_limits_thinking_where_supported(bool streaming)
+    {
+        var calls = new List<(string Url, string? Thinking)>();
+        var handler = new StubHttpHandler((req, body) =>
+        {
+            calls.Add((req.RequestUri!.ToString(), JsonNode.Parse(body)?["generationConfig"]?["thinkingConfig"]?["thinkingLevel"]?.GetValue<string>()));
+            if (calls.Count <= 3)
+                return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) { Content = new StringContent("{}") };
+            var answer = new JsonObject { ["intent"] = "information", ["inScope"] = true, ["answer"] = "Documented.", ["usedSources"] = new JsonArray(1) };
+            var json = new JsonObject
+            {
+                ["candidates"] = new JsonArray(new JsonObject { ["content"] = new JsonObject { ["parts"] = new JsonArray(new JsonObject { ["text"] = answer.ToJsonString() }) } })
+            }.ToJsonString();
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(streaming ? $"data: {json}\n\n" : json) };
+        });
+        var gemini = new GeminiClientService(
+            new SingleHttpFactory(new HttpClient(handler)),
+            Options.Create(new GeminiOptions { ApiKey = "test-key", DefaultModel = "gemini-3.8-flash", FallbackModels = ["gemini-3.5-flash-lite"] }),
+            NullLogger<GeminiClientService>.Instance);
+
+        var result = await gemini.AnswerFromDocumentsAsync(
+            "HRMS", "What is documented?", [], ["(Doc)\nText"], "gemini-2.5-flash", AnalysisModes.Balanced,
+            onPartial: streaming ? _ => Task.CompletedTask : null);
+
+        Assert.True(result.InScope);
+        Assert.Equal(4, calls.Count);
+        Assert.All(calls, c => Assert.Equal(c.Url.Contains("gemini-3.8-flash") ? "LOW" : null, c.Thinking));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Stalled_models_are_skipped_in_the_retry_and_in_the_next_question(bool streaming)
+    {
+        const string slow = "gemini-3.8-flash", fast = "gemini-3.5-flash-lite";
+        UsageTrackingService.ClearCooldown(slow);
+        var calls = new List<string>();
+        var handler = new StubHttpHandler((req, _) =>
+        {
+            calls.Add(req.RequestUri!.ToString().Contains(slow) ? slow : fast);
+            if (calls[^1] == slow) throw new TimeoutException("stalled");
+            var answer = new JsonObject { ["inScope"] = true, ["answer"] = "Documented.", ["usedSources"] = new JsonArray(1) }.ToJsonString();
+            if (calls.Count <= 3) answer = answer[..20]; // stream cut off mid-answer, twice
+            var json = new JsonObject
+            {
+                ["candidates"] = new JsonArray(new JsonObject { ["content"] = new JsonObject { ["parts"] = new JsonArray(new JsonObject { ["text"] = answer }) } })
+            }.ToJsonString();
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(streaming ? $"data: {json}\n\n" : json) };
+        });
+        var gemini = new GeminiClientService(
+            new SingleHttpFactory(new HttpClient(handler)),
+            Options.Create(new GeminiOptions { ApiKey = "test-key", DefaultModel = slow, FallbackModels = [fast] }),
+            NullLogger<GeminiClientService>.Instance);
+        Task<GuideAnswer> Ask() => gemini.AnswerFromDocumentsAsync(
+            "HRMS", "What is documented?", [], ["(Doc)\nText"], slow, AnalysisModes.Balanced,
+            onPartial: streaming ? _ => Task.CompletedTask : null);
+
+        try
+        {
+            Assert.True((await Ask()).InScope);
+            Assert.True((await Ask()).InScope);
+            Assert.Equal([slow, fast, fast, fast, fast], calls);
+        }
+        finally
+        {
+            UsageTrackingService.ClearCooldown(slow);
+        }
     }
 
     private sealed class StubHttpHandler(Func<HttpRequestMessage, string, HttpResponseMessage> fn) : HttpMessageHandler

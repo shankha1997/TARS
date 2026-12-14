@@ -203,10 +203,10 @@ Any HTTP `429` containing `"PerDay"` parks that model in `UsageTrackingService` 
 
 | Analysis Mode | Default Model | `TopK` | `SectionFamilyMaxExtra` | `MaxVisuals` | `MaxOutputTokens` | `StrictnessAdjustment` |
 |---|---|---|---|---|---|---|
-| `Fast` | `gemini-3.5-flash-lite` | `6` | `6` | `4` | `2048` | `0.00` |
-| `Balanced` *(default)* | `gemini-3.8-flash` | `8` | `10` | `6` | `4096` | `0.00` |
-| `Deep` | `gemini-4-hydrogen` | `12` | `12` | `8` | `6144` | `-0.02` |
-| `StrictVisual` (`Precision`) | `gemini-4-neon` | `14` | `12` | `8` | `6144` | `+0.03` |
+| `Fast` | `gemini-3.5-flash-lite` | `6` | `6` | `4` | `4096` | `0.00` |
+| `Balanced` *(default)* | `gemini-3.8-flash` | `8` | `10` | `6` | `8192` | `0.00` |
+| `Deep` | `gemini-4-hydrogen` | `12` | `12` | `8` | `12288` | `-0.02` |
+| `StrictVisual` (`Precision`) | `gemini-4-neon` | `14` | `12` | `8` | `12288` | `+0.03` |
 
 Built-in `ModelCatalog.BuiltIn` also includes `gemini-3.6-flash` (Balanced fallback), `gemini-4-carbon` (Frontier · Deep Audit), and `gemini-embedding-001` (768-d vectors), each with pre-seeded **Free** and **Paid** `RPM`/`RPD`/`TPM` limits (plus `Custom` overrides stored per provider in `dbo.AiProviderSettings.ModelLimitsJson`).
 

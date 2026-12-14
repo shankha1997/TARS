@@ -1,5 +1,20 @@
 # CHANGELOG.md
 
+## 2026-12-14 (later) — Chat answers: reliability and speed
+
+**Why:** the Playground refused "Tell me in details about territory requisition for every user groups" (score 0.833, 17.3 s) and answered another question with a raw excerpt and "temporarily busy" (14.6 s).
+
+**Changed** (spec `specs/chat-answer-reliability.md`)
+- `GeminiClientService`: `thinkingLevel: LOW` on Gemini 3+ answers (not flash-lite); up to four more rounds, 2 s apart, when no model answers; a streamed answer must start within 8 s and a stalled model is skipped for 5 minutes; the prompt answers the documented part of a partly covered question.
+- `GeminiClientService`: an overload error sent inside a started stream is recognised and retried (it was logged as invalid JSON); an answer may have 40 steps (was 20).
+- `ChatRagService`: steps are taken from up to 8 documents and 30 excerpts, so a process with one SOP per role is answered completely.
+- Data: the seven Department Transfer SOPs were uploaded to `BERGER_HRMS`.
+- `AnalysisModes`: `MaxOutputTokens` doubled (thinking tokens count against it).
+- `ChatRagService`: a new topic in a "Project Knowledge" project is no longer searched together with the previous question.
+- `database/schema.sql`: drops every foreign key to `Teams` by lookup; the upgrade failed on databases with a system-generated key name.
+
+**Verified:** live with a valid key: the territory question answered in 3.4–5.9 s, or 12.5–12.7 s when a stalled model is met first (48.9 s before the skip). The department transfer question was refused because none of its documents were uploaded; with them it is answered for every role. `dotnet test` 123/123; `schema.sql` run twice on the restored database; the reported conversation replayed through the real pipeline with a scripted Gemini. **Not verified:** Qdrant retrieval (no URL set here), and answers from the larger Gemini models (none responded).
+
 ## 2026-12-14 — Clean Architecture, TarsChatbotStudioDb, .env Secrets & Stored Procedures
 
 **Changed:**

@@ -1107,7 +1107,11 @@ public sealed partial class ChatRagService(
                     foreach (var docName in resolvedTurnDocs) anchoredDocs.Add(docName);
                 }
                 if (isContainerProject && ShouldReleaseAnchoredDocuments(question, mod.ModuleId, anchoredDocs, docs))
+                {
+                    // A new topic: searching it together with the previous question would bring the old topic's chunks back.
                     anchoredDocs.Clear();
+                    lastValidUser = null;
+                }
                 return new ConversationAnchor(null, mod.ModuleId, mod.ModuleName, anchoredDocs, lastValidUser, IsExplicitSwitch: false);
             }
         }
@@ -1460,11 +1464,12 @@ public sealed partial class ChatRagService(
             .Where(c => !string.IsNullOrWhiteSpace(c.DocumentName) && (activeModuleId is not int scopeAid || c.ModuleId == scopeAid))
             .Select(c => (c.ModuleId, DocumentName: c.DocumentName!, AnchorIndex: c.ChunkIndex))
             .DistinctBy(x => (x.ModuleId, x.DocumentName.Trim().ToLowerInvariant()))
-            .Take(6)
+            .Take(8)
             .ToList();
         if (topDocs.Count == 0) return stitched;
 
-        var maxTotal = Math.Min(22, Math.Max(stitched.Count, excerpts.Count + Math.Max(maxExtra, 12)));
+        // One process is often split into one SOP per role: leave room for about three step chunks from each.
+        var maxTotal = Math.Min(30, Math.Max(stitched.Count, excerpts.Count + Math.Max(Math.Max(maxExtra, 12), topDocs.Count * 3)));
         if (stitched.Count >= maxTotal) return stitched;
 
         var existingIds = stitched.Select(c => c.ChunkId).ToHashSet();
