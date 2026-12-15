@@ -2,7 +2,7 @@
 <aside
   class="drawer"
   [class.open]="open()"
-  [style.--drawer-w]="width() + 'px'"
+  [style.--drawer-w]="width() * scale + 'px'"
   role="dialog"
   aria-modal="true"
   [attr.aria-hidden]="!open()"

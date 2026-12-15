@@ -239,3 +239,7 @@ Tick a box only after the checks named in `.claude/rules/02-guardrails.md` pass.
 - [x] `npm run build` passes; screens checked at 1366 px (light + dark) and 375 px
 - [ ] Install vitest + jsdom (needs owner approval) so `ng test` runs
 - [ ] Restyle HTML emails and the HRMS integration kit to match
+
+## UI density 80 % (2026-12-15)
+- [x] Scale all SCSS px (> 1 px) and code-given sizes (icons, drawer/modal widths, skeleton gap, logo images) to 80 %
+- [x] `npm run build` passes; no overflow on 7 routes at 1024 px and 375 px

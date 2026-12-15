@@ -1,5 +1,5 @@
 .key-status-box {
-  padding: 10px 12px;
+  padding: 8px 9.6px;
   border-radius: var(--r-sm);
   background: var(--subtle);
   border: 1px solid var(--border);
@@ -8,26 +8,26 @@
 .key-meta-row,
 .token-meta-row,
 .quota-today {
-  margin-top: 4px;
+  margin-top: 3.2px;
 }
 
 .cluster-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
 .cluster-enable {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4.8px;
   cursor: pointer;
 }
 
 .cluster-fields {
-  padding: 10px 12px;
+  padding: 8px 9.6px;
   border-radius: var(--r-sm);
   background: var(--subtle);
   border: 1px solid var(--border);
@@ -35,57 +35,58 @@
 
 .btn-group {
   display: flex;
-  gap: 8px;
+  gap: 6.4px;
   flex-wrap: wrap;
 }
 
 .discovered-chips {
   display: flex;
-  gap: 6px;
+  gap: 4.8px;
   flex-wrap: wrap;
-  margin-top: 8px;
+  margin-top: 6.4px;
 }
 
 .limit-inp {
-  width: 110px;
-  height: 30px;
+  width: 88px;
+  height: 24px;
 }
 
 .usage-filters {
-  gap: 8px;
+  gap: 6.4px;
+  flex-wrap: wrap;
 }
 
 .filter-sel {
   width: auto;
-  min-width: 140px;
-  height: 30px;
+  min-width: 112px;
+  height: 24px;
 }
 
 .quota-card {
-  padding: 12px 14px;
+  padding: 9.6px 11.2px;
   border-radius: var(--r-md);
   background: var(--subtle);
   border: 1px solid var(--border);
 }
 
 .quota-track {
-  margin: 8px 0;
+  margin: 6.4px 0;
 }
 
 .chart-box {
-  padding: 14px;
+  padding: 11.2px;
   border-radius: var(--r-md);
   background: var(--subtle);
   border: 1px solid var(--border);
 }
 
 .chart-head {
-  margin-bottom: 8px;
+  margin-bottom: 6.4px;
 }
 
 .usage-svg {
   width: 100%;
-  max-width: 760px;
+  max-width: 608px;
   height: auto;
   aspect-ratio: 760 / 150;
   display: block;
@@ -116,14 +117,14 @@
 
 .svg-val {
   fill: var(--ink-2);
-  font-size: 10px;
+  font-size: 8px;
   font-weight: 600;
   font-family: var(--mono);
 }
 
 .svg-lbl {
   fill: var(--ink-3);
-  font-size: 11px;
+  font-size: 8.8px;
   font-family: var(--mono);
 }
 

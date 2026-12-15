@@ -1,3 +1,4 @@
+import { UI_SCALE } from '../../../../core/config/ui-scale';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { IconComponent } from '../icon/icon.component';
 
@@ -11,6 +12,7 @@ import { IconComponent } from '../icon/icon.component';
   styleUrl: './drawer.component.scss'
 })
 export class DrawerComponent {
+  protected readonly scale = UI_SCALE;
   readonly open = input(false);
   readonly title = input('');
   readonly subtitle = input<string | null>(null);

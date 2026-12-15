@@ -6,8 +6,8 @@
 
 .strip-cell {
   position: relative;
-  background: radial-gradient(220px 120px at 0% 0%, var(--tone-soft), transparent 75%);
-  padding: 16px 18px;
+  background: radial-gradient(176px 96px at 0% 0%, var(--tone-soft), transparent 75%);
+  padding: 12.8px 14.4px;
   border-right: 1px solid var(--border);
   min-width: 0;
 }
@@ -19,33 +19,33 @@
 .strip-val {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6.4px;
   flex-wrap: wrap;
-  margin-top: 6px;
+  margin-top: 4.8px;
 }
 
 .strip-sub {
-  margin-top: 4px;
+  margin-top: 3.2px;
 }
 
 .quota-track {
-  margin: 8px 0 6px;
+  margin: 6.4px 0 4.8px;
 }
 
 .kpi-section {
-  margin-top: 16px;
+  margin-top: 12.8px;
 }
 
 .launch-section {
-  margin-top: 22px;
+  margin-top: 17.6px;
 }
 
 .launch-head {
-  margin-bottom: 12px;
+  margin-bottom: 9.6px;
 }
 
 .section-heading {
-  font-size: 16px;
+  font-size: 12.8px;
   font-weight: 700;
 }
 
@@ -66,12 +66,12 @@
 }
 
 .proj-badges {
-  margin-top: 4px;
-  gap: 6px;
+  margin-top: 3.2px;
+  gap: 4.8px;
 }
 
 .proj-desc {
-  margin-top: 10px;
+  margin-top: 8px;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -80,20 +80,20 @@
 
 .proj-metrics {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
-  margin-top: 12px;
-  padding-top: 10px;
+  margin-top: 9.6px;
+  padding-top: 8px;
   border-top: 1px solid var(--border);
 }
 
 .proj-actions {
   display: flex;
-  gap: 6px;
+  gap: 4.8px;
   flex-wrap: wrap;
 }
 
-@media (max-width: 980px) {
+@media (max-width: 784px) {
   .status-strip {
     grid-template-columns: 1fr;
   }
@@ -113,14 +113,14 @@
   content: '';
   position: absolute;
   inset: 0 0 auto;
-  height: 3px;
+  height: 2.4px;
   background: var(--tone);
 }
 
 .proj-initial {
-  width: 38px;
-  height: 38px;
-  font: 800 16px var(--font-display);
+  width: 30.4px;
+  height: 30.4px;
+  font: 800 12.8px var(--font-display);
   text-transform: uppercase;
 }
 
@@ -133,7 +133,7 @@
 .bento {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 16px;
+  gap: 12.8px;
   align-content: start;
 }
 
@@ -164,17 +164,17 @@
 }
 
 .bento > .launch-section {
-  margin-top: 8px;
+  margin-top: 6.4px;
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 944px) {
   .bento > .page-intro,
   .bento > .status-strip {
     grid-column: 1 / -1;
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 480px) {
   .bento > .status-strip {
     grid-template-columns: 1fr;
   }

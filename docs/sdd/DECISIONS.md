@@ -2,6 +2,7 @@
 
 | Date | Question | Decision | Reason |
 |---|---|---|---|
+| 2026-12-15 | Make the UI look like 80 % zoom | Multiply every px value above 1 px (breakpoints included) by 0.8 in the SCSS, plus `UI_SCALE` for sizes set in code; no `zoom`/`transform` | Owner ruled out zoom/shrink; scaling breakpoints too reproduces exactly what browser zoom does, and 1 px hairlines stay crisp |
 | 2026-12-15 | Replace Aurora? | "Nebula Glass": glass panels over a drifting mesh, neon cyan → violet → pink, Sora, hover-expand icon rail, command bar + Ctrl/Cmd+K palette, bento dashboard | Owner found Aurora "basic"; picked Nebula over Mono Pro and Neo-Brutal |
 | 2026-12-15 | Glass with `backdrop-filter` on cards? | No: only on the rail, command bar and overlays; cards are translucent over a pre-blurred nebula | `backdrop-filter`/`transform` make an element the containing block for `position: fixed` children, and drawers live inside page cards |
 | 2026-12-15 | How does the rail expand? | As an absolutely positioned overlay on `:hover` or `:has(:focus-visible)`; not `:focus-within` | No layout shift; `:focus-within` kept it open after every mouse click |

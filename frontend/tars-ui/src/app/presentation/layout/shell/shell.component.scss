@@ -19,7 +19,7 @@
     radial-gradient(30% 34% at 82% 14%, var(--mesh-b), transparent 70%),
     radial-gradient(34% 36% at 62% 88%, var(--mesh-c), transparent 70%),
     radial-gradient(26% 30% at 8% 86%, var(--mesh-b), transparent 70%);
-  filter: blur(48px);
+  filter: blur(38.4px);
   animation: nebula-drift 28s ease-in-out infinite alternate;
   pointer-events: none;
 }
@@ -30,7 +30,7 @@
   inset: 0;
   z-index: -1;
   background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
-  background-size: 22px 22px;
+  background-size: 17.6px 17.6px;
   mask-image: radial-gradient(ellipse 80% 70% at 50% 0%, black, transparent 75%);
   pointer-events: none;
 }
@@ -80,7 +80,7 @@
   display: none;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 819.2px) {
   .sidebar,
   .sidebar:hover,
   .sidebar:has(:focus-visible) {

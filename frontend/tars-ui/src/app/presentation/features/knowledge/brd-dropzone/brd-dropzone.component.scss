@@ -1,9 +1,9 @@
 .dz {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 20px 22px;
-  border: 1.5px dashed var(--border-hover);
+  gap: 11.2px;
+  padding: 16px 17.6px;
+  border: 1.2px dashed var(--border-hover);
   border-radius: var(--r-md);
   background: var(--subtle);
   cursor: pointer;
@@ -11,7 +11,7 @@
 }
 
 .dz.compact {
-  padding: 14px 18px;
+  padding: 11.2px 14.4px;
 }
 
 .dz:hover,
@@ -38,9 +38,9 @@
 }
 
 .dz-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
+  width: 30.4px;
+  height: 30.4px;
+  border-radius: 8px;
   display: grid;
   place-items: center;
   background: var(--surface);
@@ -50,10 +50,10 @@
 }
 
 .batch-progress {
-  height: 5px;
-  border-radius: 999px;
+  height: 4px;
+  border-radius: 799.2px;
   background: var(--subtle-2);
-  margin-top: 8px;
+  margin-top: 6.4px;
   overflow: hidden;
 }
 
@@ -65,7 +65,7 @@
 }
 
 .batch-panel {
-  margin-top: 12px;
+  margin-top: 9.6px;
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   background: var(--surface);
@@ -76,9 +76,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
-  padding: 10px 14px;
+  padding: 8px 11.2px;
   background: var(--subtle);
   border-bottom: 1px solid var(--border);
 }
@@ -86,7 +86,7 @@
 .batch-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6.4px;
   flex-wrap: wrap;
 }
 
@@ -94,15 +94,15 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  max-height: 210px;
+  max-height: 168px;
   overflow-y: auto;
 }
 
 .batch-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 14px;
+  gap: 8px;
+  padding: 6.4px 11.2px;
   border-top: 1px solid var(--border);
   min-width: 0;
 }
@@ -112,5 +112,5 @@
 }
 
 .batch-error {
-  margin-top: 8px;
+  margin-top: 6.4px;
 }

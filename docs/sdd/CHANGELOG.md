@@ -1,5 +1,17 @@
 # CHANGELOG.md
 
+## 2026-12-15 (density) — Whole UI at 80 % size
+
+**Why:** the owner found fonts and everything too big; the UI at 100 % browser zoom should look like it did at 80 %, without CSS `zoom` or `transform: scale`.
+
+**Changed**
+- Every `px` length above 1 px in all 29 `.scss` files multiplied by 0.8: fonts, spacing, radii, shadows, blur, widths, layout tokens and media-query breakpoints (so the layout switches at the same visual points browser zoom would). 1 px hairlines stay 1 px. Body text is now 11.2 px, page titles 24 px.
+- New `core/config/ui-scale.ts` (`UI_SCALE = 0.8`) applied to sizes given in code: `app-icon` (`size` input), drawer and modal widths, skeleton gap. Logo `<img>` width/height attributes scaled.
+- AI Settings usage filters wrap (the "Full analytics" button overflowed at 375 px).
+
+**Verified:** `npm run build` passes with no warnings. Browser: Dashboard (light), AI Settings (dark) at 1366 px; a script found no horizontal overflow on all 7 routes at 1024 px and 375 px.
+**Not verified:** every screen by eye in both themes; drawers and modals opened.
+
 ## 2026-12-15 (latest) — "Nebula Glass" redesign + Analytics page UI
 
 **Why:** the owner found Aurora "basic and normal" and asked for something modern (chose Nebula Glass), plus a detailed analytics page for every usage attribute (spec `specs/analytics-page.md`, approved).

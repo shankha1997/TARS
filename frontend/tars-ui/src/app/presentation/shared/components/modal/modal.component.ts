@@ -1,3 +1,4 @@
+import { UI_SCALE } from '../../../../core/config/ui-scale';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
 @Component({
@@ -8,6 +9,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
   styleUrl: './modal.component.scss'
 })
 export class ModalComponent {
+  protected readonly scale = UI_SCALE;
   readonly open = input(false);
   readonly title = input('');
   readonly subtitle = input<string | null>(null);

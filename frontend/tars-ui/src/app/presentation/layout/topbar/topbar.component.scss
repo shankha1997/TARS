@@ -4,9 +4,9 @@
   height: var(--topbar-h);
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 12px 0 20px;
-  margin-bottom: 4px;
+  gap: 8px;
+  padding: 0 9.6px 0 16px;
+  margin-bottom: 3.2px;
   background: var(--glass);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -19,8 +19,8 @@
 
 .topbar-logo {
   display: none;
-  width: 24px;
-  height: 24px;
+  width: 19.2px;
+  height: 19.2px;
   flex: none;
   object-fit: contain;
 }
@@ -28,9 +28,9 @@
 .crumbs {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6.4px;
   min-width: 0;
-  font-size: 13px;
+  font-size: 10.4px;
 }
 
 .crumbs > span {
@@ -38,7 +38,7 @@
 }
 
 h1 {
-  font-size: 15px;
+  font-size: 12px;
   font-weight: 700;
   min-width: 0;
 }
@@ -46,15 +46,15 @@ h1 {
 .search-pill {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  width: min(340px, 32vw);
-  height: 38px;
-  padding: 0 8px 0 14px;
+  gap: 8px;
+  width: min(272px, 32vw);
+  height: 30.4px;
+  padding: 0 6.4px 0 11.2px;
   border: 1px solid var(--border);
   border-radius: var(--r-full);
   background: var(--subtle);
   color: var(--ink-3);
-  font: 500 13px var(--font);
+  font: 500 10.4px var(--font);
   cursor: pointer;
   transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
 }
@@ -62,7 +62,7 @@ h1 {
 .search-pill:hover {
   border-color: var(--accent-border);
   background: var(--accent-softer);
-  box-shadow: 0 0 20px var(--accent-softer);
+  box-shadow: 0 0 16px var(--accent-softer);
 }
 
 .search-pill:focus-visible {
@@ -80,15 +80,15 @@ h1 {
 
 .search-keys {
   display: inline-flex;
-  gap: 3px;
+  gap: 2.4px;
 }
 
 .status {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 14px;
-  height: 34px;
+  gap: 6.4px;
+  padding: 0 11.2px;
+  height: 27.2px;
   border: 1px solid var(--border);
   border-radius: var(--r-full);
   background: var(--subtle);
@@ -96,11 +96,11 @@ h1 {
 }
 
 .dot {
-  width: 8px;
-  height: 8px;
+  width: 6.4px;
+  height: 6.4px;
   border-radius: 50%;
   background: var(--success-dot);
-  box-shadow: 0 0 0 3px var(--success-bg), 0 0 10px var(--success-dot);
+  box-shadow: 0 0 0 2.4px var(--success-bg), 0 0 8px var(--success-dot);
   flex: none;
 }
 
@@ -110,20 +110,20 @@ h1 {
 
 .dot.off {
   background: var(--danger-dot);
-  box-shadow: 0 0 0 3px var(--danger-bg), 0 0 10px var(--danger-dot);
+  box-shadow: 0 0 0 2.4px var(--danger-bg), 0 0 8px var(--danger-dot);
 }
 
 .menu {
   display: none;
 }
 
-@media (max-width: 1240px) {
+@media (max-width: 992px) {
   .status {
     display: none;
   }
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 819.2px) {
   .menu {
     display: inline-flex;
   }
@@ -133,20 +133,20 @@ h1 {
   }
 
   :host {
-    margin: 8px 8px 4px;
-    padding: 0 8px;
-    gap: 6px;
+    margin: 6.4px 6.4px 3.2px;
+    padding: 0 6.4px;
+    gap: 4.8px;
     border-radius: var(--r-md);
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 688px) {
   .key-cta {
     display: none;
   }
 
   .search-pill {
-    width: 38px;
+    width: 30.4px;
     padding: 0;
     justify-content: center;
   }
@@ -157,9 +157,9 @@ h1 {
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 448px) {
   .action {
-    width: 34px;
+    width: 27.2px;
     padding: 0;
   }
 

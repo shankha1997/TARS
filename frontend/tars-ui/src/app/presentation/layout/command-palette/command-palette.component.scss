@@ -1,6 +1,6 @@
 .palette-backdrop {
   z-index: 80;
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(3.2px);
 }
 
 .palette {
@@ -9,22 +9,22 @@
   top: 12vh;
   left: 50%;
   translate: -50% 0;
-  width: min(600px, calc(100vw - 24px));
+  width: min(480px, calc(100vw - 19.2px));
   max-height: 70vh;
   display: flex;
   flex-direction: column;
   background: var(--surface-solid);
   border: 1px solid var(--accent-border);
   border-radius: var(--r-lg);
-  box-shadow: var(--shadow-overlay), 0 0 60px var(--accent-glow);
+  box-shadow: var(--shadow-overlay), 0 0 48px var(--accent-glow);
   overflow: hidden;
 }
 
 .palette-search {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 16px 18px;
+  gap: 9.6px;
+  padding: 12.8px 14.4px;
   border-bottom: 1px solid var(--border);
   color: var(--ink-3);
 }
@@ -35,7 +35,7 @@
   border: 0;
   background: transparent;
   color: var(--ink);
-  font: 500 16px var(--font);
+  font: 500 12.8px var(--font);
 }
 
 .palette-input:focus {
@@ -49,7 +49,7 @@
 .palette-list {
   list-style: none;
   margin: 0;
-  padding: 8px;
+  padding: 6.4px;
   overflow-y: auto;
   min-height: 0;
 }
@@ -58,13 +58,13 @@
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 9px 10px;
+  gap: 9.6px;
+  padding: 7.2px 8px;
   border: 1px solid transparent;
   border-radius: var(--r-sm);
   background: transparent;
   color: var(--ink-2);
-  font: 500 14px var(--font);
+  font: 500 11.2px var(--font);
   text-align: left;
   cursor: pointer;
 }
@@ -81,20 +81,20 @@
 }
 
 .palette-icon {
-  width: 30px;
-  height: 30px;
+  width: 24px;
+  height: 24px;
 }
 
 .palette-empty {
-  padding: 18px 12px;
+  padding: 14.4px 9.6px;
   text-align: center;
 }
 
 .palette-foot {
   display: flex;
-  gap: 16px;
+  gap: 12.8px;
   flex-wrap: wrap;
-  padding: 10px 18px;
+  padding: 8px 14.4px;
   border-top: 1px solid var(--border);
   background: var(--subtle);
 }
@@ -102,5 +102,5 @@
 .palette-foot span {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3.2px;
 }

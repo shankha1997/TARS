@@ -1,4 +1,4 @@
-<div class="stack skeleton-container" [style.gap.px]="gap()" aria-busy="true" aria-label="Loading">
+<div class="stack skeleton-container" [style.gap.px]="gap() * scale" aria-busy="true" aria-label="Loading">
   @for (r of list(); track r) {
     <div class="row skeleton-item">
       <div class="skeleton skeleton-avatar"></div>

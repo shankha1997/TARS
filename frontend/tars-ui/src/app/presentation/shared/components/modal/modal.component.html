@@ -2,7 +2,7 @@
 <section
   class="modal"
   [class.open]="open()"
-  [style.--modal-w]="width() + 'px'"
+  [style.--modal-w]="width() * scale + 'px'"
   role="dialog"
   aria-modal="true"
   [attr.aria-hidden]="!open()"

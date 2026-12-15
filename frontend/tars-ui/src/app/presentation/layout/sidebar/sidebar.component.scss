@@ -3,8 +3,8 @@
 :host {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 14px 12px 12px;
+  gap: 1.6px;
+  padding: 11.2px 9.6px 9.6px;
   color: var(--ink);
   background: var(--sidebar-bg);
   backdrop-filter: var(--glass-blur);
@@ -47,8 +47,8 @@
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 2px 0 14px 4px;
+  gap: 9.6px;
+  padding: 1.6px 0 11.2px 3.2px;
   color: var(--ink);
   text-decoration: none;
   border-radius: var(--r-sm);
@@ -64,15 +64,15 @@
 }
 
 .logo {
-  width: 42px;
-  height: 42px;
+  width: 33.6px;
+  height: 33.6px;
   flex: none;
   object-fit: contain;
-  padding: 5px;
-  border-radius: 14px;
+  padding: 4px;
+  border-radius: 11.2px;
   background: var(--accent-gradient-soft);
   border: 1px solid var(--accent-border);
-  box-shadow: 0 0 24px var(--accent-glow);
+  box-shadow: 0 0 19.2px var(--accent-glow);
 }
 
 .brand-text {
@@ -82,25 +82,25 @@
 .brand-name {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 19px;
+  font-size: 15.2px;
   letter-spacing: -0.03em;
   line-height: 1.1;
 }
 
 .brand-sub {
-  font-size: 11px;
+  font-size: 8.8px;
   color: var(--ink-3);
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .group-label {
-  font-size: 10px;
+  font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ink-4);
-  padding: 12px 10px 6px;
+  padding: 9.6px 8px 4.8px;
 }
 
 .nav-item:nth-of-type(1) { --tone: var(--blue); --tone-soft: var(--blue-soft); }
@@ -115,23 +115,23 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  height: 44px;
-  margin-bottom: 4px;
-  padding: 0 10px 0 6px;
-  border-radius: 14px;
+  gap: 9.6px;
+  height: 35.2px;
+  margin-bottom: 3.2px;
+  padding: 0 8px 0 4.8px;
+  border-radius: 11.2px;
   color: var(--ink-2);
   font-weight: 500;
-  font-size: 13.5px;
+  font-size: 10.8px;
   text-decoration: none;
   border: 1px solid transparent;
   transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
 
 .nav-item app-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
+  width: 25.6px;
+  height: 25.6px;
+  border-radius: 8px;
   display: grid;
   place-items: center;
   color: var(--tone);
@@ -160,19 +160,19 @@
 .nav-item.active app-icon {
   background: var(--accent-gradient);
   color: var(--on-accent);
-  box-shadow: 0 0 18px var(--accent-glow);
+  box-shadow: 0 0 14.4px var(--accent-glow);
 }
 
 /* Count: a corner badge on the icon while collapsed, right-aligned when open */
 .nav-item .count-badge {
   position: absolute;
-  left: 28px;
-  top: 2px;
-  min-width: 18px;
-  height: 16px;
-  padding: 0 5px;
-  font-size: 10px;
-  line-height: 16px;
+  left: 22.4px;
+  top: 1.6px;
+  min-width: 14.4px;
+  height: 12.8px;
+  padding: 0 4px;
+  font-size: 8px;
+  line-height: 12.8px;
   background: var(--surface-solid);
   border: 1px solid var(--border-hover);
   color: var(--ink-2);
@@ -181,8 +181,8 @@
 
 :host(:hover) .nav-item .count-badge,
 :host(:has(:focus-visible)) .nav-item .count-badge {
-  left: calc(100% - 34px);
-  top: 13px;
+  left: calc(100% - 27.2px);
+  top: 10.4px;
 }
 
 .nav-item.active .count-badge {
@@ -194,21 +194,21 @@
 .setup {
   border: 1px solid var(--accent-border);
   border-radius: var(--r-md);
-  padding: 12px;
-  margin: 8px 0;
+  padding: 9.6px;
+  margin: 6.4px 0;
   background: var(--accent-gradient-soft);
 }
 
 .setup-title {
-  font-size: 12.5px;
+  font-size: 10px;
   font-weight: 700;
 }
 
 .progress {
-  height: 6px;
+  height: 4.8px;
   border-radius: var(--r-full);
   background: var(--subtle-2);
-  margin: 8px 0 10px;
+  margin: 6.4px 0 8px;
   overflow: hidden;
 }
 
@@ -223,10 +223,10 @@
 .setup-step {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 12.5px;
+  gap: 6.4px;
+  font-size: 10px;
   color: var(--ink-2);
-  padding: 4px 0;
+  padding: 3.2px 0;
   text-decoration: none;
 }
 
@@ -241,10 +241,10 @@
 }
 
 .tick {
-  width: 16px;
-  height: 16px;
+  width: 12.8px;
+  height: 12.8px;
   border-radius: 50%;
-  border: 1.5px solid var(--border-strong);
+  border: 1.2px solid var(--border-strong);
   display: grid;
   place-items: center;
   flex: none;
@@ -258,28 +258,28 @@
 
 .env {
   display: flex;
-  gap: 6px;
+  gap: 4.8px;
   flex-wrap: wrap;
-  padding: 10px 4px 2px;
+  padding: 8px 3.2px 1.6px;
   border-top: 1px solid var(--border);
-  margin-top: 6px;
+  margin-top: 4.8px;
 }
 
 /* Collapsed rail: a status dot stands in for the env pills */
 .rail-status {
   align-self: center;
-  width: 10px;
-  height: 10px;
-  margin-top: 8px;
+  width: 8px;
+  height: 8px;
+  margin-top: 6.4px;
   border-radius: 50%;
   background: var(--success-dot);
-  box-shadow: 0 0 0 4px var(--success-bg), 0 0 14px var(--success-dot);
+  box-shadow: 0 0 0 3.2px var(--success-bg), 0 0 11.2px var(--success-dot);
   flex: none;
 }
 
 .rail-status.off {
   background: var(--danger-dot);
-  box-shadow: 0 0 0 4px var(--danger-bg), 0 0 14px var(--danger-dot);
+  box-shadow: 0 0 0 3.2px var(--danger-bg), 0 0 11.2px var(--danger-dot);
 }
 
 :host(:hover) .rail-status,
@@ -287,7 +287,7 @@
   display: none;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 819.2px) {
   :host {
     border-radius: 0 var(--r-lg) var(--r-lg) 0;
     border-left: 0;
@@ -303,8 +303,8 @@
   }
 
   .nav-item .count-badge {
-    left: calc(100% - 34px);
-    top: 13px;
+    left: calc(100% - 27.2px);
+    top: 10.4px;
   }
 
   .rail-status {

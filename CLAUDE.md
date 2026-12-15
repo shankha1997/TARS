@@ -2,7 +2,7 @@
 
 > Read this first in every session. It says **how** we build TARS. The **what** lives in `docs/`:
 > `docs/sdd/` (SPEC, API contract, PLAN, TASKS, DECISIONS, CHANGELOG, specs/), `docs/add/` (AI-driven workflow and prompts),
-> `docs/FLOW_AND_UX_PLAN.md` (ticket state machine), `docs/DESIGN.md` (Nebula Glass tokens), `docs/CLAUDE-CODE-SETUP.md` (this setup explained).
+> `docs/FLOW_AND_UX_PLAN.md` (ticket state machine), `docs/DESIGN.md` (Nebula Glass tokens, 80 % density), `docs/CLAUDE-CODE-SETUP.md` (this setup explained).
 > Always-on rules by topic: `.claude/rules/*.md`.
 
 **TARS** is an AI support agent for HRMS applications. Users report an issue from a header button in the HRMS; TARS matches the page to a **module**, retrieves that module's **BRD/PRD** rules (RAG on Gemini embeddings), triages the issue (**Expected behaviour / Change request / Bug**), **reproduces read-only bugs with Playwright**, and drives the fix through developer and reporter confirmation by email.
@@ -68,6 +68,7 @@ cd tools\mcp\tars-sql; npm install
 ## 4. Frontend conventions (details: `.claude/rules/03-frontend-style.md`)
 - Shell: glass icon rail (76 px, widens to 250 px as an overlay on hover or keyboard focus) over the nebula backdrop; no `backdrop-filter`/`transform` on `.panel`, `.content` or `.card` (fixed drawers would be trapped); **only `.content` scrolls**. `ShellComponent` resets scroll on navigation.
 - Theme: `core/theme.service.ts` + inline script in `index.html` (no flash). Toggle in the top bar.
+- Density: sizes are 80 % of the original design (body 11.2 px). New px values follow the same scale; sizes set in code use `UI_SCALE` (`core/config/ui-scale.ts`).
 - Buttons: `btn-primary` (brand gradient, one per screen), `btn-tonal`, `btn-secondary`, `btn-ghost`, `btn-danger`.
 - Tables: wide text in `td.fill` + `.cell-url`/`.truncate` with a `title`.
 - Angular drops whitespace between elements: use `.row` gaps, margins or `&nbsp;`.
