@@ -21,7 +21,7 @@ public sealed class ProjectChatbotController(
     IProjectKeyService keyService,
     IChatRagService chatRag,
     IAiSettingsService aiSettings,
-    IQdrantVectorService qdrant,
+    IVectorStoreService vectorStore,
     ILogger<ProjectChatbotController> logger) : ApiControllerBase
 {
     public const string ChatRateLimitPolicy = "chatbot";
@@ -101,8 +101,8 @@ public sealed class ProjectChatbotController(
         var ai = await aiSettings.GetRuntimeAsync(ct);
         var activeModel = !string.IsNullOrWhiteSpace(project.DefaultModel) ? project.DefaultModel! : ai.DefaultModel;
 
-        var (vectorConnected, _, pointCount, _, _) = await qdrant.IsConfiguredAsync(ct)
-            ? await qdrant.GetReadOnlyStatusAsync(ct)
+        var (vectorConnected, extensionEnabled, pointCount, _, _) = await vectorStore.IsConfiguredAsync(ct)
+            ? await vectorStore.GetReadOnlyStatusAsync(ct)
             : (false, false, 0L, null, null);
 
         return Ok(new ProjectHealthDto(
@@ -115,9 +115,9 @@ public sealed class ProjectChatbotController(
             TotalImages: dto.ImageCount,
             ActiveModel: activeModel,
             ActiveAnalysisMode: project.DefaultAnalysisMode,
-            VectorProvider: "Qdrant",
-            VectorEnabled: qdrant.IsEnabled,
-            VectorConnected: vectorConnected,
+            VectorProvider: "Supabase pgvector",
+            VectorEnabled: vectorStore.IsEnabled,
+            VectorConnected: vectorConnected && extensionEnabled,
             VectorPointCount: pointCount));
     }
 

@@ -25,7 +25,7 @@ public sealed partial class ChatRagService(
     IDocumentLinkService links,
     IGeminiClientService gemini,
     IAiSettingsService aiSettings,
-    IQdrantVectorService qdrant,
+    IVectorStoreService vectorStore,
     IProjectSearchMetaCache searchMeta,
     IOptions<KnowledgeOptions> options,
     ILogger<ChatRagService> logger) : IChatRagService
@@ -151,15 +151,15 @@ public sealed partial class ChatRagService(
         var isMock = await gemini.IsMockAsync(ct);
         var scopedDocument = string.IsNullOrWhiteSpace(dto.DocumentName) ? null : dto.DocumentName.Trim();
         RetrievalOutcome retrieval;
-        if (await qdrant.IsConfiguredAsync(ct))
+        if (await vectorStore.IsConfiguredAsync(ct))
         {
             try
             {
-                retrieval = await RetrieveViaQdrantAsync(project, projectModules, question, rawHistory, current, scopedDocument, effectiveOpts, isMock, dto.SessionId, embedBudget.Token, ct);
+                retrieval = await RetrieveViaVectorStoreAsync(project, projectModules, question, rawHistory, current, scopedDocument, effectiveOpts, isMock, dto.SessionId, embedBudget.Token, ct);
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
-                logger.LogWarning("Qdrant retrieval for {Project} failed ({Msg}); falling back to SQL lexical search", project.ProjectCode, ex.Message);
+                logger.LogWarning("pgvector retrieval for {Project} failed ({Msg}); falling back to SQL lexical search", project.ProjectCode, ex.Message);
                 retrieval = await RetrieveViaSqlAsync(project, projectModules, question, rawHistory, current, scopedDocument, effectiveOpts);
             }
         }
@@ -483,7 +483,7 @@ public sealed partial class ChatRagService(
         }).ToList();
     }
 
-    private async Task<RetrievalOutcome> RetrieveViaQdrantAsync(
+    private async Task<RetrievalOutcome> RetrieveViaVectorStoreAsync(
         Project project,
         IReadOnlyList<ProjectModule> projectModules,
         string question,
@@ -531,31 +531,31 @@ public sealed partial class ChatRagService(
             if (qGemini.Count == allSearchTexts.Count && qGemini.All(v => v.Length == geminiDims))
             {
                 var qMock = allSearchTexts.Select(VectorMath.MockEmbed).ToList();
-                var geminiTask = QueryQdrantCandidatesAsync(qdrant, project.ProjectId, effectiveModuleId, qGemini, "gemini", geminiDims, limit, hasGemini: true, opts.FollowUpPenalty, (c, d) => Scaled(c, d, opts), ct, documentName, anchoredDocs, branchStartIndex);
-                var mockOnlyTask = QueryQdrantCandidatesAsync(qdrant, project.ProjectId, effectiveModuleId, qMock, "mock", mockDims, limit, hasGemini: false, opts.FollowUpPenalty, (c, d) => Scaled(c, d, opts), ct, documentName, anchoredDocs, branchStartIndex);
+                var geminiTask = QueryVectorCandidatesAsync(vectorStore, project.ProjectId, effectiveModuleId, qGemini, "gemini", geminiDims, limit, hasGemini: true, opts.FollowUpPenalty, (c, d) => Scaled(c, d, opts), ct, documentName, anchoredDocs, branchStartIndex);
+                var mockOnlyTask = QueryVectorCandidatesAsync(vectorStore, project.ProjectId, effectiveModuleId, qMock, "mock", mockDims, limit, hasGemini: false, opts.FollowUpPenalty, (c, d) => Scaled(c, d, opts), ct, documentName, anchoredDocs, branchStartIndex);
                 await Task.WhenAll(geminiTask, mockOnlyTask);
                 MergeSpace(geminiTask.Result);
                 MergeSpace(mockOnlyTask.Result);
 
                 if (candidates.Count == 0)
-                    MergeSpace(await QueryQdrantCandidatesAsync(qdrant, project.ProjectId, effectiveModuleId, qMock, "mock", mockDims, limit, hasGemini: null, opts.FollowUpPenalty, (c, d) => Scaled(c, d, opts), ct, documentName, anchoredDocs, branchStartIndex));
+                    MergeSpace(await QueryVectorCandidatesAsync(vectorStore, project.ProjectId, effectiveModuleId, qMock, "mock", mockDims, limit, hasGemini: null, opts.FollowUpPenalty, (c, d) => Scaled(c, d, opts), ct, documentName, anchoredDocs, branchStartIndex));
             }
             else
             {
                 var qMock = qGemini.Count == allSearchTexts.Count && qGemini.All(v => v.Length == mockDims)
                     ? qGemini
                     : allSearchTexts.Select(VectorMath.MockEmbed).ToList();
-                MergeSpace(await QueryQdrantCandidatesAsync(qdrant, project.ProjectId, effectiveModuleId, qMock, "mock", mockDims, limit, hasGemini: null, opts.FollowUpPenalty, (c, d) => Scaled(c, d, opts), ct, documentName, anchoredDocs, branchStartIndex));
+                MergeSpace(await QueryVectorCandidatesAsync(vectorStore, project.ProjectId, effectiveModuleId, qMock, "mock", mockDims, limit, hasGemini: null, opts.FollowUpPenalty, (c, d) => Scaled(c, d, opts), ct, documentName, anchoredDocs, branchStartIndex));
             }
         }
         else
         {
             var qMock = allSearchTexts.Select(VectorMath.MockEmbed).ToList();
-            MergeSpace(await QueryQdrantCandidatesAsync(qdrant, project.ProjectId, effectiveModuleId, qMock, "mock", mockDims, limit, hasGemini: null, opts.FollowUpPenalty, (c, d) => Scaled(c, d, opts), ct, documentName, anchoredDocs, branchStartIndex));
+            MergeSpace(await QueryVectorCandidatesAsync(vectorStore, project.ProjectId, effectiveModuleId, qMock, "mock", mockDims, limit, hasGemini: null, opts.FollowUpPenalty, (c, d) => Scaled(c, d, opts), ct, documentName, anchoredDocs, branchStartIndex));
         }
 
         if (candidates.Count == 0)
-            throw new InvalidOperationException($"Qdrant returned 0 points for project {project.ProjectCode} while SQL has chunks.");
+            throw new InvalidOperationException($"Vector store returned 0 points for project {project.ProjectCode} while database has chunks.");
 
         var filtered = current is not null
             ? candidates.Values.Where(c => c.ModuleId == current.ModuleId)
@@ -580,7 +580,7 @@ public sealed partial class ChatRagService(
         var byId = (await modules.GetChunksByIdsAsync(winnerIds)).ToDictionary(c => c.ChunkId);
         var hydrated = winnerIds.Where(byId.ContainsKey).Select(id => byId[id]).ToList();
         if (hydrated.Count == 0)
-            throw new InvalidOperationException($"Qdrant returned ChunkIds that no longer exist in SQL for project {project.ProjectCode}.");
+            throw new InvalidOperationException($"Vector store returned ChunkIds that no longer exist in database for project {project.ProjectCode}.");
 
         return new(true, docs, asked, docContext, explicitDoc, anchor, hydrated, scoreMap, gateChunk.RawCosine, gateChunk.Dims, gateChunk.Gated, gateChunk.ModuleName, null);
     }
@@ -1235,8 +1235,8 @@ public sealed partial class ChatRagService(
         return false;
     }
 
-    public static async Task<Dictionary<int, ScoredCandidate>> QueryQdrantCandidatesAsync(
-        IQdrantVectorService qdrant,
+    public static async Task<Dictionary<int, ScoredCandidate>> QueryVectorCandidatesAsync(
+        IVectorStoreService vectorStore,
         int projectId,
         int? activeModuleId,
         IReadOnlyList<float[]> vectors,
@@ -1251,28 +1251,28 @@ public sealed partial class ChatRagService(
         IReadOnlyCollection<string>? anchoredDocuments = null,
         int branchStartIndex = int.MaxValue)
     {
-        var tasks0 = new List<Task<List<QdrantScoredPoint>>>(8)
+        var tasks0 = new List<Task<List<VectorScoredPoint>>>(8)
         {
-            qdrant.QueryAsync(vectors[0], vectorName, projectId, moduleId: null, limit, hasGemini, documentName, ct)
+            vectorStore.QueryAsync(vectors[0], vectorName, projectId, moduleId: null, limit, hasGemini, documentName, ct)
         };
-        var tasks1 = new List<Task<List<QdrantScoredPoint>>>(4);
+        var tasks1 = new List<Task<List<VectorScoredPoint>>>(4);
 
         var followCount = Math.Min(vectors.Count, branchStartIndex);
         if (followCount > 1)
-            tasks1.Add(qdrant.QueryAsync(vectors[1], vectorName, projectId, moduleId: null, limit, hasGemini, documentName, ct));
+            tasks1.Add(vectorStore.QueryAsync(vectors[1], vectorName, projectId, moduleId: null, limit, hasGemini, documentName, ct));
 
         if (activeModuleId is int mid)
         {
-            tasks0.Add(qdrant.QueryAsync(vectors[0], vectorName, projectId, moduleId: mid, limit, hasGemini, documentName, ct));
+            tasks0.Add(vectorStore.QueryAsync(vectors[0], vectorName, projectId, moduleId: mid, limit, hasGemini, documentName, ct));
             if (followCount > 1)
-                tasks1.Add(qdrant.QueryAsync(vectors[1], vectorName, projectId, moduleId: mid, limit, hasGemini, documentName, ct));
+                tasks1.Add(vectorStore.QueryAsync(vectors[1], vectorName, projectId, moduleId: mid, limit, hasGemini, documentName, ct));
         }
 
         for (var bi = Math.Max(1, branchStartIndex); bi < vectors.Count; bi++)
         {
-            tasks0.Add(qdrant.QueryAsync(vectors[bi], vectorName, projectId, moduleId: null, limit, hasGemini, documentName, ct));
+            tasks0.Add(vectorStore.QueryAsync(vectors[bi], vectorName, projectId, moduleId: null, limit, hasGemini, documentName, ct));
             if (activeModuleId is int bmid)
-                tasks0.Add(qdrant.QueryAsync(vectors[bi], vectorName, projectId, moduleId: bmid, limit, hasGemini, documentName, ct));
+                tasks0.Add(vectorStore.QueryAsync(vectors[bi], vectorName, projectId, moduleId: bmid, limit, hasGemini, documentName, ct));
         }
 
         if (string.IsNullOrWhiteSpace(documentName) && anchoredDocuments is { Count: > 0 })
@@ -1280,9 +1280,9 @@ public sealed partial class ChatRagService(
             var docLimit = Math.Max(15, limit / 2);
             foreach (var doc in anchoredDocuments.Where(d => !string.IsNullOrWhiteSpace(d)).Distinct(StringComparer.OrdinalIgnoreCase).Take(2))
             {
-                tasks0.Add(qdrant.QueryAsync(vectors[0], vectorName, projectId, moduleId: null, docLimit, hasGemini, doc, ct));
+                tasks0.Add(vectorStore.QueryAsync(vectors[0], vectorName, projectId, moduleId: null, docLimit, hasGemini, doc, ct));
                 if (followCount > 1)
-                    tasks1.Add(qdrant.QueryAsync(vectors[1], vectorName, projectId, moduleId: null, docLimit, hasGemini, doc, ct));
+                    tasks1.Add(vectorStore.QueryAsync(vectors[1], vectorName, projectId, moduleId: null, docLimit, hasGemini, doc, ct));
             }
         }
 
@@ -1455,7 +1455,7 @@ public sealed partial class ChatRagService(
         return $"({where})\n{c.ChunkText}";
     }
 
-    private static string Family(ProjectChunk c) => IQdrantVectorService.SectionFamilyOf(c.SectionTitle);
+    private static string Family(ProjectChunk c) => IVectorStoreService.SectionFamilyOf(c.SectionTitle);
 
     private async Task<List<ProjectChunk>> WithSectionFamilyAsync(
         int projectId,

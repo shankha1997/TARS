@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Tars.Api</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1998;CS1591</NoWarn>
     <!-- Secrets (Gemini key, HMAC secret) live in .env, dotnet user-secrets, or DPAPI-encrypted DB settings, never in appsettings.json. -->
     <!-- Kept as ethan-api-... so existing local dotnet user-secrets stay attached after the rename to TARS. -->

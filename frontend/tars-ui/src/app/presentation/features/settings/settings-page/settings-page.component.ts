@@ -42,10 +42,7 @@ export class SettingsPageComponent {
   protected readonly vectorSettings = signal<VectorSettings | null>(null);
 
   protected readonly showKey = signal(false);
-  protected readonly showVectorToken = signal(false);
-  protected readonly showVectorCluster = signal(false);
   protected readonly savingKey = signal(false);
-  protected readonly savingVector = signal(false);
   protected readonly savingProfiles = signal(false);
   protected readonly syncingVectors = signal(false);
   protected readonly verifyingVector = signal(false);
@@ -53,10 +50,7 @@ export class SettingsPageComponent {
   protected readonly vectorSyncError = signal<string | null>(null);
 
   protected apiKeyInput = '';
-  protected vectorTokenInput = '';
   protected vectorEnabled = true;
-  protected vectorEndpoint = '';
-  protected vectorCollection = 'tars_brd_chunks';
   protected defaultModel = 'gemini-3.8-flash';
   protected defaultMode = 'Balanced';
   protected embeddingModel = 'gemini-embedding-001';
@@ -115,18 +109,6 @@ export class SettingsPageComponent {
   private applyVectorSettings(vs: VectorSettings): void {
     this.vectorSettings.set(vs);
     this.vectorEnabled = vs.enabled;
-    this.vectorEndpoint = vs.endpoint;
-    this.vectorCollection = vs.collectionName;
-  }
-
-  protected hasClusterChanges(): boolean {
-    const cur = this.vectorSettings();
-    if (!cur) return false;
-    return (
-      this.vectorEnabled !== cur.enabled ||
-      this.vectorEndpoint.trim().replace(/\/+$/, '') !== cur.endpoint ||
-      this.vectorCollection.trim() !== cur.collectionName
-    );
   }
 
   private applySettings(s: AiSettings): void {
@@ -257,82 +239,6 @@ export class SettingsPageComponent {
     }
   }
 
-  protected async saveAndVerifyVector(): Promise<void> {
-    if (this.savingVector() || this.verifyingVector()) return;
-    const entered = this.vectorTokenInput.trim();
-    const changed = this.hasClusterChanges();
-    if (!entered && !changed) {
-      await this.verifyVector();
-      return;
-    }
-
-    this.savingVector.set(true);
-    this.vectorSyncError.set(null);
-    try {
-      if (entered) {
-        const probe = await this.api.validateVectorSettings({
-          token: entered,
-          endpoint: this.vectorEndpoint.trim(),
-          collectionName: this.vectorCollection.trim()
-        });
-        this.vectorVerify.set(probe);
-        if (!probe.connected) {
-          this.toast.error(probe.errorCategory || 'Qdrant API key validation failed', probe.message);
-          return;
-        }
-      }
-
-      const saved = await this.api.saveVectorSettings({
-        token: entered || undefined,
-        enabled: this.vectorEnabled,
-        endpoint: this.vectorEndpoint.trim(),
-        collectionName: this.vectorCollection.trim()
-      });
-      this.applyVectorSettings(saved);
-      this.vectorTokenInput = '';
-
-      if (saved.enabled) {
-        const check = await this.api.verifyVectorConnection();
-        this.vectorVerify.set(check);
-        if (check.connected) this.toast.success('Qdrant Cloud verified', `${check.collectionCount} collection(s)`);
-        else this.toast.error(check.errorCategory || 'Qdrant check failed', check.message);
-      } else {
-        this.vectorVerify.set(null);
-        this.toast.success('Vector settings saved');
-      }
-      await this.status.refresh();
-    } catch (e) {
-      this.toast.error('Could not save Qdrant settings', e);
-    } finally {
-      this.savingVector.set(false);
-    }
-  }
-
-  protected async clearVectorToken(): Promise<void> {
-    const ok = await this.confirm.ask({
-      title: 'Clear stored Qdrant API key?',
-      message: 'TARS will use SQL lexical fallback retrieval until a Qdrant API key or QDRANT_API_KEY environment variable is configured.',
-      confirmLabel: 'Clear Key',
-      danger: true
-    });
-    if (!ok) return;
-
-    this.savingVector.set(true);
-    try {
-      const saved = await this.api.saveVectorSettings({ clearToken: true });
-      this.applyVectorSettings(saved);
-      this.vectorTokenInput = '';
-      this.vectorVerify.set(null);
-      this.vectorSyncError.set(null);
-      await this.status.refresh();
-      this.toast.info('Qdrant API key cleared', 'SQL lexical RAG fallback active.');
-    } catch (e) {
-      this.toast.error('Could not clear Qdrant API key', e);
-    } finally {
-      this.savingVector.set(false);
-    }
-  }
-
   protected async verifyVector(): Promise<void> {
     if (this.verifyingVector()) return;
     this.verifyingVector.set(true);
@@ -343,10 +249,10 @@ export class SettingsPageComponent {
       const updatedSettings = await this.api.vectorSettings();
       this.applyVectorSettings(updatedSettings);
       await this.status.refresh();
-      if (res.connected) this.toast.success('Qdrant Cloud verified (read-only)', `${res.collectionCount} collection(s)`);
-      else this.toast.error(res.errorCategory || 'Qdrant check failed', res.message);
+      if (res.connected && res.collectionExists) this.toast.success('Supabase pgvector verified', res.message || 'Connected');
+      else this.toast.error(res.errorCategory || 'pgvector check failed', res.message);
     } catch (e) {
-      this.toast.error('Qdrant verification failed', e);
+      this.toast.error('pgvector verification failed', e);
     } finally {
       this.verifyingVector.set(false);
     }
@@ -358,11 +264,11 @@ export class SettingsPageComponent {
     this.vectorSyncError.set(null);
     try {
       const res = await this.api.syncAllVectors();
-      this.toast.success('All chunks synced to Qdrant', `${res.syncedChunks} synced · ${res.totalPoints} total points`);
+      this.toast.success('All chunks synced to pgvector', `${res.syncedChunks} synced · ${res.totalPoints} total vectors`);
       await this.status.refresh();
     } catch (e) {
       this.vectorSyncError.set(errorMessage(e));
-      this.toast.error('Qdrant sync failed', e);
+      this.toast.error('pgvector sync failed', e);
     } finally {
       this.syncingVectors.set(false);
     }

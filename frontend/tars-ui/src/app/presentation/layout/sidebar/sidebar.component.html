@@ -54,7 +54,7 @@
     </span>
     <span class="pill" [class.info]="s.vectorStore.connected" [class.neutral]="!s.vectorStore.connected">
       <span class="dot"></span>
-      {{ s.vectorStore.connected ? 'Qdrant' : 'SQL RAG' }}
+      {{ s.vectorStore.connected ? 'pgvector' : 'Lexical RAG' }}
     </span>
   }
 </div>

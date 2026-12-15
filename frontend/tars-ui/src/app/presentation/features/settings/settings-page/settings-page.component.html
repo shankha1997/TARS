@@ -1,7 +1,7 @@
 <div class="page">
   <div class="page-intro">
     <h1>AI Settings &amp; <span class="gradient-text">Usage</span></h1>
-    <p>Manage your DPAPI-encrypted Gemini API key, configure model/analysis defaults and quota limits, inspect live remaining usage, and verify Qdrant Cloud connectivity.</p>
+    <p>Manage your DPAPI-encrypted Gemini API key, configure model/analysis defaults and quota limits, inspect live remaining usage, and verify Supabase pgvector connectivity.</p>
   </div>
 
   @if (loading()) {
@@ -152,21 +152,21 @@
           <div class="card">
             <div class="card-header">
               <div>
-                <div class="card-title">Vector Database (Qdrant Cloud)</div>
+                <div class="card-title">Vector Database (Supabase pgvector)</div>
                 <div class="card-subtitle">
-                  DPAPI-encrypted API key storage · Collection:
-                  <span class="mono">{{ vectorSettings()?.collectionName || status.summary()?.vectorStore?.collectionName || 'tars_brd_chunks' }}</span>
+                  PostgreSQL HNSW vector store · Table:
+                  <span class="mono">{{ vectorSettings()?.collectionName || status.summary()?.vectorStore?.collectionName || 'public.module_doc_chunks' }}</span>
                 </div>
               </div>
               @if (status.summary()?.vectorStore; as v) {
                 <span
                   class="pill"
                   [class.success]="v.connected"
-                  [class.warning]="v.enabled && v.hasToken && !v.connected"
-                  [class.neutral]="!v.enabled || !v.hasToken"
+                  [class.warning]="v.enabled && !v.connected"
+                  [class.neutral]="!v.enabled"
                 >
                   <span class="dot"></span>
-                  {{ v.connected ? 'Connected' : !v.enabled ? 'SQL Fallback' : !v.hasToken ? 'API Key Not Set' : 'Offline (SQL Fallback)' }}
+                  {{ v.connected ? 'Connected' : !v.enabled ? 'Lexical Fallback' : 'Offline' }}
                 </span>
               }
             </div>
@@ -175,117 +175,52 @@
                 <div class="key-status-box">
                   <div class="row between">
                     <span class="xs muted">
-                      Stored API Key
-                      @if (vs.hasToken) {
-                        <span class="code-chip">{{ vs.tokenSource === 'UiDpapi' ? 'DPAPI' : vs.tokenSource }}</span>
-                      }
+                      Supabase PostgreSQL Host
+                      <span class="code-chip">pgvector</span>
                     </span>
                     <span class="xs muted tnum">
-                      <span class="strong">{{ status.summary()?.vectorStore?.pointCount ?? 0 }}</span> points · {{ status.summary()?.chunks ?? 0 }} SQL chunks
+                      <span class="strong">{{ status.summary()?.vectorStore?.pointCount ?? 0 }}</span> vectors · {{ status.summary()?.chunks ?? 0 }} chunks
                     </span>
                   </div>
                   <div class="row between token-meta-row">
-                    <span class="mono strong">
-                      {{ vs.hasToken ? '••••••••••••' + (vs.tokenLast4 || '****') : 'None configured (SQL lexical RAG active)' }}
-                    </span>
-                    @if (vs.lastValidatedAt) {
-                      <span class="xs muted">Verified {{ vs.lastValidatedAt | timeAgo }}</span>
-                    }
-                  </div>
-                </div>
-              }
-
-              <div class="field">
-                <label class="label" for="qdrant-token-input">Qdrant Cloud API Key</label>
-                <div class="input-wrap">
-                  <input
-                    id="qdrant-token-input"
-                    class="input mono"
-                    [type]="showVectorToken() ? 'text' : 'password'"
-                    [(ngModel)]="vectorTokenInput"
-                    placeholder="Paste Qdrant API key (leave blank to keep existing)"
-                    autocomplete="off"
-                  />
-                  <button
-                    type="button"
-                    class="btn btn-ghost btn-icon btn-sm input-action"
-                    (click)="showVectorToken.set(!showVectorToken())"
-                    [attr.aria-label]="showVectorToken() ? 'Hide Qdrant API key' : 'Show Qdrant API key'"
-                  >
-                    <app-icon [name]="showVectorToken() ? 'eyeOff' : 'eye'" [size]="14" />
-                  </button>
-                </div>
-              </div>
-
-              <div class="cluster-bar">
-                <button type="button" class="btn btn-ghost btn-sm" (click)="showVectorCluster.set(!showVectorCluster())">
-                  <app-icon [name]="showVectorCluster() ? 'chevronUp' : 'chevronDown'" [size]="13" />
-                  Cluster Settings
-                </button>
-                <label class="cluster-enable xs muted">
-                  <input type="checkbox" [(ngModel)]="vectorEnabled" />
-                  <span>Enable Qdrant Vector Search</span>
-                </label>
-              </div>
-
-              @if (showVectorCluster()) {
-                <div class="stack cluster-fields">
-                  <div class="field">
-                    <label class="label" for="qdrant-endpoint-input">Cluster URL (HTTPS)</label>
-                    <input id="qdrant-endpoint-input" class="input mono" [(ngModel)]="vectorEndpoint" placeholder="https://<cluster>.cloud.qdrant.io" />
-                  </div>
-                  <div class="field">
-                    <label class="label" for="qdrant-col-input">Collection Name</label>
-                    <input id="qdrant-col-input" class="input mono" [(ngModel)]="vectorCollection" placeholder="tars_brd_chunks" />
+                    <span class="mono strong">{{ vs.endpoint || 'Configured via .env CONNECTION_STRING' }}</span>
+                    <span class="xs muted">{{ vs.enabled ? 'Enabled' : 'Disabled' }}</span>
                   </div>
                 </div>
               }
 
               <div class="btn-group">
-                <button type="button" class="btn btn-primary btn-sm" (click)="saveAndVerifyVector()" [disabled]="savingVector() || verifyingVector()">
-                  @if (savingVector() || verifyingVector()) {
+                <button type="button" class="btn btn-primary btn-sm" (click)="verifyVector()" [disabled]="verifyingVector()">
+                  @if (verifyingVector()) {
                     <span class="spinner"></span>
                   } @else {
                     <app-icon name="shield" [size]="13" />
                   }
-                  {{ vectorTokenInput.trim() || hasClusterChanges() ? 'Save & Verify' : 'Verify Read-Only' }}
+                  Verify pgvector
                 </button>
                 <button
                   type="button"
                   class="btn btn-secondary btn-sm"
                   (click)="syncAllVectors()"
                   [disabled]="syncingVectors() || !vectorEnabled"
-                  title="Upsert all indexed SQL chunks into Qdrant Cloud"
+                  title="Backfill Gemini & lexical vectors into Supabase pgvector"
                 >
                   @if (syncingVectors()) {
                     <span class="spinner"></span>
                   } @else {
                     <app-icon name="database" [size]="13" />
                   }
-                  Sync All to Qdrant
+                  Sync All Vectors
                 </button>
-                @if (vectorSettings()?.tokenSource === 'UiDpapi') {
-                  <button type="button" class="btn btn-danger btn-sm" (click)="clearVectorToken()" [disabled]="savingVector()">Clear Key</button>
-                }
               </div>
 
               @if (vectorVerify(); as vr) {
-                <div class="callout" [class.success]="vr.connected" [class.danger]="!vr.connected">
-                  <app-icon [name]="vr.connected ? 'checkCircle' : 'alert'" class="callout-icon" />
+                <div class="callout" [class.success]="vr.connected && vr.collectionExists" [class.danger]="!vr.connected || !vr.collectionExists">
+                  <app-icon [name]="vr.connected && vr.collectionExists ? 'checkCircle' : 'alert'" class="callout-icon" />
                   <div>
-                    <h4>{{ vr.connected ? 'Connected · ' + vr.collectionCount + ' collection(s)' : vr.errorCategory || 'Connection Check Failed' }}</h4>
+                    <h4>{{ vr.connected && vr.collectionExists ? 'Supabase pgvector Verified' : vr.errorCategory || 'Connection Check Failed' }}</h4>
                     <p>
                       {{ vr.message }}@if (vr.blockedStep) {<span class="mono xs"> (Blocked step: {{ vr.blockedStep }})</span>}
-                    </p>
-                  </div>
-                </div>
-              } @else if (vectorSettings() && !vectorSettings()!.hasToken && vectorEnabled) {
-                <div class="callout info">
-                  <app-icon name="info" class="callout-icon" />
-                  <div>
-                    <h4>SQL Lexical RAG Active</h4>
-                    <p>
-                      Paste your Qdrant Cloud API key above and click <strong>Save &amp; Verify</strong> to enable Qdrant semantic vector retrieval, or keep running locally via SQL fallback.
                     </p>
                   </div>
                 </div>
@@ -294,7 +229,7 @@
                 <div class="callout warning">
                   <app-icon name="alert" class="callout-icon" />
                   <div>
-                    <h4>Qdrant Sync Blocked</h4>
+                    <h4>Vector Sync Blocked</h4>
                     <p>{{ syncErr }}</p>
                   </div>
                 </div>

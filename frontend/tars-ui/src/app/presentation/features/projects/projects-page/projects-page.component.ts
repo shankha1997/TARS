@@ -264,9 +264,9 @@ export class ProjectsPageComponent {
     this.syncingVectors.set(true);
     try {
       const res = await this.api.syncProjectVectors(p.projectId);
-      this.toast.success('Qdrant synced', `${res.syncedChunks} chunks (${res.geminiChunks} Gemini + ${res.mockOnlyChunks} mock)`);
+      this.toast.success('pgvector synced', `${res.syncedChunks} chunks (${res.geminiChunks} Gemini + ${res.mockOnlyChunks} mock)`);
     } catch (e) {
-      this.toast.error('Qdrant sync failed', e);
+      this.toast.error('pgvector sync failed', e);
     } finally {
       this.syncingVectors.set(false);
     }

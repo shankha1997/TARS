@@ -1,5 +1,23 @@
 # CHANGELOG.md
 
+## 2026-12-15 (supabase) — Complete SQL Server & Qdrant Cloud Removal → Supabase (PostgreSQL + pgvector + Storage)
+
+**Why:** consolidate relational persistence, vector search, and document/image binary storage onto Supabase from the `.NET 10` API (`Npgsql`) and remove SQL Server and Qdrant Cloud dependencies.
+
+**Changed**
+- **Schema & Buckets (`database/supabase/001_schema.sql`):** applied to Supabase project `TARS` (`xqafsztbdecamwaohsnn`) with `extensions.vector` (`pgvector`), 10 `snake_case` tables with RLS enabled and `anon`/`authenticated` Data API privileges revoked, HNSW cosine indexes (`gemini_vec` 768-d + `mock_vec` 256-d) on `public.module_doc_chunks`, and private Storage buckets `tars-files` and `tars-images`.
+- **Removed SQL Server & Qdrant:** deleted `database/schema.sql`, `database/deploy-procedures.sql`, `database/mcp-reader.sql`, `database/stored-procedures/*`, `tools/mcp/tars-sql/*`, `.mcp.json`, `TvpParameters.cs`, `QdrantSettingsService.cs`, `Tars.Infrastructure/External/Qdrant/*`, `IQdrant*` interfaces, and `Microsoft.Data.SqlClient` NuGet package.
+- **Backend (`Tars.Infrastructure` / `Tars.Application` / `Tars.Api`):** added `Npgsql` `9.0.5`, rewrote all 10 repositories in `Persistence/` for PostgreSQL + Dapper, added `SupabaseStorageService` (with Storage object cleanup on document/module/project deletion) and `PgVectorService` / `PgVectorSyncService` / `PgVectorStartupService` behind `IVectorStoreService` / `IVectorSyncService`, updated `DotEnvLoader`, `SupabaseOptions`, `appsettings.json`, `.env.example`, and controllers (`VectorController`, `DashboardController`, `ProjectsController`, `DocumentsController`, `ProjectChatbotController`).
+- **Frontend (`frontend/tars-ui`):** updated `vector.model.ts`, `vector-api.service.ts`, `api.service.ts`, Settings (`/settings`), Dashboard (`/dashboard`), Sidebar, Knowledge Base, Projects, and Chat status copy from Qdrant Cloud / SQL Server to Supabase `pgvector`.
+- **Tests & Docs:** replaced `QdrantVectorServiceTests.cs` with `SupabaseIntegrationTests.cs`, updated `CleanArchitectureAndEnvTests.cs`, `MultiTurnConversationTests.cs`, and `.claude/` rules/hooks, `CLAUDE.md`, `README.md`, `docs/sdd/API.md`, `DECISIONS.md`, and `docs/sdd/specs/supabase-migration.md`.
+
+**Verified**
+- `dotnet build backend/Tars.Api/Tars.Api.csproj --artifacts-path <temp>`: 0 warnings, 0 errors.
+- `dotnet test backend/Tars.Api.Tests/Tars.Api.Tests.csproj --artifacts-path <temp>`: 137/137 passed, 0 failed, 0 skipped.
+- `npm run build` & `npm test` (`frontend/tars-ui`): build succeeded; 28/28 test files, 38/38 Vitest tests passed.
+- Live Supabase API smoke test on port `5056` against `xqafsztbdecamwaohsnn`: verified `GET /api/vector/verify` (`pgvector 0.8.2`), `GET /api/dashboard/summary`, `GET /api/analytics?days=7`, `GET /api/usage/summary?days=7`, `POST /api/projects`, `POST /api/projects/{id}/documents` (upload to `tars-files` + `pgvector`), `POST /api/v1/projects/{code}/chat` (document download `200 OK` from private Supabase Storage + grounded `pgvector` Q&A `reason=Answered`), `POST /api/projects/{id}/vector/sync`, `POST /api/vector/sync`, `GET /api/chat-history`, `DELETE /api/projects/{id}/documents`, and `DELETE /api/projects/{id}` with 0 leftover DB rows or Storage objects.
+- **Not run:** browser UI visual walkthrough (old `Tars.Api.exe` PID 15800 remains running on port `5055` and locking `backend/Tars.Api/bin/`).
+
 ## 2026-12-15 (chat) — Premium Chat Playground
 
 **Why:** the owner asked for the Chat Playground to look like a premium chat application.

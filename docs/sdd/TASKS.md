@@ -2,6 +2,16 @@
 
 Tick a box only after the checks named in `.claude/rules/02-guardrails.md` pass. Resume from the first unticked task.
 
+## Supabase Migration (PostgreSQL + pgvector + Storage) (2026-12-15, spec `specs/supabase-migration.md`)
+- [x] Spec approved (`docs/sdd/specs/supabase-migration.md`) and `Npgsql` `9.0.5` added (`Microsoft.Data.SqlClient` removed)
+- [x] `database/supabase/001_schema.sql` applied to Supabase (`xqafsztbdecamwaohsnn`): `extensions.vector` (`0.8.2`), 10 RLS-protected `public` tables, HNSW cosine indexes (`gemini_vec`, `mock_vec`), private Storage buckets (`tars-files`, `tars-images`)
+- [x] Removed SQL Server scripts, `tools/mcp/tars-sql/`, `TvpParameters.cs`, Qdrant Cloud client/settings, and `.mcp.json`
+- [x] Rewrote all 10 repositories for `Npgsql` + Dapper, added `SupabaseStorageService`, `PgVectorService`, `PgVectorSyncService`, `PgVectorStartupService`
+- [x] Updated `Tars.Api` controllers and Angular UI (`settings`, `dashboard`, `sidebar`, `knowledge`, `projects`, `chat-message-card`)
+- [x] `dotnet build` (0 warnings/errors), `dotnet test` (137/137 passed), Angular `npm run build` & `npm test` (28 files / 38 tests passed)
+- [x] Live API smoke test against Supabase `xqafsztbdecamwaohsnn` passed (Postgres + `pgvector` + private Storage upload/download/delete + analytics + chat history)
+- [ ] Restart running `Tars.Api` on `:5055` from updated build and spot-check touched UI routes in browser
+
 ## Phase 2 — Ethan identity & AI-driven setup (2026-11-28)
 - [x] Remove the superseded root `SupportAgent.Api/` copy and old `database/schema_and_seed.sql` (sent to the Recycle Bin)
 - [x] Move `demo-assets/sample-hrms-leave-brd.md` to `docs/samples/`

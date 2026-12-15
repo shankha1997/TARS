@@ -17,7 +17,6 @@ public sealed class DocumentsController(
     IDocumentFileRepository files,
     IDocumentImageRepository docImages,
     IDocumentLinkService links,
-    IQdrantVectorService qdrant,
     IProjectSearchMetaCache searchMeta,
     ILogger<DocumentsController> log) : ApiControllerBase
 {
@@ -134,15 +133,7 @@ public sealed class DocumentsController(
 
         var priorIds = await modules.FindProjectDocumentModuleIdsAsync(projectId, fileName);
         foreach (var mid in priorIds.Where(id => id != containerId))
-        {
             await modules.RemoveDocumentAsync(mid, fileName);
-            if (await qdrant.IsConfiguredAsync(ct))
-            {
-                try { await qdrant.DeleteByDocumentAsync(mid, fileName, ct); }
-                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
-                { log.LogWarning("Qdrant cleanup for prior copy of '{File}' in project {Project} failed ({Msg}).", fileName, projectId, ex.Message); }
-            }
-        }
 
         using var ms = new MemoryStream();
         await file.CopyToAsync(ms, ct);
@@ -178,13 +169,6 @@ public sealed class DocumentsController(
         foreach (var mid in owningModules)
             searchMeta.InvalidateModule(mid, projectId);
         searchMeta.InvalidateProject(projectId);
-
-        if (await qdrant.IsConfiguredAsync(ct))
-        {
-            try { await qdrant.DeleteByProjectDocumentAsync(projectId, targetName, ct); }
-            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
-            { log.LogWarning("Qdrant delete for document '{File}' (project {Project}) failed ({Msg}).", targetName, projectId, ex.Message); }
-        }
 
         log.LogInformation("Removed document '{File}' from project {Project}", targetName, projectId);
         return NoContent();

@@ -19,7 +19,7 @@ using Tars.Domain.Enums;
 using Tars.Domain.Exceptions;
 using Tars.Infrastructure.DocumentProcessing.Brd;
 using Tars.Infrastructure.External.Gemini;
-using Tars.Infrastructure.External.Qdrant;
+using Tars.Infrastructure.External.Supabase;
 using Tars.Infrastructure.Persistence;
 using Tars.Infrastructure.Security;
 namespace Tars.Api.Tests;
@@ -333,50 +333,18 @@ public class MultiTurnConversationTests
     }
 
     [Fact]
-    public async Task Qdrant_parallel_module_query_prevents_large_rival_module_crowd_out()
+    public async Task VectorStore_parallel_module_query_prevents_large_rival_module_crowd_out()
     {
         var requests = new List<int?>();
-        var handler = new StubHttpHandler((_, body) =>
+        var vectorStore = new StubVectorStoreService((vectorName, projectId, moduleId, limit, hasGemini, docNames) =>
         {
-            var must = JsonNode.Parse(body)?["filter"]?["must"] as JsonArray;
-            int? modFilter = null;
-            if (must is not null)
-            {
-                foreach (var cond in must)
-                {
-                    if (cond?["key"]?.GetValue<string>() == "module_id")
-                        modFilter = cond["match"]?["value"]?.GetValue<int>();
-                }
-            }
-            requests.Add(modFilter);
-
+            requests.Add(moduleId);
             // Simulate project-wide query crowded out by Territory Requisition chunks (score 0.72),
             // while module-filtered query (moduleId = 15) rescues Cluster Master chunks (score 0.71).
-            var payload = modFilter == ClusterModule.ModuleId
-                ? """
-                  {"result":{"points":[{"id":203,"score":0.71,"payload":{"project_id":2,"module_id":15,"module_name":"Cluster Master","document_name":"Cluster Master - BRD.pdf","section_title":"07 Depot setup check and automatic head count requisition","section_family":"07 Depot setup check and automatic head count requisition","chunk_index":2,"has_gemini":true}}]},"status":"ok"}
-                  """
-                : """
-                  {"result":{"points":[{"id":102,"score":0.72,"payload":{"project_id":2,"module_id":4,"module_name":"Territory Requisition","document_name":"Territory Requisition - BRD.pdf","section_title":"11 Approval screen and review","section_family":"11 Approval screen and review","chunk_index":1,"has_gemini":true}}]},"status":"ok"}
-                  """;
-            return new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = new StringContent(payload, Encoding.UTF8, "application/json")
-            };
+            return moduleId == ClusterModule.ModuleId
+                ? [new VectorScoredPoint(203, 0.71, 2, 15, "Cluster Master", "Cluster Master - BRD.pdf", "07 Depot setup check and automatic head count requisition", "07 Depot setup check and automatic head count requisition", 2, 1, 1, true)]
+                : [new VectorScoredPoint(102, 0.72, 2, 4, "Territory Requisition", "Territory Requisition - BRD.pdf", "11 Approval screen and review", "11 Approval screen and review", 1, 1, 1, true)];
         });
-
-        var cfg = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["Qdrant:Url"] = "https://test-cluster.cloud.qdrant.io",
-            ["Qdrant:ApiKey"] = "test-api-key"
-        }).Build();
-
-        var qdrant = new QdrantVectorService(
-            new SingleHttpFactory(new HttpClient(handler)),
-            cfg,
-            Options.Create(new QdrantOptions { Enabled = true, CollectionName = "tars_brd_chunks", ApiKey = "test-api-key" }),
-            Options.Create(new GeminiOptions()),
-            NullLogger<QdrantVectorService>.Instance);
 
         var opts = new KnowledgeOptions();
         double Scaled(double cos, int dims) => (cos - opts.MinScore) / Math.Max(0.05, 1 - opts.MinScore);
@@ -388,8 +356,8 @@ public class MultiTurnConversationTests
             LastValidUser: "What if no position is free?",
             IsExplicitSwitch: false);
 
-        var candidates = await ChatRagService.QueryQdrantCandidatesAsync(
-            qdrant, projectId: 2, activeModuleId: anchor.ActiveModuleId,
+        var candidates = await ChatRagService.QueryVectorCandidatesAsync(
+            vectorStore, projectId: 2, activeModuleId: anchor.ActiveModuleId,
             vectors: [[0.1f, 0.2f], [0.3f, 0.4f]],
             vectorName: "gemini", dims: 768, limit: 40, hasGemini: null,
             followUpPenalty: opts.FollowUpPenalty, scaled: Scaled, ct: CancellationToken.None);
@@ -546,43 +514,17 @@ public class MultiTurnConversationTests
     }
 
     [Fact]
-    public async Task Qdrant_queries_anchored_documents_when_provided()
+    public async Task VectorStore_queries_anchored_documents_when_provided()
     {
         var queriedDocs = new List<string?>();
-        var handler = new StubHttpHandler((_, body) =>
+        var vectorStore = new StubVectorStoreService((_, _, _, _, _, docNames) =>
         {
-            var must = JsonNode.Parse(body)?["filter"]?["must"] as JsonArray;
-            string? docFilter = null;
-            if (must is not null)
-            {
-                foreach (var cond in must)
-                {
-                    if (cond?["key"]?.GetValue<string>() == "document_name")
-                        docFilter = cond["match"]?["value"]?.GetValue<string>();
-                }
-            }
-            queriedDocs.Add(docFilter);
-            return new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = new StringContent("""{"result":{"points":[]},"status":"ok"}""", Encoding.UTF8, "application/json")
-            };
+            queriedDocs.Add(docNames?.FirstOrDefault());
+            return [];
         });
 
-        var cfg = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["Qdrant:Url"] = "https://test-cluster.cloud.qdrant.io",
-            ["Qdrant:ApiKey"] = "test-api-key"
-        }).Build();
-
-        var qdrant = new QdrantVectorService(
-            new SingleHttpFactory(new HttpClient(handler)),
-            cfg,
-            Options.Create(new QdrantOptions { Enabled = true, CollectionName = "tars_brd_chunks", ApiKey = "test-api-key" }),
-            Options.Create(new GeminiOptions()),
-            NullLogger<QdrantVectorService>.Instance);
-
-        await ChatRagService.QueryQdrantCandidatesAsync(
-            qdrant, projectId: 7, activeModuleId: 1,
+        await ChatRagService.QueryVectorCandidatesAsync(
+            vectorStore, projectId: 7, activeModuleId: 1,
             vectors: [[0.1f], [0.2f]],
             vectorName: "gemini", dims: 768, limit: 40, hasGemini: true,
             followUpPenalty: 0.05, scaled: (c, _) => c - 0.55, ct: CancellationToken.None,
@@ -900,5 +842,34 @@ public class MultiTurnConversationTests
     private sealed class SingleHttpFactory(HttpClient client) : IHttpClientFactory
     {
         public HttpClient CreateClient(string name) => client;
+    }
+
+    private sealed class StubVectorStoreService(
+        Func<string, int?, int?, int, bool?, IReadOnlyList<string>?, List<VectorScoredPoint>> queryFn) : IVectorStoreService
+    {
+        public bool IsEnabled => true;
+        public bool IsConfigured => true;
+        public string EndpointHost => "test.supabase.co";
+        public Task<bool> IsConfiguredAsync(CancellationToken ct = default) => Task.FromResult(true);
+        public Task<VectorVerifyResultDto> VerifyConnectivityAsync(CancellationToken ct = default) =>
+            throw new NotImplementedException();
+        public Task<(bool Connected, bool ExtensionEnabled, long RowCount, string? ErrorCategory, string? Message)> GetReadOnlyStatusAsync(CancellationToken ct = default) =>
+            throw new NotImplementedException();
+        public Task UpsertChunkVectorsAsync(IReadOnlyList<VectorChunkPoint> points, CancellationToken ct = default) =>
+            Task.CompletedTask;
+        public Task<List<VectorScoredPoint>> QueryAsync(float[] vector, string vectorName, int? projectId, int? moduleId, int limit, CancellationToken ct = default) =>
+            Task.FromResult(queryFn(vectorName, projectId, moduleId, limit, null, null));
+        public Task<List<VectorScoredPoint>> QueryAsync(float[] vector, string vectorName, int? projectId, int? moduleId, int limit, bool? hasGemini, CancellationToken ct = default) =>
+            Task.FromResult(queryFn(vectorName, projectId, moduleId, limit, hasGemini, null));
+        public Task<List<VectorScoredPoint>> QueryAsync(float[] vector, string vectorName, int? projectId, int? moduleId, int limit, bool? hasGemini, string? documentName, CancellationToken ct = default) =>
+            Task.FromResult(queryFn(vectorName, projectId, moduleId, limit, hasGemini,
+                string.IsNullOrWhiteSpace(documentName) ? null : [documentName]));
+        public Task<List<VectorScoredPoint>> QueryAsync(float[] vector, string vectorName, int? projectId, int? moduleId, int limit, bool? hasGemini, IReadOnlyList<string>? documentNames, CancellationToken ct = default) =>
+            Task.FromResult(queryFn(vectorName, projectId, moduleId, limit, hasGemini, documentNames));
+        public Task<long> CountAsync(CancellationToken ct = default) => Task.FromResult(0L);
+        public Task<Dictionary<int, float[]>> GetDocumentGeminiVectorsAsync(int moduleId, string documentName, CancellationToken ct = default) =>
+            Task.FromResult(new Dictionary<int, float[]>());
+        public (int HttpStatus, string ErrorCategory, string BlockedStep, string Message) DescribeFailure(Exception ex) =>
+            (500, "Error", "Test", ex.Message);
     }
 }

@@ -17,10 +17,8 @@ Authentication on `/chat` and `/chat/stream`: `X-Project-Api-Key: tars_pk_...` (
 | Method & Path | Caller | Request | Response | Codes |
 |---|---|---|---|---|
 | `GET /api/dashboard/summary` | UI | — | `{ projects, activeProjects, documents, chunks, images, chatSessions, chatMessages, vectorStore, ai, todayUsage }` | 200 |
-| `GET /api/vector/settings` | UI | — | `{ provider, enabled, endpoint, collectionName, hasToken, tokenLast4, tokenSource, isValidated, lastValidatedAt }` | 200 |
-| `PUT /api/vector/settings` | UI | `{ token?, clearToken?, enabled?, endpoint?, collectionName? }` | Updated `VectorSettingsDto` (API key DPAPI-encrypted at rest) | 200 · 400 |
-| `POST /api/vector/settings/validate` | UI | `{ token?, endpoint?, collectionName? }` | Strictly read-only `GET /collections` probe on candidate or stored settings → `VectorVerifyResultDto` | 200 |
-| `GET /api/vector/verify` · `POST /api/vector/verify` | UI / Probe | — | Strictly read-only Qdrant Cloud `GET /collections` probe → `{ connected, collectionCount, collections[], collectionExists, endpoint, collectionName, errorCategory?, blockedStep?, message? }` | 200 |
+| `GET /api/vector/settings` | UI | — | `{ provider, enabled, endpoint, collectionName, hasToken, tokenLast4, tokenSource, isValidated, lastValidatedAt }` (`provider: "Supabase pgvector"`) | 200 |
+| `GET /api/vector/verify` · `POST /api/vector/verify` | UI / Probe | — | Read-only PostgreSQL + `pgvector` extension probe → `{ connected, collectionCount, collections[], collectionExists, endpoint, collectionName, errorCategory?, blockedStep?, message? }` | 200 |
 | `GET /api/usage/summary?projectId=&days=7` | UI | optional `projectId`, `days` (1–90) | `{ quotaTier, activeModel, totalRequests, totalTokens, errorCount, avgLatencyMs, models[], dailySeries[], byProject[] }` | 200 |
 | `GET /api/analytics?days=7&projectId=` | UI | `days` one of 1, 7, 30, 90 (1 = last 24 h, hourly); optional `projectId` | `{ range, overview{ current, previous }, series[], heatmap[], byModel[], byOperation[], byProject[], byStatus[], chat{ grounded, refused, reasons[], scoreBuckets[], byMode[], bySource[], sessionLengths[], avgAnswerTokens, avgAnswerLatencyMs }, knowledge{ uploads, byStatus[], pages, ocrPages, skippedPages, chunks, byEmbeddingMode[], totalBytes, avgBytes, perProject[] }, recentErrors[] }` | 200 · 400 |
 

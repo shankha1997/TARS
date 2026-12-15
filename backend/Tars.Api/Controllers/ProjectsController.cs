@@ -11,8 +11,8 @@ namespace Tars.Api.Controllers;
 public sealed class ProjectsController(
     IProjectRepository projects,
     IProjectKeyService keyService,
-    IQdrantVectorService qdrant,
-    IQdrantSyncService qdrantSync,
+    IVectorStoreService vectorStore,
+    IVectorSyncService vectorSync,
     IProjectSearchMetaCache searchMeta,
     ILogger<ProjectsController> log) : ApiControllerBase
 {
@@ -74,17 +74,11 @@ public sealed class ProjectsController(
     }
 
     [HttpDelete("{projectId:int}")]
-    public async Task<IActionResult> Delete(int projectId, CancellationToken ct)
+    public async Task<IActionResult> Delete(int projectId)
     {
         if (!await projects.DeleteAsync(projectId))
             return NotFoundError($"Project {projectId} was not found.");
         searchMeta.InvalidateProject(projectId);
-        if (await qdrant.IsConfiguredAsync(ct))
-        {
-            try { await qdrant.DeleteByProjectAsync(projectId, ct); }
-            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
-            { log.LogWarning("Qdrant delete for project {Project} failed ({Msg}).", projectId, ex.Message); }
-        }
         return NoContent();
     }
 
@@ -93,16 +87,16 @@ public sealed class ProjectsController(
     {
         if (await projects.GetAsync(projectId) is null)
             return NotFoundError($"Project {projectId} was not found.");
-        if (!await qdrant.IsConfiguredAsync(ct))
-            return ConflictError("Qdrant Cloud is not configured (ensure Qdrant is enabled and an API key is set).");
+        if (!await vectorStore.IsConfiguredAsync(ct))
+            return ConflictError("Supabase pgvector search is disabled (SUPABASE_VECTOR_ENABLED=false).");
         try
         {
-            return await qdrantSync.SyncProjectAsync(projectId, ct);
+            return await vectorSync.SyncProjectAsync(projectId, ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
-            var (status, cat, step, msg) = qdrant.DescribeFailure(ex);
-            log.LogWarning("Qdrant sync for project {Project} failed ({Category} at {Step}): {Msg}", projectId, cat, step, msg);
+            var (status, cat, step, msg) = vectorStore.DescribeFailure(ex);
+            log.LogWarning("Supabase pgvector sync for project {Project} failed ({Category} at {Step}): {Msg}", projectId, cat, step, msg);
             return Fail(status, msg);
         }
     }

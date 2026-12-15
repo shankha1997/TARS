@@ -1,35 +1,30 @@
 using Microsoft.Extensions.Logging;
-using Tars.Application.Common;
 using Tars.Application.DTOs.Vector;
 using Tars.Application.Interfaces.Repositories;
 using Tars.Application.Interfaces.Services;
 using Tars.Application.Services;
 using Tars.Domain.Common;
 
-namespace Tars.Infrastructure.External.Qdrant;
+namespace Tars.Infrastructure.External.Supabase;
 
-public sealed class QdrantSyncService(
+public sealed class PgVectorSyncService(
     IModuleRepository modules,
-    IQdrantVectorService qdrant,
+    IVectorStoreService vectorStore,
     IGeminiClientService gemini,
-    ILogger<QdrantSyncService> log) : IQdrantSyncService
+    ILogger<PgVectorSyncService> log) : IVectorSyncService
 {
     private const int BatchSize = 100;
 
     public Task<VectorSyncResultDto> SyncAllAsync(CancellationToken ct = default) =>
-        SyncInternalAsync(projectId: null, deleteProjectFirst: false, ct);
+        SyncInternalAsync(projectId: null, ct);
 
     public Task<VectorSyncResultDto> SyncProjectAsync(int projectId, CancellationToken ct = default) =>
-        SyncInternalAsync(projectId, deleteProjectFirst: true, ct);
+        SyncInternalAsync(projectId, ct);
 
-    private async Task<VectorSyncResultDto> SyncInternalAsync(int? projectId, bool deleteProjectFirst, CancellationToken ct)
+    private async Task<VectorSyncResultDto> SyncInternalAsync(int? projectId, CancellationToken ct)
     {
-        if (!await qdrant.IsConfiguredAsync(ct))
+        if (!await vectorStore.IsConfiguredAsync(ct))
             return new VectorSyncResultDto(false, 0, 0, 0, 0);
-
-        await qdrant.EnsureCollectionAsync(ct);
-        if (deleteProjectFirst && projectId is int pid)
-            await qdrant.DeleteByProjectAsync(pid, ct);
 
         int synced = 0, geminiCount = 0, mockOnlyCount = 0, afterId = 0;
         var geminiDims = gemini.EmbeddingDimensions;
@@ -43,7 +38,7 @@ public sealed class QdrantSyncService(
             var (vecs, mode) = await gemini.EmbedDocumentsAsync(embedTexts, ct, projectId ?? batch[0].ProjectId);
             var useGemini = mode == "gemini" && vecs.Count == batch.Count;
 
-            var points = new List<QdrantChunkPoint>(batch.Count);
+            var points = new List<VectorChunkPoint>(batch.Count);
             for (var i = 0; i < batch.Count; i++)
             {
                 var row = batch[i];
@@ -53,31 +48,21 @@ public sealed class QdrantSyncService(
                     ? vecs[i]
                     : null;
 
-                points.Add(new QdrantChunkPoint(
-                    Id: (ulong)row.ChunkId,
+                points.Add(new VectorChunkPoint(
+                    ChunkId: row.ChunkId,
                     MockVector: mockVec,
                     GeminiVector: geminiVec,
-                    ProjectId: row.ProjectId,
-                    ModuleId: row.ModuleId,
-                    ModuleName: row.ModuleName,
-                    DocumentName: row.DocumentName ?? "",
-                    SectionTitle: row.SectionTitle ?? "",
-                    SectionFamily: IQdrantVectorService.SectionFamilyOf(row.SectionTitle),
-                    ChunkIndex: row.ChunkIndex,
-                    StartPage: row.StartPage,
-                    EndPage: row.EndPage,
-                    HasGemini: geminiVec is not null,
-                    ImageIds: DocumentHelper.ParseImageIds(row.ImageIdsJson)));
+                    HasGemini: geminiVec is not null));
 
                 synced++;
                 if (geminiVec is not null) geminiCount++;
                 else mockOnlyCount++;
             }
-            await qdrant.UpsertPointsAsync(points, ct);
+            await vectorStore.UpsertChunkVectorsAsync(points, ct);
         }
 
-        var total = await qdrant.CountAsync(ct);
-        log.LogInformation("Qdrant sync finished ({Scope}): {Synced} chunk(s) upserted ({Gemini} gemini+mock, {MockOnly} mock-only), {Total} total point(s).",
+        var total = await vectorStore.CountAsync(ct);
+        log.LogInformation("Supabase pgvector sync finished ({Scope}): {Synced} chunk(s) updated ({Gemini} gemini+mock, {MockOnly} mock-only), {Total} total vector row(s).",
             projectId is int id ? $"project {id}" : "all projects", synced, geminiCount, mockOnlyCount, total);
         return new VectorSyncResultDto(true, synced, geminiCount, mockOnlyCount, total);
     }

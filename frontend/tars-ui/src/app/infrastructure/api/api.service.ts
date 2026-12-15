@@ -23,9 +23,7 @@ import {
   ReindexDocumentsResult,
   UsageSummary,
   VectorSettings,
-  VectorSettingsUpdate,
   VectorSyncResult,
-  VectorTokenValidate,
   VectorVerifyResult
 } from '../../domain/models';
 import { AnalyticsApiService } from './analytics-api.service';
@@ -104,12 +102,6 @@ export class ApiService {
   // Vector Store
   vectorSettings(): Promise<VectorSettings> {
     return this.vectorApi.vectorSettings();
-  }
-  saveVectorSettings(body: VectorSettingsUpdate): Promise<VectorSettings> {
-    return this.vectorApi.saveVectorSettings(body);
-  }
-  validateVectorSettings(body?: VectorTokenValidate | null): Promise<VectorVerifyResult> {
-    return this.vectorApi.validateVectorSettings(body);
   }
   verifyVectorConnection(): Promise<VectorVerifyResult> {
     return this.vectorApi.verifyVectorConnection();

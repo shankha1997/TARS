@@ -55,7 +55,7 @@ public sealed record AnalyticsDto(
     AnalyticsKnowledgeDto Knowledge,
     IReadOnlyList<AnalyticsErrorDto> RecentErrors);
 
-// ---- Rows read from dbo.usp_Analytics_Get (settable classes so Dapper converts SQL int/bigint freely) ----
+// ---- Rows read by AnalyticsRepository (settable classes so Dapper converts Postgres int/bigint freely) ----
 
 public sealed class AnalyticsPeriodRow
 {

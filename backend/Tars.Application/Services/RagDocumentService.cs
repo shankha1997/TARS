@@ -18,7 +18,7 @@ public sealed class RagDocumentService(
     IDocumentFileRepository files,
     IGeminiClientService gemini,
     IBrdDocumentReader reader,
-    IQdrantVectorService qdrant,
+    IVectorStoreService vectorStore,
     IProjectSearchMetaCache searchMeta,
     IOptions<KnowledgeOptions> knowledge,
     ILogger<RagDocumentService> log) : IRagDocumentService
@@ -46,18 +46,18 @@ public sealed class RagDocumentService(
             .ToList();
 
         var known = new Dictionary<(string? SectionTitle, string ChunkText), float[]>();
-        if (await qdrant.IsConfiguredAsync(ct) && docChunks.Count > 0)
+        if (await vectorStore.IsConfiguredAsync(ct) && docChunks.Count > 0)
         {
             var vectorsById = new Dictionary<int, float[]>();
             try
             {
                 foreach (var name in docChunks.Select(k => k.DocumentName!).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct(StringComparer.Ordinal))
-                    foreach (var kv in await qdrant.GetDocumentGeminiVectorsAsync(moduleId, name, ct))
+                    foreach (var kv in await vectorStore.GetDocumentGeminiVectorsAsync(moduleId, name, ct))
                         vectorsById[kv.Key] = kv.Value;
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
-                log.LogWarning("Could not read existing Qdrant vectors for '{File}' (module {Module}); re-embedding chunks ({Msg}).", fileName, moduleId, ex.Message);
+                log.LogWarning("Could not read existing pgvector embeddings for '{File}' (module {Module}); re-embedding chunks ({Msg}).", fileName, moduleId, ex.Message);
             }
 
             foreach (var k in docChunks)
@@ -71,7 +71,7 @@ public sealed class RagDocumentService(
         var mode = "gemini";
         if (missing.Count > 0) (fresh, mode) = await gemini.EmbedDocumentsAsync(missing.Select(c => Embeddable(c.Section, c.Text)).ToList(), ct, mod.ProjectId);
         if (missing.Count < chunks.Count)
-            log.LogInformation("Indexing '{File}': reused {Reused} unchanged chunk vectors from Qdrant, embedded {New}", fileName, chunks.Count - missing.Count, missing.Count);
+            log.LogInformation("Indexing '{File}': reused {Reused} unchanged chunk vectors from pgvector, embedded {New}", fileName, chunks.Count - missing.Count, missing.Count);
 
         var next = 0;
         var resolvedVectors = new float[chunks.Count][];
@@ -85,7 +85,7 @@ public sealed class RagDocumentService(
                 img.Page,
                 img.OrderOnPage,
                 sec,
-                IQdrantVectorService.SectionFamilyOf(sec),
+                IVectorStoreService.SectionFamilyOf(sec),
                 img.Caption,
                 img.ContentType,
                 img.Width,
@@ -123,41 +123,27 @@ public sealed class RagDocumentService(
         await files.SaveAsync(moduleId, fileName, DocumentHelper.ContentTypeFor(fileName), data);
         searchMeta.InvalidateModule(moduleId, mod.ProjectId);
 
-        if (await qdrant.IsConfiguredAsync(ct))
+        if (await vectorStore.IsConfiguredAsync(ct))
         {
             var points = inserted.Select((r, i) =>
             {
                 var vec = resolvedVectors[i];
                 var geminiVec = IsGeminiVector(vec) ? vec : null;
                 var mockVec = VectorMath.MockEmbed(Embeddable(r.SectionTitle, r.ChunkText));
-                return new QdrantChunkPoint(
-                    Id: (ulong)r.ChunkId,
+                return new VectorChunkPoint(
+                    ChunkId: r.ChunkId,
                     MockVector: mockVec,
                     GeminiVector: geminiVec,
-                    ProjectId: mod.ProjectId,
-                    ModuleId: moduleId,
-                    ModuleName: mod.ModuleName,
-                    DocumentName: fileName,
-                    SectionTitle: r.SectionTitle ?? "",
-                    SectionFamily: IQdrantVectorService.SectionFamilyOf(r.SectionTitle),
-                    ChunkIndex: r.ChunkIndex,
-                    StartPage: r.StartPage,
-                    EndPage: r.EndPage,
-                    HasGemini: geminiVec is not null,
-                    ImageIds: DocumentHelper.ParseImageIds(r.ImageIdsJson));
+                    HasGemini: geminiVec is not null);
             }).ToList();
 
             try
             {
-                await qdrant.EnsureCollectionIfNeededAsync(ct);
-                await qdrant.DeleteByDocumentAsync(moduleId, fileName, ct);
-                foreach (var oldName in oldDocNames)
-                    await qdrant.DeleteByDocumentAsync(moduleId, oldName!, ct);
-                await qdrant.UpsertPointsAsync(points, ct);
+                await vectorStore.UpsertChunkVectorsAsync(points, ct);
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
-                log.LogWarning("Qdrant sync after indexing '{File}' for module {Module} failed ({Msg}); SQL text is saved.", fileName, moduleId, ex.Message);
+                log.LogWarning("pgvector sync after indexing '{File}' for module {Module} failed ({Msg}); chunk text is saved.", fileName, moduleId, ex.Message);
             }
         }
 
@@ -168,21 +154,21 @@ public sealed class RagDocumentService(
 
     public async Task<List<string>> RetrieveAsync(int moduleId, string query, int topK = 5, CancellationToken ct = default)
     {
-        if (await qdrant.IsConfiguredAsync(ct))
+        if (await vectorStore.IsConfiguredAsync(ct))
         {
             try
             {
-                return await RetrieveViaQdrantAsync(moduleId, query, topK, ct);
+                return await RetrieveViaVectorStoreAsync(moduleId, query, topK, ct);
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
-                log.LogWarning("Qdrant retrieval for module {Module} failed ({Msg}); falling back to SQL lexical search.", moduleId, ex.Message);
+                log.LogWarning("pgvector retrieval for module {Module} failed ({Msg}); falling back to SQL lexical search.", moduleId, ex.Message);
             }
         }
         return await RetrieveFromSqlAsync(moduleId, query, topK);
     }
 
-    private async Task<List<string>> RetrieveViaQdrantAsync(int moduleId, string query, int topK, CancellationToken ct)
+    private async Task<List<string>> RetrieveViaVectorStoreAsync(int moduleId, string query, int topK, CancellationToken ct)
     {
         var vocabEntry = await searchMeta.GetModuleVocabularyAsync(moduleId, ct);
         if (!vocabEntry.HasChunks) return [];
@@ -201,8 +187,8 @@ public sealed class RagDocumentService(
             if (q.Length == geminiDims)
             {
                 var mockVec = VectorMath.MockEmbed(search);
-                var geminiTask = qdrant.QueryAsync(q, "gemini", projectId: null, moduleId: moduleId, limit: topK, hasGemini: true, ct);
-                var mockOnlyTask = qdrant.QueryAsync(mockVec, "mock", projectId: null, moduleId: moduleId, limit: topK, hasGemini: false, ct);
+                var geminiTask = vectorStore.QueryAsync(q, "gemini", projectId: null, moduleId: moduleId, limit: topK, hasGemini: true, ct);
+                var mockOnlyTask = vectorStore.QueryAsync(mockVec, "mock", projectId: null, moduleId: moduleId, limit: topK, hasGemini: false, ct);
                 await Task.WhenAll(geminiTask, mockOnlyTask);
 
                 foreach (var h in geminiTask.Result)
@@ -215,32 +201,32 @@ public sealed class RagDocumentService(
 
                 if (scoresById.Count == 0)
                 {
-                    foreach (var h in await qdrant.QueryAsync(mockVec, "mock", projectId: null, moduleId: moduleId, limit: topK, ct))
+                    foreach (var h in await vectorStore.QueryAsync(mockVec, "mock", projectId: null, moduleId: moduleId, limit: topK, ct))
                         scoresById[h.ChunkId] = Scaled(h.Score, mockDims);
                 }
             }
             else
             {
-                log.LogWarning("BRD retrieval for module {Module}: no {Dims}-d query embedding; searching Qdrant mock space", moduleId, geminiDims);
+                log.LogWarning("BRD retrieval for module {Module}: no {Dims}-d query embedding; searching pgvector mock space", moduleId, geminiDims);
                 var mockVec = q.Length == mockDims ? q : VectorMath.MockEmbed(search);
-                foreach (var h in await qdrant.QueryAsync(mockVec, "mock", projectId: null, moduleId: moduleId, limit: topK, ct))
+                foreach (var h in await vectorStore.QueryAsync(mockVec, "mock", projectId: null, moduleId: moduleId, limit: topK, ct))
                     scoresById[h.ChunkId] = Scaled(h.Score, mockDims);
             }
         }
         else
         {
             var mockVec = VectorMath.MockEmbed(search);
-            foreach (var h in await qdrant.QueryAsync(mockVec, "mock", projectId: null, moduleId: moduleId, limit: topK, ct))
+            foreach (var h in await vectorStore.QueryAsync(mockVec, "mock", projectId: null, moduleId: moduleId, limit: topK, ct))
                 scoresById[h.ChunkId] = Scaled(h.Score, mockDims);
         }
 
         if (scoresById.Count == 0)
-            throw new InvalidOperationException($"Qdrant returned 0 points for module {moduleId} while SQL has chunks.");
+            throw new InvalidOperationException($"Vector store returned 0 points for module {moduleId} while database has chunks.");
 
         var winnerIds = scoresById.OrderByDescending(kv => kv.Value).Take(topK).Select(kv => kv.Key).ToList();
         var byId = (await modules.GetChunksByIdsAsync(winnerIds)).ToDictionary(c => c.ChunkId);
         if (byId.Count == 0)
-            throw new InvalidOperationException($"Qdrant returned ChunkIds that no longer exist in SQL for module {moduleId}.");
+            throw new InvalidOperationException($"Vector store returned ChunkIds that no longer exist in database for module {moduleId}.");
 
         return winnerIds.Where(byId.ContainsKey).Select(id => Citation(byId[id])).ToList();
     }

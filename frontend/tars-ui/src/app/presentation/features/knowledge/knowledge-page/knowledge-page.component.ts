@@ -195,9 +195,9 @@ export class KnowledgePageComponent {
     this.syncingVectors.set(true);
     try {
       const res = await this.api.syncProjectVectors(id);
-      this.toast.success('Qdrant synced', `${res.syncedChunks} chunks synced (${res.totalPoints} total vectors)`);
+      this.toast.success('pgvector synced', `${res.syncedChunks} chunks synced (${res.totalPoints} total vectors)`);
     } catch (e) {
-      this.toast.error('Qdrant sync failed', e);
+      this.toast.error('pgvector sync failed', e);
     } finally {
       this.syncingVectors.set(false);
     }
@@ -243,7 +243,7 @@ export class KnowledgePageComponent {
     if (
       !(await this.confirm.ask({
         title: `Remove "${d.fileName}"?`,
-        message: `${d.chunkCount} chunks and ${d.imageCount} extracted visuals will be deleted from SQL and Qdrant.`,
+        message: `${d.chunkCount} chunks and ${d.imageCount} extracted visuals will be deleted from Supabase Postgres, pgvector, and Storage.`,
         confirmLabel: 'Remove Document',
         danger: true
       }))

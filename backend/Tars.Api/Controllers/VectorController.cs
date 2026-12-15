@@ -6,61 +6,45 @@ namespace Tars.Api.Controllers;
 
 [Route("api/vector")]
 public sealed class VectorController(
-    IQdrantVectorService qdrant,
-    IQdrantSettingsService qdrantSettings,
-    IQdrantSyncService qdrantSync,
+    IVectorStoreService vectorStore,
+    IVectorSyncService vectorSync,
     ILogger<VectorController> log) : ApiControllerBase
 {
     [HttpGet("settings")]
-    public async Task<ActionResult<VectorSettingsDto>> GetSettings(CancellationToken ct) =>
-        Ok(await qdrantSettings.GetSettingsAsync(ct));
-
-    [HttpPut("settings")]
-    public async Task<ActionResult<VectorSettingsDto>> SaveSettings(VectorSettingsUpdateDto dto, CancellationToken ct)
+    public async Task<ActionResult<VectorSettingsDto>> GetSettings(CancellationToken ct)
     {
-        try
-        {
-            var saved = await qdrantSettings.SaveSettingsAsync(dto, ct);
-            qdrant.ResetCollectionEnsured();
-            return Ok(saved);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequestError(ex.Message);
-        }
+        var status = await vectorStore.GetReadOnlyStatusAsync(ct);
+        return Ok(new VectorSettingsDto(
+            Provider: "Supabase pgvector",
+            Enabled: vectorStore.IsEnabled,
+            Endpoint: vectorStore.EndpointHost,
+            CollectionName: "public.module_doc_chunks",
+            HasToken: vectorStore.IsConfigured,
+            TokenLast4: null,
+            TokenSource: "Environment",
+            IsValidated: status.Connected && status.ExtensionEnabled,
+            LastValidatedAt: null));
     }
 
-    /// <summary>Strictly read-only connectivity probe against candidate or active Qdrant settings (`GET /collections`).</summary>
-    [HttpPost("settings/validate")]
-    public async Task<ActionResult<VectorVerifyResultDto>> ValidateSettings(VectorTokenValidateDto? dto, CancellationToken ct)
-    {
-        await qdrantSettings.EnsureLoadedAsync(ct);
-        var resolved = qdrantSettings.Resolve(dto);
-        var result = await qdrant.VerifyConnectivityAsync(resolved.Settings, ct);
-        if (string.IsNullOrWhiteSpace(dto?.Token) && resolved.Settings.HasToken)
-            await qdrantSettings.RecordValidationAsync(resolved.Settings.Token, result.Connected, ct);
-        return Ok(result);
-    }
-
-    /// <summary>Strictly read-only connectivity check against Qdrant Cloud (`GET /collections`).</summary>
+    /// <summary>Read-only connectivity and pgvector extension check against Supabase PostgreSQL.</summary>
     [HttpGet("verify")]
     [HttpPost("verify")]
     public async Task<ActionResult<VectorVerifyResultDto>> Verify(CancellationToken ct) =>
-        Ok(await qdrant.VerifyConnectivityAsync(ct));
+        Ok(await vectorStore.VerifyConnectivityAsync(ct));
 
     [HttpPost("sync")]
     public async Task<ActionResult<VectorSyncResultDto>> SyncAll(CancellationToken ct)
     {
-        if (!await qdrant.IsConfiguredAsync(ct))
-            return ConflictError("Qdrant Cloud is not configured (ensure Qdrant is enabled and an API key is configured in AI Settings & Usage or QDRANT_API_KEY).");
+        if (!await vectorStore.IsConfiguredAsync(ct))
+            return ConflictError("Supabase pgvector search is disabled (SUPABASE_VECTOR_ENABLED=false).");
         try
         {
-            return await qdrantSync.SyncAllAsync(ct);
+            return await vectorSync.SyncAllAsync(ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
-            var (status, cat, step, msg) = qdrant.DescribeFailure(ex);
-            log.LogWarning("Qdrant SyncAll failed ({Category} at {Step}): {Msg}", cat, step, msg);
+            var (status, cat, step, msg) = vectorStore.DescribeFailure(ex);
+            log.LogWarning("Supabase pgvector SyncAll failed ({Category} at {Step}): {Msg}", cat, step, msg);
             return Fail(status, msg);
         }
     }

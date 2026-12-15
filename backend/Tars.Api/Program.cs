@@ -1,4 +1,6 @@
+using System.Reflection;
 using System.Threading.RateLimiting;
+using Microsoft.OpenApi;
 using Tars.Api.Controllers;
 using Tars.Api.Middleware;
 using Tars.Application;
@@ -22,7 +24,7 @@ cfg.AddCommandLine(args);
 builder.Services.Configure<GeminiOptions>(cfg.GetSection(GeminiOptions.Section));
 builder.Services.Configure<AppOptions>(cfg.GetSection(AppOptions.Section));
 builder.Services.Configure<KnowledgeOptions>(cfg.GetSection(KnowledgeOptions.Section));
-builder.Services.Configure<QdrantOptions>(cfg.GetSection(QdrantOptions.Section));
+builder.Services.Configure<SupabaseOptions>(cfg.GetSection(SupabaseOptions.Section));
 var knowledgeOptions = cfg.GetSection(KnowledgeOptions.Section).Get<KnowledgeOptions>() ?? new KnowledgeOptions();
 var appOptions = cfg.GetSection(AppOptions.Section).Get<AppOptions>() ?? new AppOptions();
 builder.WebHost.UseUrls(appOptions.Api);
@@ -35,12 +37,32 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(o => o.SwaggerDoc("v1", new()
+builder.Services.AddSwaggerGen(o =>
 {
-    Title = "TARS Chatbot API Studio",
-    Version = "v1",
-    Description = "Zero-hallucination Multi-Project AI Chatbot API Studio with Qdrant Cloud vector retrieval, SOP/BRD visual evidence, usage telemetry, and chat history."
-}));
+    o.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "TARS Chatbot API Studio",
+        Version = "v1",
+        Description = "Zero-hallucination Multi-Project AI Chatbot API Studio backed by Supabase PostgreSQL, pgvector retrieval, Supabase Storage, usage telemetry, and chat history."
+    });
+
+    var xmlPath = Path.Combine(AppContext.BaseDirectory, $"{Assembly.GetExecutingAssembly().GetName().Name}.xml");
+    if (File.Exists(xmlPath))
+        o.IncludeXmlComments(xmlPath, includeControllerXmlComments: true);
+
+    o.AddSecurityDefinition("ProjectApiKey", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.ApiKey,
+        In = ParameterLocation.Header,
+        Name = "X-Project-Api-Key",
+        Description = "Project API key (tars_pk_...) required for /api/v1/projects/{projectCode}/chat endpoints."
+    });
+
+    o.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference("ProjectApiKey", document, null)] = []
+    });
+});
 
 builder.Services.AddRateLimiter(o =>
 {
@@ -67,7 +89,13 @@ app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseCors();
 app.UseRateLimiter();
 app.UseSwagger();
-app.UseSwaggerUI();
+app.UseSwaggerUI(o =>
+{
+    o.SwaggerEndpoint("/swagger/v1/swagger.json", "TARS Chatbot API Studio v1");
+    o.RoutePrefix = "swagger";
+    o.DocumentTitle = "TARS Chatbot API Studio — Swagger UI";
+    o.DisplayRequestDuration();
+});
 app.MapControllers();
 app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
 

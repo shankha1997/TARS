@@ -23,5 +23,5 @@
       }
     ]
   },
-  "enabledMcpjsonServers": ["tars-sql"]
+  "enabledMcpjsonServers": []
 }

@@ -1,9 +1,0 @@
-{
-  "mcpServers": {
-    "tars-sql": {
-      "type": "stdio",
-      "command": "node",
-      "args": ["tools/mcp/tars-sql/server.mjs"]
-    }
-  }
-}

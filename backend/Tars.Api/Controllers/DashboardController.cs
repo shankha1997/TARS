@@ -10,7 +10,7 @@ public sealed class DashboardController(
     IDashboardRepository dashboard,
     IAiSettingsService aiSettings,
     IUsageTrackingService usage,
-    IQdrantVectorService qdrant) : ApiControllerBase
+    IVectorStoreService vectorStore) : ApiControllerBase
 {
     [HttpGet("summary")]
     public async Task<ActionResult<DashboardSummaryDto>> Summary(CancellationToken ct)
@@ -18,13 +18,11 @@ public sealed class DashboardController(
         var countsTask = dashboard.GetCountsAsync();
         var aiTask = aiSettings.GetRuntimeAsync(ct);
         var usageTask = usage.GetSummaryAsync(null, 1, ct);
-        await qdrant.EnsureLoadedAsync(ct);
-        var qCfg = qdrant.CurrentSettings();
 
-        var vectorTask = qCfg.Enabled
-            ? qdrant.GetReadOnlyStatusAsync(ct)
-            : Task.FromResult<(bool Connected, bool CollectionExists, long RowCount, string? ErrorCategory, string? Message)>(
-                (false, false, 0, "Disabled", "Qdrant vector search disabled."));
+        var vectorTask = vectorStore.IsEnabled
+            ? vectorStore.GetReadOnlyStatusAsync(ct)
+            : Task.FromResult<(bool Connected, bool ExtensionEnabled, long RowCount, string? ErrorCategory, string? Message)>(
+                (false, false, 0, "Disabled", "Supabase pgvector search disabled."));
 
         await Task.WhenAll(countsTask, aiTask, usageTask, vectorTask);
         var c = countsTask.Result;
@@ -47,14 +45,14 @@ public sealed class DashboardController(
             ChatSessions: c.ChatSessions,
             ChatMessages: c.ChatMessages,
             VectorStore: new DashboardVectorStatusDto(
-                Provider: "Qdrant",
-                Enabled: qCfg.Enabled,
-                HasToken: qCfg.HasToken,
-                Connected: v.Connected,
+                Provider: "Supabase pgvector",
+                Enabled: vectorStore.IsEnabled,
+                HasToken: vectorStore.IsConfigured,
+                Connected: v.Connected && v.ExtensionEnabled,
                 PointCount: v.RowCount,
-                Endpoint: qCfg.Endpoint,
-                CollectionName: qCfg.CollectionName,
-                CollectionExists: v.CollectionExists,
+                Endpoint: vectorStore.EndpointHost,
+                CollectionName: "public.module_doc_chunks",
+                CollectionExists: v.ExtensionEnabled,
                 ErrorCategory: v.ErrorCategory,
                 StatusMessage: v.Message),
             Ai: new DashboardAiStatusDto(ai.HasApiKey, ai.IsValidated, ai.IsMock, ai.DefaultModel, ai.DefaultAnalysisMode, ai.QuotaTier),

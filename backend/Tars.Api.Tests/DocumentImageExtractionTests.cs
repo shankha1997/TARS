@@ -27,7 +27,7 @@ using Tars.Domain.Enums;
 using Tars.Domain.Exceptions;
 using Tars.Infrastructure.DocumentProcessing.Brd;
 using Tars.Infrastructure.External.Gemini;
-using Tars.Infrastructure.External.Qdrant;
+using Tars.Infrastructure.External.Supabase;
 using Tars.Infrastructure.Persistence;
 using Tars.Infrastructure.Security;
 namespace Tars.Api.Tests;

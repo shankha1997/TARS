@@ -2,25 +2,19 @@ using Tars.Application.DTOs.Vector;
 
 namespace Tars.Application.Interfaces.Services;
 
-public interface IQdrantVectorService
+public interface IVectorStoreService
 {
-    Task EnsureLoadedAsync(CancellationToken ct = default);
-    Task<bool> IsConfiguredAsync(CancellationToken ct = default);
-    void ResetCollectionEnsured();
-    QdrantConnectionSettings CurrentSettings();
     bool IsEnabled { get; }
-    bool HasToken { get; }
     bool IsConfigured { get; }
+    string EndpointHost { get; }
 
+    Task<bool> IsConfiguredAsync(CancellationToken ct = default);
     Task<VectorVerifyResultDto> VerifyConnectivityAsync(CancellationToken ct = default);
-    Task<VectorVerifyResultDto> VerifyConnectivityAsync(QdrantConnectionSettings settings, CancellationToken ct = default);
-    Task<(bool Connected, bool CollectionExists, long RowCount, string? ErrorCategory, string? Message)> GetReadOnlyStatusAsync(CancellationToken ct = default);
+    Task<(bool Connected, bool ExtensionEnabled, long RowCount, string? ErrorCategory, string? Message)> GetReadOnlyStatusAsync(CancellationToken ct = default);
 
-    Task EnsureCollectionIfNeededAsync(CancellationToken ct = default);
-    Task EnsureCollectionAsync(CancellationToken ct = default);
-    Task UpsertPointsAsync(IReadOnlyList<QdrantChunkPoint> points, CancellationToken ct = default);
+    Task UpsertChunkVectorsAsync(IReadOnlyList<VectorChunkPoint> points, CancellationToken ct = default);
 
-    Task<List<QdrantScoredPoint>> QueryAsync(
+    Task<List<VectorScoredPoint>> QueryAsync(
         float[] vector,
         string vectorName,
         int? projectId,
@@ -28,7 +22,7 @@ public interface IQdrantVectorService
         int limit,
         CancellationToken ct = default);
 
-    Task<List<QdrantScoredPoint>> QueryAsync(
+    Task<List<VectorScoredPoint>> QueryAsync(
         float[] vector,
         string vectorName,
         int? projectId,
@@ -37,7 +31,7 @@ public interface IQdrantVectorService
         bool? hasGemini,
         CancellationToken ct = default);
 
-    Task<List<QdrantScoredPoint>> QueryAsync(
+    Task<List<VectorScoredPoint>> QueryAsync(
         float[] vector,
         string vectorName,
         int? projectId,
@@ -47,7 +41,7 @@ public interface IQdrantVectorService
         string? documentName,
         CancellationToken ct = default);
 
-    Task<List<QdrantScoredPoint>> QueryAsync(
+    Task<List<VectorScoredPoint>> QueryAsync(
         float[] vector,
         string vectorName,
         int? projectId,
@@ -57,11 +51,6 @@ public interface IQdrantVectorService
         IReadOnlyList<string>? documentNames,
         CancellationToken ct = default);
 
-    Task DeleteByDocumentAsync(int moduleId, string documentName, CancellationToken ct = default);
-    Task DeleteByProjectDocumentAsync(int projectId, string documentName, CancellationToken ct = default);
-    Task DeleteByModuleAsync(int moduleId, CancellationToken ct = default);
-    Task DeleteByProjectAsync(int projectId, CancellationToken ct = default);
-    Task UpdateModuleNameAsync(int moduleId, string newModuleName, CancellationToken ct = default);
     Task<long> CountAsync(CancellationToken ct = default);
     Task<Dictionary<int, float[]>> GetDocumentGeminiVectorsAsync(int moduleId, string documentName, CancellationToken ct = default);
     (int HttpStatus, string ErrorCategory, string BlockedStep, string Message) DescribeFailure(Exception ex);

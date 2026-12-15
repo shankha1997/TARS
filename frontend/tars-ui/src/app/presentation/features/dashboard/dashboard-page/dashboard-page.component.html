@@ -28,17 +28,15 @@
         </div>
 
         <div class="strip-cell">
-          <div class="xs muted">Vector Store (Qdrant Cloud)</div>
+          <div class="xs muted">Vector Store (Supabase pgvector)</div>
           <div class="strip-val">
             @if (s.vectorStore.connected) {
-              <span class="pill info live"><span class="dot"></span>Qdrant Online</span>
+              <span class="pill info live"><span class="dot"></span>pgvector Online</span>
               <span class="code-chip tnum">{{ s.vectorStore.pointCount }} vectors</span>
-            } @else if (s.vectorStore.enabled && !s.vectorStore.hasToken) {
-              <span class="pill warning"><span class="dot"></span>API Key Missing → SQL</span>
             } @else if (s.vectorStore.enabled) {
-              <span class="pill warning"><span class="dot"></span>Qdrant Offline → SQL</span>
+              <span class="pill warning"><span class="dot"></span>pgvector Offline → Lexical</span>
             } @else {
-              <span class="pill accent"><span class="dot"></span>SQL Lexical RAG</span>
+              <span class="pill accent"><span class="dot"></span>Lexical RAG</span>
             }
           </div>
           <div class="xs muted mono strip-sub">{{ s.vectorStore.collectionName }}</div>

@@ -127,7 +127,7 @@ export class ChatMessageCardComponent {
 
   protected readonly phaseLabel = computed(() => {
     const p = this.statusPhase();
-    if (p === 'searching') return 'Searching Qdrant vectors…';
+    if (p === 'searching') return 'Searching Supabase vectors…';
     if (p === 'synthesizing' || p === 'writing') return 'Synthesizing grounded steps…';
     return 'Thinking…';
   });

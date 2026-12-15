@@ -8,7 +8,7 @@ using Tars.Application.Interfaces.Services;
 using Tars.Application.Options;
 using Tars.Infrastructure.DocumentProcessing.Brd;
 using Tars.Infrastructure.External.Gemini;
-using Tars.Infrastructure.External.Qdrant;
+using Tars.Infrastructure.External.Supabase;
 using Tars.Infrastructure.Persistence;
 using Tars.Infrastructure.Security;
 
@@ -21,15 +21,12 @@ public static class DependencyInjection
         IConfiguration cfg,
         IHostEnvironment env)
     {
-        var qdrantOptions = cfg.GetSection(QdrantOptions.Section).Get<QdrantOptions>() ?? new QdrantOptions();
-        var (_, qdrantEndpoint, _, _, qdrantTimeout) = qdrantOptions.Resolve(cfg["Qdrant:Url"], cfg["Qdrant:ApiKey"]);
+        var supabaseOptions = cfg.GetSection(SupabaseOptions.Section).Get<SupabaseOptions>() ?? new SupabaseOptions();
 
         services.AddHttpClient(GeminiClientService.HttpClientName, c => c.Timeout = Timeout.InfiniteTimeSpan);
-        services.AddHttpClient(QdrantVectorService.HttpClientName, c =>
+        services.AddHttpClient(SupabaseStorageService.HttpClientName, c =>
         {
-            if (Uri.TryCreate(qdrantEndpoint, UriKind.Absolute, out var qUri))
-                c.BaseAddress = new Uri(qUri.AbsoluteUri.TrimEnd('/') + "/");
-            c.Timeout = TimeSpan.FromSeconds(Math.Max(2, qdrantTimeout));
+            c.Timeout = TimeSpan.FromSeconds(Math.Max(5, supabaseOptions.TimeoutSeconds));
         });
 
         // Preserve SetApplicationName("SupportAgent") so existing DPAPI keys in ./keys stay valid across restarts.
@@ -38,7 +35,12 @@ public static class DependencyInjection
             .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(env.ContentRootPath, "keys")));
         if (OperatingSystem.IsWindows()) dataProtection.ProtectKeysWithDpapi();
 
-        // Repositories (Stored Procedures only)
+        // Supabase Storage & pgvector
+        services.AddSingleton<ISupabaseStorageService, SupabaseStorageService>();
+        services.AddSingleton<IVectorStoreService, PgVectorService>();
+        services.AddSingleton<IVectorSyncService, PgVectorSyncService>();
+
+        // Repositories (Supabase PostgreSQL via Npgsql + Dapper)
         services.AddSingleton<IDbConnectionFactory, DbConnectionFactory>();
         services.AddSingleton<IAiSettingsRepository, AiSettingsRepository>();
         services.AddSingleton<IProjectRepository, ProjectRepository>();
@@ -55,16 +57,13 @@ public static class DependencyInjection
         services.AddSingleton<IDocumentLinkService>(sp => new DocumentLinkService(sp.GetRequiredService<IOptions<AppOptions>>()));
         services.AddSingleton<IProjectKeyService, ProjectKeyService>();
         services.AddSingleton<IAiSettingsService, AiSettingsService>();
-        services.AddSingleton<IQdrantSettingsService, QdrantSettingsService>();
 
         // External Clients & Document Processing
         services.AddSingleton<IGeminiClientService, GeminiClientService>();
         services.AddSingleton<IBrdDocumentReader, BrdDocumentReader>();
-        services.AddSingleton<IQdrantVectorService, QdrantVectorService>();
-        services.AddSingleton<IQdrantSyncService, QdrantSyncService>();
 
         // Workers
-        services.AddHostedService<QdrantStartupService>();
+        services.AddHostedService<PgVectorStartupService>();
 
         return services;
     }

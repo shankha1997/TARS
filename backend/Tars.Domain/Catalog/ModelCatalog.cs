@@ -124,7 +124,7 @@ public static class ModelCatalog
             "Maximum-depth precision model for multi-module policy and SOP compliance.", false,
             new(2, 50, 125_000), new(500, 15_000, 2_000_000)),
         new("gemini-embedding-001", "Gemini Embedding 001", AnalysisModes.Balanced, "Vector Embeddings (768-d)",
-            "Generates 768-dimensional semantic retrieval vectors for Qdrant Cloud & RAG.", true,
+            "Generates 768-dimensional semantic retrieval vectors for Supabase pgvector & RAG.", true,
             new(100, 1000, 30_000), new(3000, 100_000, 1_000_000))
     ];
 

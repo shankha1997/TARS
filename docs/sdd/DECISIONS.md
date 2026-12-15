@@ -2,6 +2,7 @@
 
 | Date | Question | Decision | Reason |
 |---|---|---|---|
+| 2026-12-15 | Replace SQL Server + Qdrant Cloud with Supabase? | Yes: `Npgsql` + Dapper against Supabase PostgreSQL (`pgvector` HNSW indexes on `module_doc_chunks`), plus private Supabase Storage buckets (`tars-files`, `tars-images`) | Consolidates relational DB, dual-space vector search (`gemini_vec` 768-d + `mock_vec` 256-d), and document/image blobs onto Supabase while keeping `Tars.Domain` and `Tars.Application` Clean Architecture intact and keeping secrets strictly in `.env` |
 | 2026-12-15 | Assistant reply style in chat | No bubble: text on the canvas with an avatar gutter; actions on hover (always on touch) | Matches premium chat apps; long step-by-step answers read better without a box; the composer is opaque so nothing shows through |
 | 2026-12-15 | Make the UI look like 80 % zoom | Multiply every px value above 1 px (breakpoints included) by 0.8 in the SCSS, plus `UI_SCALE` for sizes set in code; no `zoom`/`transform` | Owner ruled out zoom/shrink; scaling breakpoints too reproduces exactly what browser zoom does, and 1 px hairlines stay crisp |
 | 2026-12-15 | Replace Aurora? | "Nebula Glass": glass panels over a drifting mesh, neon cyan → violet → pink, Sora, hover-expand icon rail, command bar + Ctrl/Cmd+K palette, bento dashboard | Owner found Aurora "basic"; picked Nebula over Mono Pro and Neo-Brutal |

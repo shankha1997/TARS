@@ -42,7 +42,7 @@
             } @else {
               <app-icon name="database" [size]="13" />
             }
-            Sync Qdrant Vectors
+            Sync pgvector
           </button>
           <button type="button" class="btn btn-secondary btn-sm" (click)="reindexProject()" [disabled]="reindexing() || documents().length === 0">
             @if (reindexing()) {

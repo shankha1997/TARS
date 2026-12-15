@@ -58,28 +58,22 @@ public sealed class AppOptions
     public string Frontend => FrontendBaseUrl.TrimEnd('/');
 }
 
-public sealed class QdrantOptions
+public sealed class SupabaseOptions
 {
-    public const string Section = "Qdrant";
-    public bool Enabled { get; set; } = true;
+    public const string Section = "Supabase";
     public string Url { get; set; } = "";
-    public string ApiKey { get; set; } = "";
-    public string CollectionName { get; set; } = "tars_brd_chunks";
-    public int TimeoutSeconds { get; set; } = 10;
+    public string ServiceRoleKey { get; set; } = "";
+    public string PublishableKey { get; set; } = "";
+    public string FilesBucket { get; set; } = "tars-files";
+    public string ImagesBucket { get; set; } = "tars-images";
+    public bool VectorEnabled { get; set; } = true;
+    public int TimeoutSeconds { get; set; } = 30;
 
-    /// <summary>Resolves effective settings from DPAPI/user-secrets/configuration, falling back to QDRANT_* environment variables.</summary>
-    public (bool Enabled, string Url, string ApiKey, string CollectionName, int TimeoutSeconds) Resolve(
-        string? configuredUrl = null,
-        string? configuredApiKey = null)
-    {
-        var ep = FirstNonEmpty(Environment.GetEnvironmentVariable("QDRANT_URL"), configuredUrl, Url)
-            .Trim().TrimEnd('/');
-        var key = FirstNonEmpty(configuredApiKey, Environment.GetEnvironmentVariable("QDRANT_API_KEY"), ApiKey)
-            .Trim();
-        var col = string.IsNullOrWhiteSpace(CollectionName) ? "tars_brd_chunks" : CollectionName.Trim();
-        var timeout = TimeoutSeconds > 0 ? TimeoutSeconds : 10;
-        return (Enabled, ep, key, col, timeout);
-    }
+    public string ResolvedUrl => FirstNonEmpty(Environment.GetEnvironmentVariable("SUPABASE_URL"), Url).Trim().TrimEnd('/');
+    public string ResolvedServiceKey => FirstNonEmpty(Environment.GetEnvironmentVariable("SUPABASE_SERVICE_ROLE_KEY"), ServiceRoleKey).Trim();
+    public string ResolvedFilesBucket => FirstNonEmpty(Environment.GetEnvironmentVariable("SUPABASE_FILES_BUCKET"), FilesBucket, "tars-files").Trim();
+    public string ResolvedImagesBucket => FirstNonEmpty(Environment.GetEnvironmentVariable("SUPABASE_IMAGES_BUCKET"), ImagesBucket, "tars-images").Trim();
+    public bool HasStorageConfig => Uri.TryCreate(ResolvedUrl, UriKind.Absolute, out _) && !string.IsNullOrWhiteSpace(ResolvedServiceKey);
 
     private static string FirstNonEmpty(params string?[] values)
     {

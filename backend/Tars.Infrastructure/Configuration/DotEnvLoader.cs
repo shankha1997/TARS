@@ -12,9 +12,13 @@ public static class DotEnvLoader
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["CONNECTION_STRING"] = "ConnectionStrings:DefaultConnection",
+            ["SUPABASE_URL"] = "Supabase:Url",
+            ["SUPABASE_SERVICE_ROLE_KEY"] = "Supabase:ServiceRoleKey",
+            ["SUPABASE_PUBLISHABLE_KEY"] = "Supabase:PublishableKey",
+            ["SUPABASE_FILES_BUCKET"] = "Supabase:FilesBucket",
+            ["SUPABASE_IMAGES_BUCKET"] = "Supabase:ImagesBucket",
+            ["SUPABASE_VECTOR_ENABLED"] = "Supabase:VectorEnabled",
             ["GEMINI_API_KEY"] = "Gemini:ApiKey",
-            ["QDRANT_URL"] = "Qdrant:Url",
-            ["QDRANT_API_KEY"] = "Qdrant:ApiKey",
             ["APP_HMAC_SECRET"] = "App:HmacSecret"
         };
 
@@ -30,7 +34,7 @@ public static class DotEnvLoader
             {
                 if (string.IsNullOrWhiteSpace(value)) continue;
 
-                // Populate OS env var only if not already defined externally so QdrantOptions/process checks see it.
+                // Populate OS env var only if not already defined externally so SupabaseOptions/process checks see it.
                 if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable(rawKey)))
                     Environment.SetEnvironmentVariable(rawKey, value);
 

@@ -18,6 +18,7 @@ public class CleanArchitectureAndEnvTests
     {
         var domainRefs = typeof(Project).Assembly.GetReferencedAssemblies().Select(a => a.Name!).ToHashSet();
         var appRefs = typeof(Tars.Application.DependencyInjection).Assembly.GetReferencedAssemblies().Select(a => a.Name!).ToHashSet();
+        var infraRefs = typeof(Tars.Infrastructure.DependencyInjection).Assembly.GetReferencedAssemblies().Select(a => a.Name!).ToHashSet();
         var apiRefs = typeof(Program).Assembly.GetReferencedAssemblies().Select(a => a.Name!).ToHashSet();
 
         // Domain has zero external or sibling project references.
@@ -25,6 +26,7 @@ public class CleanArchitectureAndEnvTests
         Assert.DoesNotContain("Tars.Infrastructure", domainRefs);
         Assert.DoesNotContain("Tars.Api", domainRefs);
         Assert.DoesNotContain("Dapper", domainRefs);
+        Assert.DoesNotContain("Npgsql", domainRefs);
         Assert.DoesNotContain("Microsoft.Data.SqlClient", domainRefs);
         Assert.DoesNotContain("PdfPig", domainRefs);
         Assert.DoesNotContain("DocumentFormat.OpenXml", domainRefs);
@@ -34,33 +36,39 @@ public class CleanArchitectureAndEnvTests
         Assert.DoesNotContain("Tars.Infrastructure", appRefs);
         Assert.DoesNotContain("Tars.Api", appRefs);
         Assert.DoesNotContain("Dapper", appRefs);
+        Assert.DoesNotContain("Npgsql", appRefs);
         Assert.DoesNotContain("Microsoft.Data.SqlClient", appRefs);
         Assert.DoesNotContain("PdfPig", appRefs);
         Assert.DoesNotContain("DocumentFormat.OpenXml", appRefs);
 
+        // Infrastructure uses Npgsql (Supabase PostgreSQL) and zero SQL Server client.
+        Assert.Contains("Npgsql", infraRefs);
+        Assert.DoesNotContain("Microsoft.Data.SqlClient", infraRefs);
+
         // Presentation/API does not pull persistence or document-parsing packages directly.
         Assert.DoesNotContain("Dapper", apiRefs);
+        Assert.DoesNotContain("Npgsql", apiRefs);
         Assert.DoesNotContain("Microsoft.Data.SqlClient", apiRefs);
         Assert.DoesNotContain("PdfPig", apiRefs);
         Assert.DoesNotContain("DocumentFormat.OpenXml", apiRefs);
     }
 
     [Fact]
-    public void DotEnvLoader_parses_quoted_values_comments_and_windows_sql_instances()
+    public void DotEnvLoader_parses_supabase_connection_strings_quoted_values_and_comments()
     {
         var parsed = DotEnvLoader.ParseLines(
         [
             "# Comment line",
             "",
-            "CONNECTION_STRING=\"Server=localhost\\SQLEXPRESS;Database=TarsChatbotStudioDb;Trusted_Connection=True;\"",
+            "CONNECTION_STRING=\"Host=aws-1-eu-west-1.pooler.supabase.com;Port=5432;Database=postgres;Username=postgres.ref;Password=pw;SSL Mode=Require;\"",
             "export GEMINI_API_KEY='test-key-123'",
-            "QDRANT_URL=https://example.qdrant.io # inline comment",
+            "SUPABASE_URL=https://example.supabase.co # inline comment",
             "APP_HMAC_SECRET=\"\""
         ]);
 
-        Assert.Equal(@"Server=localhost\SQLEXPRESS;Database=TarsChatbotStudioDb;Trusted_Connection=True;", parsed["CONNECTION_STRING"]);
+        Assert.Equal("Host=aws-1-eu-west-1.pooler.supabase.com;Port=5432;Database=postgres;Username=postgres.ref;Password=pw;SSL Mode=Require;", parsed["CONNECTION_STRING"]);
         Assert.Equal("test-key-123", parsed["GEMINI_API_KEY"]);
-        Assert.Equal("https://example.qdrant.io", parsed["QDRANT_URL"]);
+        Assert.Equal("https://example.supabase.co", parsed["SUPABASE_URL"]);
         Assert.Equal("", parsed["APP_HMAC_SECRET"]);
     }
 

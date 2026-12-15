@@ -1,11 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import {
-  VectorSettings,
-  VectorSettingsUpdate,
-  VectorSyncResult,
-  VectorTokenValidate,
-  VectorVerifyResult
-} from '../../domain/models';
+import { VectorSettings, VectorSyncResult, VectorVerifyResult } from '../../domain/models';
 import { ApiClientService } from './api-client.service';
 
 @Injectable({ providedIn: 'root' })
@@ -14,14 +8,6 @@ export class VectorApiService {
 
   vectorSettings(): Promise<VectorSettings> {
     return this.client.get<VectorSettings>('/vector/settings');
-  }
-
-  saveVectorSettings(body: VectorSettingsUpdate): Promise<VectorSettings> {
-    return this.client.put<VectorSettings>('/vector/settings', body);
-  }
-
-  validateVectorSettings(body?: VectorTokenValidate | null): Promise<VectorVerifyResult> {
-    return this.client.post<VectorVerifyResult>('/vector/settings/validate', body ?? {});
   }
 
   verifyVectorConnection(): Promise<VectorVerifyResult> {
