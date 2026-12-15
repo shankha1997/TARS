@@ -213,3 +213,7 @@ Tick a box only after the checks named in `.claude/rules/02-guardrails.md` pass.
 - [x] Tests 123/123; conversation replayed through the real pipeline with a scripted Gemini
 - [x] Both reported questions re-asked with a valid Gemini key (timings in the spec)
 - [ ] Set the Qdrant URL and run Sync, then re-ask both questions with semantic search
+
+## Chat follow-ups keep the conversation topic (2026-12-15)
+- [x] Short follow-ups stay on the conversation's documents; test 124/124
+- [ ] Re-ask the reported conversation live in the Playground

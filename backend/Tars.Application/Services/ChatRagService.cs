@@ -1367,6 +1367,10 @@ public sealed partial class ChatRagService(
         }
         if (scored.Count == 0) return (null, []);
 
+        // A short follow-up ("How to approve?") stays on the conversation's documents instead of spreading to every doc that matches the verb.
+        if (StaysOnAnchoredDocuments(question, anchor, topicTerms, scored))
+            scored = scored.Where(x => x.DocumentName is not null && anchor.AnchoredDocuments.Contains(x.DocumentName)).ToList();
+
         var gateChunk = scored.MaxBy(x => x.Gated);
         var topK = Math.Max(1, opts.TopK);
         var ordered = scored
@@ -1409,6 +1413,26 @@ public sealed partial class ChatRagService(
         }
 
         return (gateChunk, withNext);
+    }
+
+    private static bool StaysOnAnchoredDocuments(
+        string? question, ConversationAnchor anchor, int topicTerms, IReadOnlyList<RankedCandidate> scored)
+    {
+        if (anchor.IsExplicitSwitch || anchor.AnchoredDocuments.Count == 0 || topicTerms > 2) return false;
+        bool IsAnchored(RankedCandidate c) => c.DocumentName is not null && anchor.AnchoredDocuments.Contains(c.DocumentName);
+        if (!scored.Any(c => IsAnchored(c) && c.Gated >= 0)) return false;
+
+        // The question names another document ("and head count?"): that is a topic switch, not a follow-up.
+        static HashSet<string> DocStems(IEnumerable<RankedCandidate> cs) => cs
+            .Where(c => !string.IsNullOrWhiteSpace(c.DocumentName))
+            .SelectMany(c => ProjectSearchMetaCache.TitleTerms(Path.GetFileNameWithoutExtension(c.DocumentName)))
+            .ToHashSet(StringComparer.Ordinal);
+        var anchoredStems = DocStems(scored.Where(IsAnchored));
+        var otherStems = DocStems(scored.Where(c => !IsAnchored(c)));
+        return !Words(question)
+            .Where(w => !TopicSwitchGenericWords.Contains(w))
+            .SelectMany(w => ProjectSearchMetaCache.TitleTerms(w))
+            .Any(s => !MetaFollowUpStems.Contains(s) && otherStems.Contains(s) && !anchoredStems.Contains(s));
     }
 
     private double Gate(int dims, KnowledgeOptions opts) => dims == VectorMath.MockDimensions ? opts.MinScoreMock : opts.MinScore;

@@ -735,6 +735,28 @@ public class MultiTurnConversationTests
     }
 
     [Fact]
+    public void RankCandidates_keeps_short_follow_up_on_the_conversation_documents()
+    {
+        var opts = new KnowledgeOptions { TopK = 4 };
+        var anchored = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Territory_Requisition_SOP_RSM_SM.docx", "SOP_RSM_SM.pdf" };
+        var anchor = new ChatRagService.ConversationAnchor(null, 5, "Project Knowledge", anchored, "What is territory requisition", false);
+        var candidates = new[]
+        {
+            new ChatRagService.ScoredCandidate(1, 5, "Project Knowledge", "Head_Count_SOP_Sub_Function_Head.docx", "Approve", 768, 0.85, 0.30, 0.85, 0.30),
+            new ChatRagService.ScoredCandidate(2, 5, "Project Knowledge", "Department_Transfer_Within_Depot_SOP_L1_Manager.docx", "Approve", 768, 0.84, 0.29, 0.84, 0.29),
+            new ChatRagService.ScoredCandidate(3, 5, "Project Knowledge", "SOP_RSM_SM.pdf", "Approve", 768, 0.80, 0.25, 0.80, 0.25),
+            new ChatRagService.ScoredCandidate(4, 5, "Project Knowledge", "Territory_Requisition_SOP_RSM_SM.docx", "Steps", 768, 0.78, 0.23, 0.78, 0.23)
+        };
+
+        var (_, top) = ChatRagService.RankCandidates(candidates, opts, null, anchor, (_, _) => 0, "How to approve.");
+        Assert.All(top, c => Assert.Contains(c.DocumentName!, anchored));
+
+        // Naming another document is a topic switch: other documents stay eligible.
+        var (_, switched) = ChatRagService.RankCandidates(candidates, opts, null, anchor, (_, _) => 0, "And head count?");
+        Assert.Contains(switched, c => c.DocumentName!.StartsWith("Head_Count", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task StreamJsonAsync_retries_fallback_model_when_first_stream_returns_truncated_json()
     {
         var requestedUrls = new List<string>();

@@ -1,5 +1,14 @@
 # CHANGELOG.md
 
+## 2026-12-15 — Chat follow-ups keep the conversation topic
+
+**Why:** in the Playground, "What is territory requisition" → "Give me the repro steps to raise one" → "How to approve." answered with Territory Requisition **and** Head Count and Department Transfer approvals. History was loaded, but ranking spread the top slots across every document matching "approve".
+
+**Changed**
+- `ChatRagService.RankCandidates`: a short follow-up (≤ 2 topic words) that names no other document uses only the documents the conversation already cited, when one of them passes the relevance gate. Naming another document ("and head count?") still switches topic.
+
+**Verified:** `dotnet test` 124/124 (new `RankCandidates_keeps_short_follow_up_on_the_conversation_documents`). **Not verified:** the live conversation re-asked against Gemini/Qdrant.
+
 ## 2026-12-14 (later) — Chat answers: reliability and speed
 
 **Why:** the Playground refused "Tell me in details about territory requisition for every user groups" (score 0.833, 17.3 s) and answered another question with a raw excerpt and "temporarily busy" (14.6 s).
