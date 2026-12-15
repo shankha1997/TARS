@@ -10,6 +10,12 @@
   <h1 class="truncate">{{ page.header().title }}</h1>
 </div>
 
+<button type="button" class="search-pill" (click)="layout.openPalette()" aria-label="Open command palette">
+  <app-icon name="search" [size]="15" />
+  <span class="search-text">Search or jump to…</span>
+  <span class="search-keys"><kbd class="kbd">Ctrl</kbd><kbd class="kbd">K</kbd></span>
+</button>
+
 @if (status.needsKeyOnboarding() && !status.offline()) {
   <button type="button" class="btn btn-tonal btn-sm key-cta" (click)="status.openOnboarding()">
     <app-icon name="key" [size]="13" /> Connect Gemini Key

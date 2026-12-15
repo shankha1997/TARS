@@ -54,6 +54,7 @@
 }
 
 .doc-row {
+  transition: background var(--dur-fast) var(--ease);
   display: flex;
   align-items: center;
   gap: 14px;
@@ -72,9 +73,8 @@
   border-radius: 9px;
   display: grid;
   place-items: center;
-  background: var(--success-bg);
-  border: 1px solid var(--success-border);
-  color: var(--success);
+  background: var(--tone-soft);
+  color: var(--tone);
   flex: none;
 }
 
@@ -145,6 +145,7 @@
   border-radius: var(--r-md);
   padding: 12px 14px;
   background: var(--subtle);
+  border-left: 3px solid var(--accent);
 }
 
 .chunk-head {
@@ -191,4 +192,8 @@
     width: 100%;
     justify-content: flex-end;
   }
+}
+
+.doc-row:hover {
+  background: var(--accent-softer);
 }

@@ -29,6 +29,7 @@ export class SidebarComponent {
       label: 'Workspace',
       items: [
         { label: 'Command Center', link: '/dashboard', icon: 'activity' },
+        { label: 'Analytics', link: '/analytics', icon: 'zap' },
         { label: 'Projects & APIs', link: '/projects', icon: 'layers', count: () => this.s()?.projects || null },
         { label: 'Knowledge Base', link: '/knowledge', icon: 'fileText', count: () => this.s()?.documents || null }
       ]

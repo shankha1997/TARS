@@ -1,6 +1,6 @@
-<div class="page">
+<div class="page bento">
   <div class="page-intro">
-    <h1>Command Center</h1>
+    <h1>Command <span class="gradient-text">Center</span></h1>
     <p>Monitor live Gemini connectivity, remaining model quota, vector search readiness, and jump straight into any chatbot project.</p>
   </div>
 
@@ -9,7 +9,7 @@
   } @else {
     @if (status.summary(); as s) {
       <!-- Live Status Strip + Quota Gauge -->
-      <section class="status-strip card fade-in">
+      <section class="status-strip tone-cycle card fade-in">
         <div class="strip-cell">
           <div class="xs muted">Gemini Engine</div>
           <div class="strip-val">
@@ -112,11 +112,12 @@
           </app-empty-state>
         </div>
       } @else {
-        <div class="grid-3">
+        <div class="grid-3 tone-cycle">
           @for (p of projects(); track p.projectId) {
-            <article class="card proj-card fade-in">
+            <article class="card lift proj-card fade-in">
               <div class="card-body">
                 <div class="row between proj-head">
+                  <span class="icon-tile proj-initial" aria-hidden="true">{{ p.projectName.charAt(0) }}</span>
                   <div class="grow proj-title-wrap">
                     <div class="card-title truncate">{{ p.projectName }}</div>
                     <div class="row proj-badges">

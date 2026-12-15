@@ -1,6 +1,6 @@
 <div class="page">
   <div class="page-intro">
-    <h1>Knowledge Base</h1>
+    <h1>Knowledge <span class="gradient-text">Base</span></h1>
     <p>Upload SOPs, BRDs, PRDs, and manuals directly to a project. TARS automatically chunks sections, runs OCR on scanned pages, and extracts diagrams/screenshots for grounded visual answers.</p>
   </div>
 
@@ -112,7 +112,7 @@
             [description]="'Drop your SOP, BRD, PRD, or guide files in the dropzone above to index knowledge directly into ' + (selected()?.projectName ?? 'this project') + '.'"
           />
         } @else {
-          <ul class="doc-list" aria-label="Uploaded project documents">
+          <ul class="doc-list tone-cycle" aria-label="Uploaded project documents">
             @for (d of documents(); track d.fileName) {
               <li class="doc-row">
                 <div class="doc-icon"><app-icon name="fileText" [size]="16" /></div>

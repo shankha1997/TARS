@@ -1,0 +1,422 @@
+<div class="page">
+  <div class="page-intro an-hero">
+    <h1>Usage <span class="gradient-text">Analytics</span></h1>
+    <p>Every Gemini call, token, answer and upload: trends, peaks, models, operations, projects, answer quality and failures, compared with the previous period.</p>
+    <div class="an-filters">
+      <div class="tabs" role="tablist" aria-label="Period">
+        @for (o of dayOptions; track o.value) {
+          <button type="button" class="tab" role="tab" [class.active]="days() === o.value" [attr.aria-selected]="days() === o.value" (click)="setDays(o.value)">
+            {{ o.label }}
+          </button>
+        }
+      </div>
+      <select class="select an-project" aria-label="Project" (change)="setProject($any($event.target).value)">
+        <option value="">All projects</option>
+        @for (p of projects(); track p.projectId) {
+          <option [value]="p.projectId" [selected]="projectId() === p.projectId">{{ p.projectName }}</option>
+        }
+      </select>
+      @if (loading() && data()) {
+        <span class="spinner an-spinner" aria-label="Refreshing"></span>
+      }
+    </div>
+  </div>
+
+  @if (loading() && !data()) {
+    <div class="stat-grid"><div class="stat"><app-skeleton [rows]="2" /></div><div class="stat"><app-skeleton [rows]="2" /></div><div class="stat"><app-skeleton [rows]="2" /></div><div class="stat"><app-skeleton [rows]="2" /></div></div>
+    <div class="card an-gap"><app-skeleton [rows]="6" /></div>
+  } @else if (data(); as d) {
+    <div class="an-body" [class.dim]="loading()">
+      <!-- KPIs -->
+      <section class="stat-grid" aria-label="Key figures">
+        @for (k of kpis(); track k.label) {
+          <div class="stat">
+            <div class="stat-label"><app-icon [name]="k.icon" [size]="15" /> {{ k.label }}</div>
+            <div class="stat-value tnum">{{ k.value }}</div>
+            <div class="row between an-kpi-foot">
+              <span class="xs muted truncate">{{ k.sub }}</span>
+              @if (k.delta === null) {
+                <span class="delta new">new</span>
+              } @else {
+                <span class="delta tnum" [class]="'delta ' + deltaClass(k)" [title]="'vs previous ' + (d.range.hourly ? '24 h' : d.range.days + ' days')">
+                  {{ k.delta >= 0 ? '▲' : '▼' }} {{ abs(k.delta).toFixed(abs(k.delta) >= 100 ? 0 : 1) }}%
+                </span>
+              }
+            </div>
+          </div>
+        }
+      </section>
+
+      <!-- Trends -->
+      <section class="card an-gap">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Trends</div>
+            <div class="card-subtitle">{{ d.range.hourly ? 'Hourly, last 24 hours' : 'Daily, last ' + d.range.days + ' days' }}</div>
+          </div>
+          <div class="tabs" role="tablist" aria-label="Metric">
+            <button type="button" class="tab" [class.active]="metric() === 'requests'" (click)="metric.set('requests')">Requests</button>
+            <button type="button" class="tab" [class.active]="metric() === 'tokens'" (click)="metric.set('tokens')">Tokens</button>
+            <button type="button" class="tab" [class.active]="metric() === 'latency'" (click)="metric.set('latency')">Latency</button>
+            <button type="button" class="tab" [class.active]="metric() === 'errors'" (click)="metric.set('errors')">Errors</button>
+          </div>
+        </div>
+        <div class="card-body">
+          @if (chart(); as c) {
+            <div class="row an-chart-meta small">
+              @if (metric() === 'latency') {
+                <span>Peak <strong class="tnum">{{ ms(c.peak) }}</strong></span>
+              } @else {
+                <span>Total <strong class="tnum">{{ num(c.total) }}</strong></span>
+                <span>Peak <strong class="tnum">{{ num(c.peak) }}</strong></span>
+              }
+              @if (metric() === 'tokens') {
+                <span class="legend"><i class="sw sw-a"></i>Prompt</span>
+                <span class="legend"><i class="sw sw-b"></i>Output</span>
+              }
+            </div>
+            <svg class="an-chart" [attr.viewBox]="viewBox" role="img" [attr.aria-label]="'Trend of ' + metric()">
+              <defs>
+                <linearGradient id="anArea" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" class="stop-top" />
+                  <stop offset="100%" class="stop-bottom" />
+                </linearGradient>
+                <linearGradient id="anLine" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" class="stop-a" />
+                  <stop offset="50%" class="stop-b" />
+                  <stop offset="100%" class="stop-c" />
+                </linearGradient>
+              </defs>
+              @for (t of c.ticks; track $index) {
+                <line class="grid" [attr.x1]="plot.L" [attr.x2]="plot.L + plot.W" [attr.y1]="t.y" [attr.y2]="t.y" />
+                <text class="axis" [attr.x]="plot.L - 8" [attr.y]="t.y + 4" text-anchor="end">{{ t.label }}</text>
+              }
+              @for (l of c.xLabels; track $index) {
+                <text class="axis" [attr.x]="l.x" [attr.y]="plot.bottom + 18" text-anchor="middle">{{ l.label }}</text>
+              }
+              @if (metric() === 'tokens') {
+                @for (b of c.bars; track $index) {
+                  <g>
+                    <title>{{ b.title }}</title>
+                    <rect class="bar-a" [attr.x]="b.x" [attr.y]="b.y1" [attr.width]="b.w" [attr.height]="b.h1" rx="2" />
+                    <rect class="bar-b" [attr.x]="b.x" [attr.y]="b.y2" [attr.width]="b.w" [attr.height]="b.h2" rx="2" />
+                  </g>
+                }
+              } @else {
+                <path class="area" [attr.d]="c.area" />
+                <path class="line" [class.err]="metric() === 'errors'" [attr.d]="c.line" />
+                @for (p of c.dots; track $index) {
+                  <circle class="dot" [attr.cx]="p.cx" [attr.cy]="p.cy" r="3.2"><title>{{ p.title }}</title></circle>
+                }
+              }
+            </svg>
+          } @else {
+            <app-empty-state icon="activity" title="No data in this period" description="Try a longer period or another project." />
+          }
+        </div>
+      </section>
+
+      <!-- Heatmap -->
+      <section class="card an-gap">
+        <div class="card-header">
+          <div>
+            <div class="card-title">When TARS is busy</div>
+            <div class="card-subtitle">Gemini requests by weekday and hour</div>
+          </div>
+        </div>
+        <div class="card-body an-heat-wrap">
+          @if (hasUsage()) {
+            <div class="an-heat" role="img" aria-label="Requests heatmap by weekday and hour">
+              <span></span>
+              @for (h of hours; track h) {
+                <span class="an-heat-h xs muted">{{ h % 3 === 0 ? h : '' }}</span>
+              }
+              @for (row of heatmap(); track row.day) {
+                <span class="an-heat-d xs muted">{{ row.day }}</span>
+                @for (c of row.cells; track $index) {
+                  <span class="an-cell" [class.zero]="!c.v" [title]="c.title"><i [style.opacity]="c.level"></i></span>
+                }
+              }
+            </div>
+          } @else {
+            <p class="small muted">No requests in this period.</p>
+          }
+        </div>
+      </section>
+
+      <!-- Breakdown -->
+      <section class="card an-gap">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Breakdown</div>
+            <div class="card-subtitle">Requests, tokens, latency and failures per {{ dimension() }}</div>
+          </div>
+          <div class="tabs" role="tablist" aria-label="Group by">
+            <button type="button" class="tab" [class.active]="dimension() === 'model'" (click)="dimension.set('model')">Model</button>
+            <button type="button" class="tab" [class.active]="dimension() === 'operation'" (click)="dimension.set('operation')">Operation</button>
+            <button type="button" class="tab" [class.active]="dimension() === 'project'" (click)="dimension.set('project')">Project</button>
+          </div>
+        </div>
+        @if (breakdown().length) {
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>{{ dimension() }}</th>
+                  <th>Share of requests</th>
+                  <th class="num">Requests</th>
+                  <th class="num">Prompt tok</th>
+                  <th class="num">Output tok</th>
+                  <th class="num">Avg</th>
+                  <th class="num">p95</th>
+                  <th class="num">Success</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of breakdown(); track r.key) {
+                  <tr>
+                    <td class="fill"><span class="cell-title cell-url" [title]="r.label">{{ r.label }}</span></td>
+                    <td class="an-share">
+                      <div class="row"><div class="meter-track"><div class="meter-fill" [style.width.%]="r.share"></div></div><span class="xs tnum">{{ r.share.toFixed(0) }}%</span></div>
+                    </td>
+                    <td class="num tnum">{{ num(r.requests) }}</td>
+                    <td class="num tnum">{{ num(r.promptTokens) }}</td>
+                    <td class="num tnum">{{ num(r.outputTokens) }}</td>
+                    <td class="num tnum">{{ ms(r.avgLatencyMs) }}</td>
+                    <td class="num tnum">{{ ms(r.p95LatencyMs) }}</td>
+                    <td class="num">
+                      <span class="pill" [class.success]="r.success >= 98" [class.warning]="r.success < 98 && r.success >= 90" [class.danger]="r.success < 90">{{ pct(r.success) }}%</span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <div class="card-body"><p class="small muted">No requests in this period.</p></div>
+        }
+      </section>
+
+      <!-- Chat quality -->
+      <div class="grid-2 an-gap">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Answer quality</div>
+              <div class="card-subtitle">Grounded vs refused answers and why</div>
+            </div>
+          </div>
+          <div class="card-body an-quality">
+            @if (donut(); as dn) {
+              <svg class="an-donut" viewBox="0 0 140 140" role="img" [attr.aria-label]="pct(dn.rate) + '% grounded'">
+                <circle class="donut-track" cx="70" cy="70" r="52" />
+                @if (dn.total) {
+                  <circle class="donut-ok" cx="70" cy="70" r="52" [attr.stroke-dasharray]="dn.grounded + ' ' + dn.circ" />
+                  <circle class="donut-bad" cx="70" cy="70" r="52" [attr.stroke-dasharray]="dn.refused + ' ' + dn.circ" [attr.stroke-dashoffset]="-dn.grounded" />
+                }
+                <text class="donut-num" x="70" y="68" text-anchor="middle">{{ pct(dn.rate) }}%</text>
+                <text class="donut-sub" x="70" y="86" text-anchor="middle">grounded</text>
+              </svg>
+              <div class="grow an-quality-side">
+                <div class="row an-legend-row small">
+                  <span class="legend"><i class="sw sw-ok"></i>{{ num(d.chat.grounded) }} grounded</span>
+                  <span class="legend"><i class="sw sw-bad"></i>{{ num(d.chat.refused) }} refused</span>
+                </div>
+                <div class="section-label an-sub">Refusal reasons</div>
+                @for (r of bars(d.chat.reasons); track r.key) {
+                  <div class="hbar"><span class="hbar-key truncate" [title]="r.key">{{ r.key }}</span><div class="hbar-track"><i class="tone-bad" [style.width.%]="r.pct"></i></div><span class="hbar-val tnum">{{ r.count }}</span></div>
+                } @empty {
+                  <p class="xs muted">No refusals in this period.</p>
+                }
+                <div class="row an-mini small">
+                  <span>Avg answer <strong class="tnum">{{ num(d.chat.avgAnswerTokens) }} tok</strong></span>
+                  <span>Avg time <strong class="tnum">{{ ms(d.chat.avgAnswerLatencyMs) }}</strong></span>
+                </div>
+              </div>
+            }
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Retrieval score</div>
+              <div class="card-subtitle">How well the best excerpt matched each question</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="an-hist" role="img" aria-label="Top score distribution">
+              @for (b of bars(d.chat.scoreBuckets); track b.key; let i = $index) {
+                <div class="an-hist-col" [title]="b.key + ': ' + b.count">
+                  <span class="xs tnum an-hist-n">{{ b.count || '' }}</span>
+                  <i [style.height.%]="b.pct" [class.low]="i < 5"></i>
+                  <span class="an-hist-l">{{ b.key.split('–')[0] }}</span>
+                </div>
+              }
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="grid-3 an-gap">
+        <section class="card">
+          <div class="card-header"><div class="card-title">Analysis modes</div></div>
+          <div class="card-body stack sm">
+            @for (m of d.chat.byMode; track m.key) {
+              <div class="an-kv">
+                <span class="strong">{{ m.key }}</span>
+                <span class="xs muted tnum">{{ m.count }} answer{{ m.count === 1 ? '' : 's' }} · {{ num(m.avgTokens) }} tok · {{ ms(m.avgLatencyMs) }}</span>
+              </div>
+            } @empty {
+              <p class="xs muted">No answers in this period.</p>
+            }
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-header"><div class="card-title">Where chats come from</div></div>
+          <div class="card-body stack sm">
+            @for (s of d.chat.bySource; track s.key) {
+              <div class="an-kv">
+                <span class="strong">{{ s.key }}</span>
+                <span class="xs muted tnum">{{ s.sessions }} session{{ s.sessions === 1 ? '' : 's' }} · {{ s.messages }} message{{ s.messages === 1 ? '' : 's' }}</span>
+              </div>
+            } @empty {
+              <p class="xs muted">No sessions in this period.</p>
+            }
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-header"><div class="card-title">Messages per session</div></div>
+          <div class="card-body">
+            @for (r of bars(d.chat.sessionLengths); track r.key) {
+              <div class="hbar"><span class="hbar-key">{{ r.key }}</span><div class="hbar-track"><i [style.width.%]="r.pct"></i></div><span class="hbar-val tnum">{{ r.count }}</span></div>
+            }
+          </div>
+        </section>
+      </div>
+
+      <!-- Status codes + knowledge -->
+      <div class="grid-2 an-gap">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">HTTP status &amp; error codes</div>
+              <div class="card-subtitle">Every Gemini call by outcome</div>
+            </div>
+          </div>
+          <div class="card-body">
+            @for (r of bars(d.byStatus); track r.key) {
+              <div class="hbar"><span class="hbar-key mono truncate" [title]="r.key">{{ r.key }}</span><div class="hbar-track"><i [class.tone-bad]="!r.key.startsWith('2')" [style.width.%]="r.pct"></i></div><span class="hbar-val tnum">{{ num(r.count) }}</span></div>
+            } @empty {
+              <p class="xs muted">No requests in this period.</p>
+            }
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Knowledge ingestion</div>
+              <div class="card-subtitle">{{ d.knowledge.uploads }} uploads in this period</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="an-tiles">
+              <div class="an-tile"><span class="xs muted">Pages</span><strong class="tnum">{{ num(d.knowledge.pages) }}</strong></div>
+              <div class="an-tile"><span class="xs muted">OCR pages</span><strong class="tnum">{{ num(d.knowledge.ocrPages) }}</strong></div>
+              <div class="an-tile"><span class="xs muted">Skipped</span><strong class="tnum">{{ num(d.knowledge.skippedPages) }}</strong></div>
+              <div class="an-tile"><span class="xs muted">Chunks</span><strong class="tnum">{{ num(d.knowledge.chunks) }}</strong></div>
+              <div class="an-tile"><span class="xs muted">Total size</span><strong class="tnum">{{ bytes(d.knowledge.totalBytes) }}</strong></div>
+              <div class="an-tile"><span class="xs muted">Avg file</span><strong class="tnum">{{ bytes(d.knowledge.avgBytes) }}</strong></div>
+            </div>
+            <div class="grid-2 an-sub">
+              <div>
+                <div class="section-label an-sub">Upload status</div>
+                @for (r of bars(d.knowledge.byStatus); track r.key) {
+                  <div class="hbar"><span class="hbar-key truncate">{{ r.key }}</span><div class="hbar-track"><i [style.width.%]="r.pct"></i></div><span class="hbar-val tnum">{{ r.count }}</span></div>
+                } @empty {
+                  <p class="xs muted">No uploads.</p>
+                }
+              </div>
+              <div>
+                <div class="section-label an-sub">Embedding mode</div>
+                @for (r of bars(d.knowledge.byEmbeddingMode); track r.key) {
+                  <div class="hbar"><span class="hbar-key truncate">{{ r.key }}</span><div class="hbar-track"><i [style.width.%]="r.pct"></i></div><span class="hbar-val tnum">{{ r.count }}</span></div>
+                } @empty {
+                  <p class="xs muted">No uploads.</p>
+                }
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="card an-gap">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Knowledge per project</div>
+            <div class="card-subtitle">Current totals, all time</div>
+          </div>
+        </div>
+        @if (d.knowledge.perProject.length) {
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Project</th><th class="num">Documents</th><th class="num">Chunks</th><th class="num">Images</th></tr></thead>
+              <tbody>
+                @for (p of d.knowledge.perProject; track p.key) {
+                  <tr>
+                    <td class="fill"><span class="cell-title cell-url" [title]="p.label">{{ p.label }}</span><span class="cell-sub mono">{{ p.key }}</span></td>
+                    <td class="num tnum">{{ p.documents }}</td>
+                    <td class="num tnum">{{ num(p.chunks) }}</td>
+                    <td class="num tnum">{{ p.images }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <div class="card-body"><p class="small muted">No documents yet.</p></div>
+        }
+      </section>
+
+      <!-- Recent errors -->
+      <section class="card an-gap">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Recent failed calls</div>
+            <div class="card-subtitle">Latest 50 in this period</div>
+          </div>
+          <span class="pill" [class.danger]="d.recentErrors.length" [class.success]="!d.recentErrors.length"><span class="dot"></span>{{ d.recentErrors.length }} failed</span>
+        </div>
+        @if (d.recentErrors.length) {
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>When</th><th>Project</th><th>Operation</th><th>Model</th><th>Status</th><th>Error</th><th class="num">Latency</th></tr></thead>
+              <tbody>
+                @for (e of d.recentErrors; track $index) {
+                  <tr>
+                    <td class="nowrap small">{{ time(e.createdAt) }}</td>
+                    <td class="nowrap"><span class="code-chip">{{ e.projectCode ?? '—' }}</span></td>
+                    <td class="nowrap small">{{ e.operation }}</td>
+                    <td class="nowrap small mono">{{ e.modelId }}</td>
+                    <td><span class="pill danger">{{ e.httpStatus }}</span></td>
+                    <td class="fill"><span class="cell-url mono xs" [title]="e.errorCode ?? ''">{{ e.errorCode ?? '—' }}</span></td>
+                    <td class="num tnum small">{{ ms(e.latencyMs) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <div class="card-body"><p class="small muted">No failed calls. Everything succeeded in this period.</p></div>
+        }
+      </section>
+    </div>
+  } @else {
+    <div class="card an-gap">
+      <app-empty-state icon="alert" title="Analytics could not be loaded" description="The API did not answer. Check that it is running, then try again.">
+        <button type="button" class="btn btn-secondary" (click)="load()"><app-icon name="refresh" [size]="14" /> Retry</button>
+      </app-empty-state>
+    </div>
+  }
+</div>

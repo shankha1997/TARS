@@ -6,12 +6,13 @@ import { LayoutService } from '../../../core/services/layout.service';
 import { SetupStatusService } from '../../../core/services/setup-status.service';
 import { AiOnboardingComponent } from '../../shared/components/ai-onboarding-banner/ai-onboarding-banner.component';
 import { ModalComponent } from '../../shared/components/modal/modal.component';
+import { CommandPaletteComponent } from '../command-palette/command-palette.component';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 import { TopbarComponent } from '../topbar/topbar.component';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, SidebarComponent, TopbarComponent, AiOnboardingComponent, ModalComponent],
+  imports: [RouterOutlet, SidebarComponent, CommandPaletteComponent, TopbarComponent, AiOnboardingComponent, ModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'layout.closeNav()' },
   templateUrl: './shell.component.html',

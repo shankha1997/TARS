@@ -1,6 +1,6 @@
 <div class="page">
   <div class="page-intro">
-    <h1>AI Settings &amp; Usage</h1>
+    <h1>AI Settings &amp; <span class="gradient-text">Usage</span></h1>
     <p>Manage your DPAPI-encrypted Gemini API key, configure model/analysis defaults and quota limits, inspect live remaining usage, and verify Qdrant Cloud connectivity.</p>
   </div>
 
@@ -371,6 +371,7 @@
               <button type="button" class="btn btn-ghost btn-icon btn-sm" (click)="reloadUsage()" aria-label="Refresh usage">
                 <app-icon name="refresh" [size]="14" />
               </button>
+              <a class="btn btn-tonal btn-sm" routerLink="/analytics"><app-icon name="zap" [size]="13" /> Full analytics</a>
             </div>
           </div>
 

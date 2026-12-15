@@ -1,5 +1,6 @@
 <app-sidebar class="sidebar" [class.open]="layout.navOpen()" />
 <div class="nav-backdrop" [class.open]="layout.navOpen()" (click)="layout.closeNav()"></div>
+<app-command-palette />
 <div class="panel">
   <app-topbar />
   <main #scroller class="content">

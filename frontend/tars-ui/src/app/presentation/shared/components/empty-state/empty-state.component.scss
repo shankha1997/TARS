@@ -4,9 +4,10 @@
   border-radius: 16px;
   display: grid;
   place-items: center;
-  background: var(--accent-soft);
+  background: var(--hero-bg);
   border: 1px solid var(--accent-border);
-  margin-bottom: 14px;
+  box-shadow: var(--shadow-accent);
+  margin-bottom: 16px;
 }
 
 .brand-mark {

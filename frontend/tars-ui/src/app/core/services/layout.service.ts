@@ -4,6 +4,8 @@ import { Injectable, signal } from '@angular/core';
 export class LayoutService {
   /** Mobile/narrow sidebar visibility. */
   readonly navOpen = signal(false);
+  /** Command palette (Ctrl/⌘ + K) visibility. */
+  readonly paletteOpen = signal(false);
 
   toggleNav(): void {
     this.navOpen.update(v => !v);
@@ -11,5 +13,13 @@ export class LayoutService {
 
   closeNav(): void {
     this.navOpen.set(false);
+  }
+
+  openPalette(): void {
+    this.paletteOpen.set(true);
+  }
+
+  closePalette(): void {
+    this.paletteOpen.set(false);
   }
 }

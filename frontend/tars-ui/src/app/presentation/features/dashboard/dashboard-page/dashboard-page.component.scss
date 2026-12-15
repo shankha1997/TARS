@@ -5,6 +5,8 @@
 }
 
 .strip-cell {
+  position: relative;
+  background: radial-gradient(220px 120px at 0% 0%, var(--tone-soft), transparent 75%);
   padding: 16px 18px;
   border-right: 1px solid var(--border);
   min-width: 0;
@@ -48,6 +50,8 @@
 }
 
 .proj-card {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -101,5 +105,82 @@
 
   .strip-cell:last-child {
     border-bottom: 0;
+  }
+}
+
+.strip-cell::before,
+.proj-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--tone);
+}
+
+.proj-initial {
+  width: 38px;
+  height: 38px;
+  font: 800 16px var(--font-display);
+  text-transform: uppercase;
+}
+
+.section-heading {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+/* Bento grid: hero + live status side by side, KPIs and projects full width */
+.bento {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+  align-content: start;
+}
+
+.bento > * {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.bento > .page-intro {
+  grid-column: span 7;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.bento > .status-strip {
+  grid-column: span 5;
+  grid-template-columns: 1fr 1fr;
+}
+
+.bento .strip-cell:nth-child(2) {
+  border-right: 0;
+}
+
+.bento .quota-cell {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--border);
+}
+
+.bento > .launch-section {
+  margin-top: 8px;
+}
+
+@media (max-width: 1180px) {
+  .bento > .page-intro,
+  .bento > .status-strip {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 600px) {
+  .bento > .status-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .bento .strip-cell {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
   }
 }

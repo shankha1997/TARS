@@ -1,0 +1,44 @@
+<div class="overlay-backdrop palette-backdrop" [class.open]="layout.paletteOpen()" (click)="layout.closePalette()"></div>
+@if (layout.paletteOpen()) {
+  <div class="palette fade-in" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div class="palette-search">
+      <app-icon name="search" [size]="18" />
+      <input
+        #input
+        class="palette-input"
+        type="text"
+        placeholder="Search pages and actions…"
+        aria-label="Search pages and actions"
+        [value]="query()"
+        (input)="setQuery($any($event.target).value)"
+      />
+      <kbd class="kbd">Esc</kbd>
+    </div>
+    <ul class="palette-list" role="listbox" aria-label="Results">
+      @for (item of results(); track item.label; let i = $index) {
+        <li>
+          <button
+            type="button"
+            class="palette-item"
+            role="option"
+            [attr.aria-selected]="i === cursor()"
+            [class.active]="i === cursor()"
+            (mouseenter)="cursor.set(i)"
+            (click)="pick(item)"
+          >
+            <span class="icon-tile palette-icon"><app-icon [name]="item.icon" [size]="16" /></span>
+            <span class="grow truncate">{{ item.label }}</span>
+            <span class="xs muted">{{ item.hint }}</span>
+          </button>
+        </li>
+      } @empty {
+        <li class="palette-empty small muted">Nothing matches “{{ query() }}”.</li>
+      }
+    </ul>
+    <div class="palette-foot xs muted">
+      <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> move</span>
+      <span><kbd class="kbd">Enter</kbd> open</span>
+      <span><kbd class="kbd">Ctrl</kbd><kbd class="kbd">K</kbd> toggle</span>
+    </div>
+  </div>
+}

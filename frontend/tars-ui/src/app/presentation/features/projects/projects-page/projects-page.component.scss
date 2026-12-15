@@ -27,12 +27,18 @@
 }
 
 .proj-card {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 
-.proj-card:hover {
-  border-color: var(--border-hover);
+.proj-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--tone);
 }
 
 .proj-card-body {
@@ -53,10 +59,10 @@
   border-radius: var(--r-sm);
   display: grid;
   place-items: center;
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-border);
-  color: var(--accent);
-  font: 700 14px var(--font-display);
+  background: var(--tone-soft);
+  border: 1px solid var(--tone-soft);
+  color: var(--tone);
+  font: 800 15px var(--font-display);
   letter-spacing: -0.02em;
   flex: none;
 }
@@ -184,8 +190,8 @@
 }
 
 .proj-add-card:hover {
-  border-color: var(--accent-border);
-  background: var(--accent-softer);
+  border-color: var(--accent);
+  background: var(--accent-gradient-soft);
 }
 
 .proj-add-icon {
@@ -194,9 +200,9 @@
   border-radius: var(--r-md);
   display: grid;
   place-items: center;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  color: var(--accent);
+  background: var(--accent-gradient);
+  color: var(--on-accent);
+  box-shadow: var(--shadow-accent);
 }
 
 .proj-add-title {

@@ -1,19 +1,54 @@
+/* Glass icon rail. Collapsed to --rail-w; the shell widens it on hover/focus,
+   and :host(:hover)/:host(:has(:focus-visible)) reveal labels. Always open on mobile. */
 :host {
   display: flex;
   flex-direction: column;
-  height: 100%;
-  padding: 14px 12px 12px;
   gap: 2px;
-  background: var(--chrome);
-  overflow-y: auto;
+  padding: 14px 12px 12px;
+  color: var(--ink);
+  background: var(--sidebar-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
   overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+:host::-webkit-scrollbar {
+  display: none;
+}
+
+/* Text that only shows while the rail is open */
+.brand-text,
+.nav-label,
+.group-label,
+.setup,
+.env {
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
+  white-space: nowrap;
+}
+
+.setup,
+.env {
+  visibility: hidden;
+}
+
+:host(:hover) :is(.brand-text, .nav-label, .group-label, .setup, .env),
+:host(:has(:focus-visible)) :is(.brand-text, .nav-label, .group-label, .setup, .env) {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 60ms;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 8px 16px;
+  gap: 12px;
+  padding: 2px 0 14px 4px;
   color: var(--ink);
   text-decoration: none;
   border-radius: var(--r-sm);
@@ -29,11 +64,15 @@
 }
 
 .logo {
-  width: 36px;
-  height: 36px;
+  width: 42px;
+  height: 42px;
   flex: none;
   object-fit: contain;
-  filter: drop-shadow(0 3px 10px var(--accent-glow));
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--accent-gradient-soft);
+  border: 1px solid var(--accent-border);
+  box-shadow: 0 0 24px var(--accent-glow);
 }
 
 .brand-text {
@@ -43,36 +82,44 @@
 .brand-name {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 17px;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+  font-size: 19px;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
 }
 
 .brand-sub {
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--ink-3);
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .group-label {
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--ink-3);
-  padding: 14px 10px 6px;
+  color: var(--ink-4);
+  padding: 12px 10px 6px;
 }
 
+.nav-item:nth-of-type(1) { --tone: var(--blue); --tone-soft: var(--blue-soft); }
+.nav-item:nth-of-type(2) { --tone: var(--violet); --tone-soft: var(--violet-soft); }
+.nav-item:nth-of-type(3) { --tone: var(--pink); --tone-soft: var(--pink-soft); }
+.nav-item:nth-of-type(4) { --tone: var(--teal); --tone-soft: var(--teal-soft); }
+.nav-item:nth-of-type(5) { --tone: var(--amber); --tone-soft: var(--amber-soft); }
+.nav-item:nth-of-type(6) { --tone: var(--green); --tone-soft: var(--green-soft); }
+.nav-item:nth-of-type(7) { --tone: var(--violet); --tone-soft: var(--violet-soft); }
+
 .nav-item {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 36px;
-  margin-bottom: 2px;
-  padding: 0 10px;
-  border-radius: var(--r-sm);
+  gap: 12px;
+  height: 44px;
+  margin-bottom: 4px;
+  padding: 0 10px 0 6px;
+  border-radius: 14px;
   color: var(--ink-2);
   font-weight: 500;
   font-size: 13.5px;
@@ -81,8 +128,19 @@
   transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
 
+.nav-item app-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: var(--tone);
+  background: var(--tone-soft);
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+
 .nav-item:hover {
-  background: var(--surface);
+  background: var(--surface-hover);
   color: var(--ink);
   text-decoration: none;
 }
@@ -93,38 +151,62 @@
 }
 
 .nav-item.active {
-  background: var(--surface);
   color: var(--ink);
   font-weight: 600;
-  border-color: var(--border);
-  box-shadow: var(--shadow-card);
+  background: var(--accent-gradient-soft);
+  border-color: var(--accent-border);
 }
 
 .nav-item.active app-icon {
-  color: var(--accent);
+  background: var(--accent-gradient);
+  color: var(--on-accent);
+  box-shadow: 0 0 18px var(--accent-glow);
+}
+
+/* Count: a corner badge on the icon while collapsed, right-aligned when open */
+.nav-item .count-badge {
+  position: absolute;
+  left: 28px;
+  top: 2px;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 5px;
+  font-size: 10px;
+  line-height: 16px;
+  background: var(--surface-solid);
+  border: 1px solid var(--border-hover);
+  color: var(--ink-2);
+  transition: left var(--dur) var(--ease-out), top var(--dur) var(--ease-out);
+}
+
+:host(:hover) .nav-item .count-badge,
+:host(:has(:focus-visible)) .nav-item .count-badge {
+  left: calc(100% - 34px);
+  top: 13px;
 }
 
 .nav-item.active .count-badge {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--accent-gradient);
+  border-color: transparent;
+  color: var(--on-accent);
 }
 
 .setup {
-  border: 1px solid var(--border);
+  border: 1px solid var(--accent-border);
   border-radius: var(--r-md);
   padding: 12px;
   margin: 8px 0;
-  background: var(--surface);
+  background: var(--accent-gradient-soft);
 }
 
 .setup-title {
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .progress {
-  height: 4px;
-  border-radius: 4px;
+  height: 6px;
+  border-radius: var(--r-full);
   background: var(--subtle-2);
   margin: 8px 0 10px;
   overflow: hidden;
@@ -134,7 +216,7 @@
   display: block;
   height: 100%;
   background: var(--accent-gradient);
-  border-radius: 4px;
+  border-radius: var(--r-full);
   transition: width 0.3s var(--ease);
 }
 
@@ -162,7 +244,7 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  border: 1.5px solid var(--border-hover);
+  border: 1.5px solid var(--border-strong);
   display: grid;
   place-items: center;
   flex: none;
@@ -178,5 +260,54 @@
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
-  padding: 8px 4px 2px;
+  padding: 10px 4px 2px;
+  border-top: 1px solid var(--border);
+  margin-top: 6px;
+}
+
+/* Collapsed rail: a status dot stands in for the env pills */
+.rail-status {
+  align-self: center;
+  width: 10px;
+  height: 10px;
+  margin-top: 8px;
+  border-radius: 50%;
+  background: var(--success-dot);
+  box-shadow: 0 0 0 4px var(--success-bg), 0 0 14px var(--success-dot);
+  flex: none;
+}
+
+.rail-status.off {
+  background: var(--danger-dot);
+  box-shadow: 0 0 0 4px var(--danger-bg), 0 0 14px var(--danger-dot);
+}
+
+:host(:hover) .rail-status,
+:host(:has(:focus-visible)) .rail-status {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  :host {
+    border-radius: 0 var(--r-lg) var(--r-lg) 0;
+    border-left: 0;
+  }
+
+  .brand-text,
+  .nav-label,
+  .group-label,
+  .setup,
+  .env {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .nav-item .count-badge {
+    left: calc(100% - 34px);
+    top: 13px;
+  }
+
+  .rail-status {
+    display: none;
+  }
 }

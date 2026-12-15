@@ -56,6 +56,14 @@ export const routes: Routes = [
           )
       },
       {
+        path: 'analytics',
+        title: 'Analytics · TARS',
+        loadComponent: () =>
+          import('./presentation/features/analytics/analytics-page/analytics-page.component').then(
+            m => m.AnalyticsPageComponent
+          )
+      },
+      {
         path: 'settings',
         title: 'AI Settings & Usage · TARS',
         loadComponent: () =>

@@ -48,6 +48,7 @@ public static class DependencyInjection
         services.AddSingleton<IBrdUploadRepository, BrdUploadRepository>();
         services.AddSingleton<IChatHistoryRepository, ChatHistoryRepository>();
         services.AddSingleton<IUsageRepository, UsageRepository>();
+        services.AddSingleton<IAnalyticsRepository, AnalyticsRepository>();
         services.AddSingleton<IDashboardRepository, DashboardRepository>();
 
         // Security & Token Services

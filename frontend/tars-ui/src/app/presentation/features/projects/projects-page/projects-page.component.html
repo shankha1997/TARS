@@ -1,6 +1,6 @@
 <div class="page">
   <div class="page-intro">
-    <h1>Projects &amp; Chatbot APIs</h1>
+    <h1>Projects &amp; <span class="gradient-text">Chatbot APIs</span></h1>
     <p>Create isolated AI chatbot endpoints per product or workspace. Each project gets its own API key, strictness threshold, visual settings, and REST/SSE routes.</p>
   </div>
 
@@ -81,9 +81,9 @@
         </app-empty-state>
       </div>
     } @else {
-      <div class="proj-grid">
+      <div class="proj-grid tone-cycle">
         @for (p of filteredProjects(); track p.projectId) {
-          <article class="card proj-card fade-in">
+          <article class="card lift proj-card fade-in">
             <div class="card-body proj-card-body">
               <!-- Card Top Identity & Quick Actions -->
               <div class="row top between">

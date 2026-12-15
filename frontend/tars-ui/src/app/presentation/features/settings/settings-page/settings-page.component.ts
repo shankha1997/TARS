@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { errorMessage } from '../../../../core/interceptors/http-error.interceptor';
 import { ConfirmService } from '../../../../core/services/confirm.service';
 import { usePage } from '../../../../core/services/page.service';
@@ -22,7 +23,7 @@ import { TimeAgoPipe } from '../../../shared/pipes/time-ago.pipe';
 
 @Component({
   selector: 'app-settings-page',
-  imports: [FormsModule, IconComponent, SkeletonComponent, TimeAgoPipe],
+  imports: [FormsModule, RouterLink, IconComponent, SkeletonComponent, TimeAgoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings-page.component.html',
   styleUrl: './settings-page.component.scss'

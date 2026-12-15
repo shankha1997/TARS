@@ -308,6 +308,8 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ChatMessages_Session'
     CREATE INDEX IX_ChatMessages_Session ON dbo.ChatMessages(SessionId, CreatedAt ASC);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ApiUsageLogs_Created_Model')
     CREATE INDEX IX_ApiUsageLogs_Created_Model ON dbo.ApiUsageLogs(CreatedAt DESC, ModelId);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ChatMessages_Created')
+    CREATE INDEX IX_ChatMessages_Created ON dbo.ChatMessages(CreatedAt) INCLUDE (SessionId, Role);
 GO
 
 SELECT N'Schema ready' AS Result,

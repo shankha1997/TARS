@@ -6,3 +6,4 @@ export * from './vector.model';
 export * from './dashboard.model';
 export * from './usage.model';
 export * from './chat.model';
+export * from './analytics.model';

@@ -217,3 +217,25 @@ Tick a box only after the checks named in `.claude/rules/02-guardrails.md` pass.
 ## Chat follow-ups keep the conversation topic (2026-12-15)
 - [x] Short follow-ups stay on the conversation's documents; test 124/124
 - [ ] Re-ask the reported conversation live in the Playground
+
+## Aurora UI redesign (2026-12-15)
+- [x] Aurora tokens (light + dark), tones, hero, glass in `styles.scss`
+- [x] Shell: floating dark sidebar, glass top bar, aurora panel
+- [x] Dashboard, Projects, Knowledge Base, Playground, History, Settings restyled
+- [x] `npm run build` passes; screens checked in the browser at 1366 px (light + dark) and 375 px
+- [ ] Restyle HTML emails and the HRMS integration kit to match Aurora
+
+## Analytics page (spec analytics-page.md)
+- [x] Backend: read-only `dbo.usp_Analytics_Get` (`sp_Analytics.sql`, in `deploy-procedures.sql`, deployed twice) + `IX_ChatMessages_Created` in `schema.sql`
+- [x] Backend: `GET /api/analytics` (controller, service, repository, DTOs) + `AnalyticsMath` with xUnit tests; build and tests pass
+- [x] Backend: endpoint called over HTTP after the API restart (7 days: 73 requests, matches the SQL count; `days=1` hourly; `days=5` → 400)
+- [x] UI: `/analytics` page, sidebar entry, palette entry, AI Settings link; `npm run build` passes; checked at 1366 px and 375 px, light + dark
+- [ ] Compare per-project totals with `tars_sql_query` for a project that has usage
+
+## Nebula Glass redesign (2026-12-15)
+- [x] Nebula tokens (dark + Pearl light), glass surfaces, nebula backdrop, Sora display font
+- [x] Glass icon rail (hover/keyboard expand), floating command bar, Ctrl/Cmd+K command palette
+- [x] Bento dashboard; every screen restyled through shared classes
+- [x] `npm run build` passes; screens checked at 1366 px (light + dark) and 375 px
+- [ ] Install vitest + jsdom (needs owner approval) so `ng test` runs
+- [ ] Restyle HTML emails and the HRMS integration kit to match

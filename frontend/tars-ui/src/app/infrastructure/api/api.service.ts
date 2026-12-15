@@ -3,6 +3,8 @@ import {
   AiKeyValidationResult,
   AiSettings,
   AiSettingsUpdate,
+  Analytics,
+  AnalyticsDays,
   BatchBrdUploadResult,
   BrdUpload,
   BrdUploadResult,
@@ -26,6 +28,7 @@ import {
   VectorTokenValidate,
   VectorVerifyResult
 } from '../../domain/models';
+import { AnalyticsApiService } from './analytics-api.service';
 import { ApiClientService } from './api-client.service';
 import { ChatApiService, ChatStreamHandlers } from './chat-api.service';
 import { DashboardApiService } from './dashboard-api.service';
@@ -44,6 +47,7 @@ export class ApiService {
   private readonly dashboardApi = inject(DashboardApiService);
   private readonly settingsApi = inject(SettingsApiService);
   private readonly usageApi = inject(UsageApiService);
+  private readonly analyticsApi = inject(AnalyticsApiService);
   private readonly projectsApi = inject(ProjectsApiService);
   private readonly vectorApi = inject(VectorApiService);
   private readonly documentsApi = inject(DocumentsApiService);
@@ -70,6 +74,11 @@ export class ApiService {
   }
   usageSummary(projectId?: number | null, days = 7): Promise<UsageSummary> {
     return this.usageApi.usageSummary(projectId, days);
+  }
+
+  // Analytics
+  analytics(days: AnalyticsDays, projectId?: number | null): Promise<Analytics> {
+    return this.analyticsApi.analytics(days, projectId);
   }
 
   // Projects & Keys

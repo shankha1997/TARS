@@ -1,16 +1,61 @@
+/* Nebula backdrop: drifting blurred mesh + faint dot grid behind everything */
 :host {
+  position: relative;
   display: flex;
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
   background: var(--chrome);
+  isolation: isolate;
 }
 
+:host::before {
+  content: '';
+  position: absolute;
+  inset: -25%;
+  z-index: -2;
+  background:
+    radial-gradient(32% 38% at 18% 22%, var(--mesh-a), transparent 70%),
+    radial-gradient(30% 34% at 82% 14%, var(--mesh-b), transparent 70%),
+    radial-gradient(34% 36% at 62% 88%, var(--mesh-c), transparent 70%),
+    radial-gradient(26% 30% at 8% 86%, var(--mesh-b), transparent 70%);
+  filter: blur(48px);
+  animation: nebula-drift 28s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+:host::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 0%, black, transparent 75%);
+  pointer-events: none;
+}
+
+@keyframes nebula-drift {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  50% { transform: translate3d(4%, -3%, 0) rotate(6deg) scale(1.06); }
+  100% { transform: translate3d(-4%, 3%, 0) rotate(-5deg) scale(1.02); }
+}
+
+/* Icon rail: overlays the page when it expands, so nothing shifts */
 .sidebar {
-  flex: none;
-  width: var(--sidebar-w);
-  height: 100%;
+  position: absolute;
+  top: var(--panel-gap);
+  bottom: var(--panel-gap);
+  left: var(--panel-gap);
+  width: var(--rail-w);
   z-index: 40;
+  transition: width var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease);
+}
+
+.sidebar:hover,
+.sidebar:has(:focus-visible) {
+  width: var(--rail-open-w);
+  box-shadow: var(--shadow-overlay);
 }
 
 .panel {
@@ -19,11 +64,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  margin: var(--panel-gap) var(--panel-gap) var(--panel-gap) 0;
-  background: var(--canvas);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-card);
+  margin: var(--panel-gap) var(--panel-gap) 0 calc(var(--rail-w) + var(--panel-gap) * 2);
 }
 
 .content {
@@ -40,11 +81,17 @@
 }
 
 @media (max-width: 1024px) {
-  .sidebar {
+  .sidebar,
+  .sidebar:hover,
+  .sidebar:has(:focus-visible) {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: var(--sidebar-w);
     position: fixed;
-    inset: 0 auto 0 0;
-    transform: translateX(-100%);
+    transform: translateX(-104%);
     visibility: hidden;
+    box-shadow: none;
     transition: transform var(--dur) var(--ease-out), visibility 0s linear var(--dur);
   }
 
@@ -57,9 +104,6 @@
 
   .panel {
     margin: 0;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
   }
 
   .nav-backdrop {

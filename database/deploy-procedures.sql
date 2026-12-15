@@ -14,6 +14,7 @@
 :r database\stored-procedures\sp_ChatHistory.sql
 :r database\stored-procedures\sp_Usage.sql
 :r database\stored-procedures\sp_Dashboard.sql
+:r database\stored-procedures\sp_Analytics.sql
 GO
 
 SELECT N'Stored procedures deployed' AS Result,

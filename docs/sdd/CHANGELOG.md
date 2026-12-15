@@ -1,5 +1,49 @@
 # CHANGELOG.md
 
+## 2026-12-15 (latest) — "Nebula Glass" redesign + Analytics page UI
+
+**Why:** the owner found Aurora "basic and normal" and asked for something modern (chose Nebula Glass), plus a detailed analytics page for every usage attribute (spec `specs/analytics-page.md`, approved).
+
+**Changed — design** (`docs/DESIGN.md` rewritten)
+- `styles.scss`: Nebula token set for dark and light "Pearl": translucent glass surfaces, opaque `--surface-solid` for drawers, modals and `<option>`s, neon cyan → violet → pink gradient, mesh and grid tokens, fuchsia focus ring, Sora display font (`index.html`). KPI cards go 2-up below 600 px.
+- Shell: drifting nebula backdrop; glass icon rail that expands on hover or keyboard focus as an overlay (`.on-dark` sidebar scope removed); floating glass command bar with a search pill.
+- New `layout/command-palette` (Ctrl/⌘ + K): jump to any page, create a project, upload documents, toggle theme. `LayoutService.paletteOpen`.
+- Dashboard: bento grid (hero beside live status, KPIs, projects).
+- `angular.json`: component-style warning budget 4 kB → 6 kB (the rail's styles are 5.2 kB).
+
+**Added — Analytics UI**
+- `/analytics` page (sidebar "Analytics", palette, and a "Full analytics" link on the AI Settings usage card): period tabs (24 h / 7 / 30 / 90 days) and project filter; 8 KPIs with change vs the previous period; trend chart (requests, stacked prompt/output tokens, latency, errors); weekday × hour heatmap; breakdown by model / operation / project (share, tokens, avg and p95 latency, success); answer quality donut and refusal reasons; retrieval score histogram; analysis modes, sources, messages per session; HTTP status / error codes; knowledge ingestion and per-project totals; latest 50 failed calls. Loading skeletons, per-section empty text, error state with Retry.
+- `domain/models/analytics.model.ts`, `infrastructure/api/analytics-api.service.ts`, `ApiService.analytics()`.
+
+**Verified:** `npm run build` passes with no warnings. API restarted on the new build: `GET /api/analytics?days=7` returned 73 requests (matches the backend's SQL count), `days=1` returned 24 hourly buckets, `days=5` returned 400. In the browser with real data: every analytics section at 1366 px in light and dark, 24 h + Tokens view; Dashboard (light and dark), History (dark), command palette (open, filter), expanded rail. At 375 px: analytics in light and dark, and a script found no horizontal overflow on all 7 routes. No console errors apart from the API restart window.
+**Not verified:** unit tests (`ng test` needs vitest and jsdom, which are not installed); the project filter against a project with usage (project 1 has none); drawers and modals opened in the new theme; Safari/Firefox (Safari needs `backdrop-filter` support, present since 18).
+
+## 2026-12-15 — Analytics backend
+
+**Why:** the Analytics page (spec `specs/analytics-page.md`) needs every usage attribute in one call.
+
+**Added** (backend only; the UI is in progress separately)
+- `GET /api/analytics?days=1|7|30|90&projectId=` (`AnalyticsController` → `AnalyticsService` → `AnalyticsRepository`); 400 for any other `days`. Buckets and heatmap use the server's local time.
+- Read-only `dbo.usp_Analytics_Get` (`database/stored-procedures/sp_Analytics.sql`, listed in `deploy-procedures.sql`): 14 result sets read with `QueryMultiple`.
+- `AnalyticsMath` (`Tars.Application/Common`): window and previous-period maths, bucket zero-fill, score and session-length buckets; `AnalyticsMathTests`.
+- `schema.sql`: index `IX_ChatMessages_Created`. `ApiUsageLogs` already has `IX_ApiUsageLogs_Created_Model` (CreatedAt first), so no new index there.
+
+**Verified:** `sp_Analytics.sql` and `schema.sql` each run twice on `localhost\MSSQLSERVER01`; the procedure for the last 7 days returned 73 requests, matching a direct count. `dotnet build` (temp output) and `dotnet test` 142/142 pass. **Not verified:** the endpoint over HTTP (the running API was not restarted).
+
+## 2026-12-15 (later) — "Aurora" UI redesign
+
+**Why:** the owner found the UI plain and asked for a colourful SaaS look, dropping the Sushi design.
+
+**Changed** (visual only; no behaviour or API change)
+- `styles.scss`: new Aurora token set for light and dark: violet → magenta → orange brand gradient, six categorical tones, aurora wash, glass, hero tokens, `--border-strong` (was used but undefined). Shared classes restyled: page hero banner (`.page-intro`), toned KPI cards, `.icon-tile`, `.tone-*`/`.tone-cycle`, `.card.lift`, gradient tabs/switches/step numbers, drawer stripe, toast edges, chat bubbles, gradient empty-state tile.
+- Shell: floating always-dark sidebar (`.on-dark` scope) with colour-coded nav icons and a gradient active state; frosted top bar with a gradient hairline; content panel on an aurora wash.
+- Screens: gradient last word in each page title; toned project cards and emblems (Dashboard, Projects), toned document icons (Knowledge Base), toned starter cards and glass header (Playground), gradient active session (History).
+- `index.html`: Plus Jakarta Sans replaces Space Grotesk as the display font.
+- `docs/DESIGN.md` rewritten for Aurora.
+
+**Verified:** `npm run build` passes with no warnings. In the browser (API running, real data), checked the Dashboard, Projects, Knowledge Base, Playground, History and Settings screens at 1366 px in light and dark. At 375 px: dashboard (dark), Playground with the nav drawer open, and Projects (light). A script found no horizontal overflow on any of the six routes at 375 px. No console errors.
+**Not verified:** every screen at 375 px in both themes by eye; modals and drawers opened; Safari/Firefox.
+
 ## 2026-12-15 — Chat follow-ups keep the conversation topic
 
 **Why:** in the Playground, "What is territory requisition" → "Give me the repro steps to raise one" → "How to approve." answered with Territory Requisition **and** Head Count and Department Transfer approvals. History was loaded, but ranking spread the top slots across every document matching "approve".

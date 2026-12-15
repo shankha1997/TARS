@@ -22,6 +22,7 @@ Authentication on `/chat` and `/chat/stream`: `X-Project-Api-Key: tars_pk_...` (
 | `POST /api/vector/settings/validate` | UI | `{ token?, endpoint?, collectionName? }` | Strictly read-only `GET /collections` probe on candidate or stored settings → `VectorVerifyResultDto` | 200 |
 | `GET /api/vector/verify` · `POST /api/vector/verify` | UI / Probe | — | Strictly read-only Qdrant Cloud `GET /collections` probe → `{ connected, collectionCount, collections[], collectionExists, endpoint, collectionName, errorCategory?, blockedStep?, message? }` | 200 |
 | `GET /api/usage/summary?projectId=&days=7` | UI | optional `projectId`, `days` (1–90) | `{ quotaTier, activeModel, totalRequests, totalTokens, errorCount, avgLatencyMs, models[], dailySeries[], byProject[] }` | 200 |
+| `GET /api/analytics?days=7&projectId=` | UI | `days` one of 1, 7, 30, 90 (1 = last 24 h, hourly); optional `projectId` | `{ range, overview{ current, previous }, series[], heatmap[], byModel[], byOperation[], byProject[], byStatus[], chat{ grounded, refused, reasons[], scoreBuckets[], byMode[], bySource[], sessionLengths[], avgAnswerTokens, avgAnswerLatencyMs }, knowledge{ uploads, byStatus[], pages, ocrPages, skippedPages, chunks, byEmbeddingMode[], totalBytes, avgBytes, perProject[] }, recentErrors[] }` | 200 · 400 |
 
 ## AI Provider Settings (`/api/settings/ai`)
 | Method & Path | Caller | Request | Response | Codes |

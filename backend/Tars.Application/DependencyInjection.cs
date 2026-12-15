@@ -9,6 +9,7 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddSingleton<IUsageTrackingService, UsageTrackingService>();
+        services.AddSingleton<IAnalyticsService, AnalyticsService>();
         services.AddSingleton<IProjectSearchMetaCache, ProjectSearchMetaCache>();
         services.AddSingleton<IRagDocumentService, RagDocumentService>();
         services.AddSingleton<IChatRagService, ChatRagService>();

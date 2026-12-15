@@ -1,37 +1,49 @@
-# DESIGN.md — TARS design system (Sushi)
+# DESIGN.md — TARS design system ("Nebula Glass")
 
-TARS uses **Zomato's Sushi** design language, the same token set as Neemo (`D:\DevelopmentController\src\renderer\styles\tokens.css`). Source of truth in code: `frontend/tars-ui/src/styles.scss`.
+Source of truth in code: `frontend/tars-ui/src/styles.scss`. Replaced Aurora on 2026-12-15 (owner: "make something modern"; chose Nebula Glass over Mono Pro and Neo-Brutal).
 
-## Brand
-- **Logo:** a Sushi-red speech bubble (support conversation) with a bold "T" and an AI spark beside the stem. Files: `docs/brand/tars-logo.svg`, `docs/brand/tars-wordmark.svg`, app copies in `frontend/tars-ui/public/`.
-- **Name:** "TARS". Tagline: "AI support · BRD triage · QA".
-- Clear space around the mark ≥ 25% of its width; never recolour the bubble outside the red ramp; on dark backgrounds use it as is.
+## Idea
+A dark-first premium studio: translucent **glass** panels float over a slowly drifting **nebula** (blurred cyan / violet / pink mesh) and a faint dot grid. A neon cyan → violet → pink gradient marks the brand. Navigation is a slim **glass icon rail** that expands on hover; the top bar is a floating **command bar** with a Ctrl/⌘ + K palette. The dashboard is a **bento** grid. Light theme ("Pearl") is frosted white glass over a pastel mesh.
 
-## Colour (semantic tokens → Sushi primitives)
-| Token | Light | Dark | Use |
-|---|---|---|---|
-| `--chrome` | `#f3f3f3` | `#0e0e0e` | Window behind the sidebar |
-| `--canvas` | `#fafafa` | `#151515` | Content panel |
-| `--surface` | `#ffffff` | `#1c1c1c` | Cards, drawers, inputs |
-| `--ink` / `--ink-2` / `--ink-3` | `#1c1c1c` / `#4f4f4f` / `#727272` | `#f4f4f4` / `#b5b5b5` / `#868686` | Text hierarchy |
-| `--accent` | Sushi red `#e23744` | `#ef4f5f` | Brand, primary action, active nav icon |
-| `--accent-soft` | red 9% | red 16% | Tonal buttons, avatars, active badges |
-| `--focus` | teal `#119199` | `#12a2ab` | Focus rings (never red) |
-| `--success` / `--warning` / `--danger` / `--info` | Sushi green / yellow / red-700 / blue | lighter ramps | Status pills, callouts |
+## Colour tokens
+| Token | Use |
+|---|---|
+| `--chrome` | Window background under the nebula |
+| `--surface` / `--canvas` / `--subtle` / `--subtle-2` | Translucent glass: cards, inputs, wells |
+| `--surface-solid` / `--surface-raised` | Opaque: drawers, modals, palette, native `<option>`s, toasts |
+| `--border` / `--border-hover` / `--border-strong` | Hairlines (white or ink at low alpha) |
+| `--ink` … `--ink-4` | Text hierarchy |
+| `--accent` (cyan), `--accent-2` (violet), `--accent-soft/-softer/-border/-glow` | Brand, tonal buttons, glows |
+| `--accent-gradient` (+ `-hover`, `-soft`) | `btn-primary`, active rail icon, active tab, switches, step numbers, chart bars |
+| `--text-gradient` + `.gradient-text` / `.glow-num` | Page-title accent word, wordmark |
+| `--violet` `--blue` `--pink` `--teal` `--amber` `--green` (+ `-soft`) | Categorical tones |
+| `--focus` / `--focus-ring` | Fuchsia focus ring (never the brand cyan or red) |
+| `--success` `--warning` `--danger` `--info` `--neutral` (+ `-bg/-dot/-border`) | Status pills, callouts, toasts, deltas |
+| `--mesh-a/-b/-c`, `--grid-dot` | Nebula backdrop (shell `::before` / `::after`) |
+| `--glass`, `--glass-blur` | Rail, command bar, sticky playground header |
+| `--hero-bg` / `--hero-orb` | Page hero (`.page-intro`), onboarding panel, brand marks |
+| `--chart-grid` | Chart gridlines |
 
-Status mapping (pills): success = Closed, Passed, Expected behaviour · warning = Awaiting fix, Pending confirm, Needs info · danger = Escalated, Failed, Error, Bug · info = New, Analyzing, Reproducing, Retesting, Read-only · neutral = Change request, Write/destructive, Won't fix.
+## Glass rule
+`backdrop-filter` and `transform` only on the rail, the top bar and overlays. Never on `.panel`, `.content` or `.card`: drawers and modals are `position: fixed` inside page markup and would be trapped. Cards get their glass look from translucent `--surface` over the blurred nebula instead.
+
+## Tones
+`.tone-1`…`.tone-6` set `--tone` / `--tone-soft`; children of `.tone-cycle` and `.stat-grid` cycle through them. Used by `.icon-tile`, stat stripes and glows, project emblems and rail icons.
 
 ## Type
-DM Sans 400/500/600/700 for UI; JetBrains Mono for codes, routes, URLs, cURL, HTTP status. Page title 22/700, card title 14/600, body 14/1.5, small 12.5, labels 11 uppercase +0.07em.
+DM Sans (UI) · Sora (`--font-display`: headings, KPI numbers, wordmark) · JetBrains Mono (codes, routes, chart axes). Page title 30/700, KPI value 30/800 (22 on mobile), card title 14.5/600, body 14/1.55. Never Inter.
 
 ## Shape, depth, motion
-Radius 6 / 8 / 12 / 16 px (`--r-xs…--r-lg`), pills 999 px. Shadows `--shadow-card`, `--shadow-pop`, `--shadow-overlay` (stronger in dark). Motion 150 / 250 ms on Sushi's `cubic-bezier(0.4, 0, 0.2, 1)`; drawers use `--ease-out`. All motion off under `prefers-reduced-motion`.
-
-## Components
-Buttons: `btn-primary` (red gradient, one per screen) · `btn-tonal` (soft red, repeated actions) · `btn-secondary` · `btn-ghost` · `btn-danger` / `btn-danger-solid` · sizes `btn-sm`, `btn-icon`. Also `.card`, `.table` (+ `td.fill`, `.cell-url`), `.pill`, `.code-chip`, `.tabs`/`.tab`, `.callout`, `.kv`, `.stat`, `.drawer`, `.modal`, `.terminal` (always dark), `.empty-state`, `.skeleton`, `.toast`.
+Radius 8 / 12 / 18 / 24 px (`--r-xs…--r-lg`), pills 999 px. Shadows carry a 1 px inner top highlight (glass edge). Nebula drifts over 28 s; cards lift 2–3 px on hover; rail widens in 240 ms. All motion off under `prefers-reduced-motion`.
 
 ## Layout
-Sidebar 248 px on `--chrome`; content panel with 8 px gap, 16 px radius, 1 px border; top bar 60 px, frosted. Page max width 1320 px, padding 28/32 (20/16 on mobile). Breakpoints: 1180 (detail rail stacks), 1024 (sidebar becomes a drawer), 900 (grids stack), 640, 560 (top-bar action becomes icon-only).
+- **Rail:** 76 px, absolutely positioned, widens to 250 px on hover or keyboard focus (`:has(:focus-visible)`) as an overlay, so the page never shifts. Collapsed it shows icon tiles, corner count badges and a status dot. At ≤ 1024 px it becomes the slide-in drawer, always expanded.
+- **Command bar:** floating glass, breadcrumb + search pill (opens the palette) + model status + theme + the page's primary action.
+- **Command palette:** `layout/command-palette`, Ctrl/⌘ + K, arrows, Enter, Esc; pages and global actions.
+- Only `.content` scrolls. Page max width 1380 px. Breakpoints: 1240 (status chip hides), 1180 (bento stacks), 1024 (rail → drawer), 900 (grids stack), 860 (search pill → icon), 600 (KPIs 2-up), 560 (primary action → icon).
 
-## Scrollbars
-One style everywhere: 10 px track, 4 px rounded thumb (`--scrollbar`, hover `--scrollbar-hover`), transparent track; Firefox `scrollbar-width: thin`. Only the content panel scrolls the page; drawers/modals scroll in their body; tab strips scroll without a visible bar.
+## Components
+Buttons: `btn-primary` (brand gradient + glow, the main action of a screen) · `btn-tonal` · `btn-secondary` (glass) · `btn-ghost` · `btn-danger` / `btn-danger-solid`. Also `.page-intro`, `.stat`, `.card` (+ `.lift`), `.icon-tile`, `.kbd`, `.table`, `.pill`, `.code-chip`, `.tabs`/`.tab` (active = gradient pill), `.callout`, `.drawer`, `.modal`, `.terminal`, `.empty-state`, `.skeleton`, `.toast`, chat bubbles.
+
+## Charts (Analytics)
+Inline SVG only (no chart library): area + gradient line with hover dots, stacked bars, donut, histogram, weekday × hour heatmap, horizontal share bars. Colours from tokens via CSS classes (`stop-color`, `fill`, `stroke`).

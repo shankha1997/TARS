@@ -1,7 +1,7 @@
 <a class="brand" routerLink="/dashboard" (click)="layout.closeNav()" aria-label="TARS Command Center">
   <img class="logo" src="tars-logo-192.png" width="36" height="36" alt="TARS Studio Logo" />
   <div class="brand-text">
-    <div class="brand-name">TARS</div>
+    <div class="brand-name gradient-text">TARS</div>
     <div class="brand-sub">Chatbot API Studio</div>
   </div>
 </a>
@@ -12,7 +12,7 @@
     @for (item of group.items; track item.link) {
       <a class="nav-item" [routerLink]="item.link" routerLinkActive="active" (click)="layout.closeNav()">
         <app-icon [name]="item.icon" />
-        <span class="grow truncate">{{ item.label }}</span>
+        <span class="grow truncate nav-label">{{ item.label }}</span>
         @if (item.count?.(); as n) {
           <span class="count-badge">{{ n }}</span>
         }
@@ -43,6 +43,7 @@
   </div>
 }
 
+<span class="rail-status" [class.off]="status.offline()" aria-hidden="true"></span>
 <div class="env">
   @if (status.offline()) {
     <span class="pill danger"><span class="dot"></span>API offline</span>
