@@ -1,0 +1,109 @@
+<div class="me-picker">
+  <button
+    type="button"
+    class="me-trigger"
+    [class.open]="open()"
+    [disabled]="disabled()"
+    [attr.aria-expanded]="open()"
+    aria-haspopup="dialog"
+    aria-label="Select model and analysis effort"
+    [title]="triggerTooltip()"
+    (click)="toggle($event)"
+  >
+    <app-icon [name]="open() ? 'chevronDown' : 'chevronUp'" [size]="12" class="me-chevron" />
+    <span class="me-trigger-label truncate">
+      <span class="me-model-name">{{ activeModelLabel() }}</span>{{ ' ' }}<span class="me-effort-tag">({{ activeEffortLabel() }})</span>
+    </span>
+  </button>
+
+  @if (open()) {
+    <div class="me-popover fade-in" role="dialog" aria-label="Model and analysis effort">
+      <div class="me-section">
+        <div class="row between me-section-head">
+          <span class="section-label">Model</span>
+          <div class="row me-head-right">
+            <span class="xs muted tnum">{{ resolvedModels().length }} available</span>
+            <button
+              type="button"
+              class="btn btn-ghost btn-icon btn-sm me-close"
+              (click)="close()"
+              aria-label="Close model and effort picker"
+            >
+              <app-icon name="x" [size]="12" />
+            </button>
+          </div>
+        </div>
+
+        <div class="me-model-list slim-scroll" role="listbox" aria-label="Chat model">
+          @for (m of resolvedModels(); track m.modelId) {
+            <button
+              type="button"
+              class="me-model-row"
+              role="option"
+              [class.active]="isModelActive(m.modelId)"
+              [attr.aria-selected]="isModelActive(m.modelId)"
+              (click)="pickModel(m.modelId)"
+            >
+              <span class="me-check" aria-hidden="true">
+                @if (isModelActive(m.modelId)) {
+                  <app-icon name="check" [size]="13" />
+                }
+              </span>
+              <span class="me-model-info">
+                <span class="me-model-top">
+                  <span class="me-model-title truncate">{{ m.displayName }}</span>
+                  @if (m.discoveredLive) {
+                    <span class="me-live-tag">Live</span>
+                  }
+                </span>
+                @if (m.tierSummary || m.description) {
+                  <span class="me-model-sub truncate">{{ m.tierSummary || m.description }}</span>
+                }
+              </span>
+              @if (quotaOf(m.modelId); as q) {
+                @if (q.isRateLimited) {
+                  <span class="me-quota danger tnum">
+                    {{ q.cooldownSecondsRemaining > 0 ? q.cooldownSecondsRemaining + 's' : 'Limit' }}
+                  </span>
+                } @else {
+                  <span
+                    class="me-quota tnum"
+                    [class.warn]="q.remainingRpdPercent < 30 && q.remainingRpdPercent >= 10"
+                    [class.danger]="q.remainingRpdPercent < 10"
+                  >
+                    {{ q.remainingRpdPercent }}%
+                  </span>
+                }
+              }
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="me-effort-section">
+        <div class="row between me-section-head">
+          <span class="section-label">Effort</span>
+          <span class="xs muted tnum">{{ activeEffortMeta() }}</span>
+        </div>
+
+        <div class="me-effort-grid" role="radiogroup" aria-label="Analysis effort">
+          @for (opt of effortOptions; track opt.mode) {
+            <button
+              type="button"
+              class="me-effort-btn"
+              role="radio"
+              [class.active]="analysisMode() === opt.mode"
+              [attr.aria-checked]="analysisMode() === opt.mode"
+              [title]="opt.shortDesc"
+              (click)="pickEffort(opt.mode)"
+            >
+              {{ opt.label }}
+            </button>
+          }
+        </div>
+
+        <p class="xs muted me-effort-desc">{{ activeEffortDesc() }}</p>
+      </div>
+    </div>
+  }
+</div>

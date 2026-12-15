@@ -30,6 +30,10 @@ import { DrawerComponent } from '../../../shared/components/drawer/drawer.compon
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { LightboxComponent } from '../../../shared/components/lightbox/lightbox.component';
+import {
+  ModelEffortPickerComponent,
+  normalizeAnalysisMode
+} from '../../../shared/components/model-effort-picker/model-effort-picker.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 import { TimeAgoPipe } from '../../../shared/pipes/time-ago.pipe';
 
@@ -60,12 +64,12 @@ interface StarterPrompt {
   description: string;
 }
 
-const MODE_PRESETS: { mode: AnalysisMode; label: string; model: string; hint: string }[] = [
-  { mode: 'Fast', label: 'Fast', model: 'gemini-3.5-flash-lite', hint: 'Quick lookup · Gemini 3.5 Flash-Lite' },
-  { mode: 'Balanced', label: 'Balanced', model: 'gemini-3.8-flash', hint: 'Default depth · Gemini 3.8 Flash' },
-  { mode: 'Deep', label: 'Deep', model: 'gemini-4-hydrogen', hint: 'Multi-doc synthesis · Gemini 4 Hydrogen' },
-  { mode: 'StrictVisual', label: 'Precision', model: 'gemini-4-neon', hint: 'Max visuals & strictness · Gemini 4 Neon' }
-];
+const DEFAULT_MODEL_BY_MODE: Record<AnalysisMode, string> = {
+  Fast: 'gemini-3.5-flash-lite',
+  Balanced: 'gemini-3.8-flash',
+  Deep: 'gemini-4-hydrogen',
+  StrictVisual: 'gemini-4-neon'
+};
 
 const STARTER_PROMPTS: StarterPrompt[] = [
   {
@@ -104,6 +108,7 @@ const STARTER_PROMPTS: StarterPrompt[] = [
     EmptyStateComponent,
     IconComponent,
     LightboxComponent,
+    ModelEffortPickerComponent,
     SkeletonComponent,
     TimeAgoPipe
   ],
@@ -122,7 +127,6 @@ export class PlaygroundPageComponent {
   private readonly composerRef = viewChild<ElementRef<HTMLTextAreaElement>>('composerInput');
   private streamAbort: AbortController | null = null;
 
-  protected readonly presets = MODE_PRESETS;
   protected readonly starters = STARTER_PROMPTS;
   protected readonly loading = signal(true);
   protected readonly projects = signal<Project[]>([]);
@@ -147,6 +151,7 @@ export class PlaygroundPageComponent {
     () => this.projects().find(p => p.projectCode === this.selectedCode()) ?? null
   );
   protected readonly chatModels = computed(() => (this.status.aiSettings()?.availableModels ?? []).filter(m => !m.isEmbedding));
+  protected readonly analysisModes = computed(() => this.status.aiSettings()?.analysisModes ?? []);
   protected readonly activeQuota = computed(() => {
     const id = this.selectedModel().toLowerCase();
     return this.quotaModels().find(m => m.modelId.toLowerCase() === id) ?? null;
@@ -191,10 +196,10 @@ export class PlaygroundPageComponent {
     this.selectedCode.set(p.projectCode);
     this.selectedDocName.set(null);
     this.includeImages.set(p.includeVisualExamples);
-    const mode = (MODE_PRESETS.some(x => x.mode === p.defaultAnalysisMode) ? p.defaultAnalysisMode : 'Balanced') as AnalysisMode;
+    const mode = normalizeAnalysisMode(p.defaultAnalysisMode) ?? 'Balanced';
     this.analysisMode.set(mode);
-    const presetModel = MODE_PRESETS.find(x => x.mode === mode)?.model ?? 'gemini-3.8-flash';
-    this.selectedModel.set(p.defaultModel || this.status.aiSettings()?.defaultModel || presetModel);
+    const fallbackModel = DEFAULT_MODEL_BY_MODE[mode];
+    this.selectedModel.set(p.defaultModel || this.status.aiSettings()?.defaultModel || fallbackModel);
     if (updateUrl) void this.router.navigate(['/playground', p.projectCode], { replaceUrl: true });
     try {
       this.documents.set(await this.api.documents(p.projectId));
@@ -231,6 +236,13 @@ export class PlaygroundPageComponent {
       if (detail.session.modelUsed && detail.session.modelUsed !== 'mock') {
         this.selectedModel.set(detail.session.modelUsed);
       }
+      const resumedMode =
+        detail.session.analysisMode && detail.session.analysisMode !== 'mock'
+          ? normalizeAnalysisMode(detail.session.analysisMode)
+          : null;
+      if (resumedMode) {
+        this.analysisMode.set(resumedMode);
+      }
       this.messages.set(
         detail.messages.map(m => ({
           id: String(m.messageId),
@@ -255,11 +267,6 @@ export class PlaygroundPageComponent {
     } catch (e) {
       this.toast.error('Could not load chat session', e);
     }
-  }
-
-  protected pickPreset(preset: (typeof MODE_PRESETS)[number]): void {
-    this.analysisMode.set(preset.mode);
-    this.selectedModel.set(preset.model);
   }
 
   protected newChat(): void {

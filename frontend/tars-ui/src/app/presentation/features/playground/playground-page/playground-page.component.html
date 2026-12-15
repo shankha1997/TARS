@@ -161,31 +161,15 @@
 
           <div class="composer-toolbar">
             <div class="row wrap composer-tools">
-              <div class="tabs pg-mode-tabs" aria-label="Analysis mode">
-                @for (preset of presets; track preset.mode) {
-                  <button
-                    type="button"
-                    class="tab pg-mode-tab"
-                    [class.active]="analysisMode() === preset.mode"
-                    [title]="preset.hint"
-                    (click)="pickPreset(preset)"
-                  >
-                    {{ preset.label }}
-                  </button>
-                }
-              </div>
-
-              <select
-                class="select composer-model-select"
-                [ngModel]="selectedModel()"
-                (ngModelChange)="selectedModel.set($event)"
-                name="selectedModel"
-                aria-label="Model override"
-              >
-                @for (m of chatModels(); track m.modelId) {
-                  <option [value]="m.modelId">{{ m.displayName }}</option>
-                }
-              </select>
+              <app-model-effort-picker
+                [models]="chatModels()"
+                [quotas]="quotaModels()"
+                [analysisModes]="analysisModes()"
+                [selectedModel]="selectedModel()"
+                [analysisMode]="analysisMode()"
+                (selectedModelChange)="selectedModel.set($event)"
+                (analysisModeChange)="analysisMode.set($event)"
+              />
 
               <button
                 type="button"
