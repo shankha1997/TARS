@@ -541,69 +541,69 @@ code, .mono { font-family: var(--mono); font-size: .9em; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(-4.8px) scale(.98); } }
 
 /* ---------- Shared Chat Message Rendering (Playground + History Replay) ---------- */
-.chat-stream { display: flex; flex-direction: column; gap: 11.2px; }
+.chat-stream { display: flex; flex-direction: column; gap: 22.4px; }
+.chat-stream > app-chat-message-card { display: flex; flex-direction: column; min-width: 0; }
 .msg-bubble { max-width: 100%; min-width: 0; }
+/* User: solid gradient bubble, right-aligned */
 .msg-bubble.user {
   align-self: flex-end;
-  max-width: min(544px, 84%);
-  background: var(--accent-gradient-soft), var(--surface);
-  border: 1px solid var(--accent-border);
-  border-radius: var(--r-lg) var(--r-xs) var(--r-lg) var(--r-lg);
-  padding: 8px 11.2px;
-  box-shadow: var(--shadow-card);
+  max-width: min(512px, 80%);
+  background: var(--accent-gradient);
+  color: var(--on-accent);
+  border-radius: 17.6px 17.6px 4.8px 17.6px;
+  padding: 8.8px 12.8px;
+  box-shadow: 0 6.4px 19.2px -6.4px var(--accent-glow);
 }
-.msg-bubble.assistant {
-  align-self: flex-start;
-  width: fit-content;
-  min-width: min(224px, 100%);
-  max-width: min(608px, 92%);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-xs) var(--r-lg) var(--r-lg) var(--r-lg);
-  border-left: 2.4px solid var(--accent);
-  padding: 9.6px 12.8px;
-  box-shadow: var(--shadow-card);
+.msg-bubble.user .msg-user-text { color: var(--on-accent); }
+.msg-bubble.user .msg-bubble-time { color: var(--on-accent); opacity: .72; }
+/* Assistant: no box, avatar in a gutter, text on the canvas like premium chat apps */
+.msg-bubble.assistant { position: relative; align-self: stretch; padding-left: 35.2px; }
+.msg-bubble.assistant .msg-avatar {
+  position: absolute; left: 0; top: -1.6px; width: 25.6px; height: 25.6px; border-radius: 50%;
+  background: var(--surface-solid); border: 0; box-shadow: 0 0 0 1.6px var(--accent-border), 0 0 16px var(--accent-glow);
 }
-.msg-bubble.out-of-scope {
-  border-color: var(--danger-border);
-  background: var(--danger-bg);
+.msg-bubble.assistant .msg-avatar::before {
+  content: ''; position: absolute; inset: -1.6px; border-radius: 50%; padding: 1.6px; background: var(--accent-gradient);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
 }
+.msg-bubble.assistant .msg-avatar .card-logo { width: 14.4px; height: 14.4px; }
+.msg-bubble.out-of-scope .msg-bubble-body { padding: 9.6px 11.2px; border-radius: var(--r-md); background: var(--danger-bg); border: 1px solid var(--danger-border); }
 .step-list {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 8px 0 1.6px;
-  border-top: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  gap: 6.4px;
+  list-style: none; position: relative;
+  margin: 9.6px 0 0; padding: 11.2px 12.8px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
+  display: flex; flex-direction: column; gap: 8px;
 }
-.step-card {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  padding: 1.6px 0;
-}
+.step-card { position: relative; display: flex; gap: 9.6px; align-items: flex-start; padding: 1.6px 0; }
+/* timeline rail joining the step numbers */
+.step-card:not(:last-child)::before { content: ''; position: absolute; left: 9.2px; top: 22.4px; bottom: -8px; width: 1.6px; background: var(--accent-gradient-soft), var(--border); border-radius: 1px; }
 .step-num {
-  width: 16.8px; height: 16.8px; border-radius: 50%;
-  background: var(--accent-gradient); border: 0; color: var(--on-accent); box-shadow: 0 1.6px 6.4px var(--accent-glow);
-  font: 700 8.8px var(--mono); display: grid; place-items: center; flex: none; margin-top: 1.6px;
+  position: relative; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--accent-gradient); border: 0; color: var(--on-accent); box-shadow: 0 1.6px 8px var(--accent-glow);
+  font: 700 9.2px var(--mono); display: grid; place-items: center; flex: none;
 }
 .visual-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 208px), 1fr)); gap: 8px; margin-top: 8px; }
-.visual-card { display: flex; flex-direction: column; width: 100%; min-width: 0; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--thumb-bg); overflow: hidden; cursor: zoom-in; transition: border-color var(--dur-fast), transform var(--dur-fast); text-align: left; padding: 0; color: inherit; font: inherit; }
-.visual-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.visual-card { display: flex; flex-direction: column; width: 100%; min-width: 0; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--thumb-bg); overflow: hidden; cursor: zoom-in; transition: border-color var(--dur-fast), transform var(--dur-fast), box-shadow var(--dur-fast); text-align: left; padding: 0; color: inherit; font: inherit; }
+.visual-card:hover { border-color: var(--accent); transform: translateY(-1.6px); box-shadow: var(--shadow-pop); }
 .visual-card img { display: block; width: auto; max-width: 100%; height: auto; max-height: 208px; object-fit: contain; background: var(--thumb-bg); margin: auto; }
 @media (max-width: 480px) {
-  .msg-bubble.user { max-width: 92%; }
-  .msg-bubble.assistant { max-width: 100%; padding: 8.8px 10.4px; }
+  .msg-bubble.user { max-width: 88%; }
+  .msg-bubble.assistant { padding-left: 0; }
+  .msg-bubble.assistant .msg-avatar { position: relative; top: 0; width: 22.4px; height: 22.4px; }
+  .step-list { padding: 9.6px; }
 }
 .visual-meta { padding: 6.4px 8px; background: var(--subtle); border-top: 1px solid var(--border); width: 100%; min-width: 0; margin-top: auto; }
-.streaming-cursor { display: inline-block; width: 5.6px; height: 12px; background: var(--accent); margin-left: 3.2px; vertical-align: text-bottom; border-radius: 1.6px; animation: pulse .8s steps(2) infinite; }
-.composer-card { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border-hover); border-radius: var(--r-lg); box-shadow: var(--shadow-pop); overflow: visible; }
-.composer-card:focus-within { border-color: var(--focus); box-shadow: var(--focus-ring), var(--shadow-pop); }
-.composer-textarea { width: 100%; min-height: 38.4px; max-height: 144px; padding: 10.4px 12.8px 6.4px; border: 0; background: transparent; color: var(--ink); font: 11.2px/1.55 var(--font); resize: none; }
+.streaming-cursor { display: inline-block; width: 5.6px; height: 12px; background: var(--accent-gradient); margin-left: 3.2px; vertical-align: text-bottom; border-radius: 1.6px; animation: pulse .8s steps(2) infinite; }
+/* Composer: opaque floating pill with a round send button */
+.composer-card {
+  display: flex; flex-direction: column; background: var(--surface-solid); border: 1px solid var(--border-hover);
+  border-radius: 20.8px; box-shadow: var(--shadow-overlay); overflow: visible; transition: border-color var(--dur), box-shadow var(--dur);
+}
+.composer-card:focus-within { border-color: var(--accent-border); box-shadow: 0 0 0 3.2px var(--accent-softer), 0 0 32px -8px var(--accent-glow), var(--shadow-overlay); }
+.composer-textarea { width: 100%; min-height: 41.6px; max-height: 160px; padding: 12.8px 16px 4.8px; border: 0; background: transparent; color: var(--ink); font: 11.6px/1.55 var(--font); resize: none; }
 .composer-textarea::placeholder { color: var(--ink-4); }
 .composer-textarea:focus { outline: none; }
-.composer-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 6.4px; flex-wrap: wrap; padding: 6.4px 9.6px 8px; border-top: 1px solid var(--border); background: var(--subtle); border-radius: 0 0 calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px); }
+.composer-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 6.4px; flex-wrap: wrap; padding: 4.8px 8px 8px 11.2px; }
 
 /* ---------- Misc ---------- */
 .divider { height: 1px; background: var(--border); margin: 12.8px 0; }

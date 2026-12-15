@@ -41,4 +41,15 @@ describe('ChatMessageCardComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Zero-Hallucination Guardrail');
     expect(fixture.nativeElement.textContent).toContain('Not found.');
   });
+
+  it('should drop a leading step number the badge already shows', () => {
+    TestBed.configureTestingModule({ imports: [ChatMessageCardComponent] });
+    const fixture = TestBed.createComponent(ChatMessageCardComponent);
+    fixture.componentRef.setInput('role', 'assistant');
+    fixture.componentRef.setInput('steps', ['1. Log in.', 'Step 2: Open the menu.', '[Admin] 3) Save.', 'Step 8 (L1 Manager): Approve.']);
+    fixture.detectChanges();
+
+    const bodies = Array.from(fixture.nativeElement.querySelectorAll('.step-body') as NodeListOf<Element>).map(e => e.textContent?.trim());
+    expect(bodies).toEqual(['Log in.', 'Open the menu.', 'Save.', 'Step 8 (L1 Manager): Approve.']);
+  });
 });

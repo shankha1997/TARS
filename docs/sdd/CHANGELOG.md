@@ -1,5 +1,18 @@
 # CHANGELOG.md
 
+## 2026-12-15 (chat) — Premium Chat Playground
+
+**Why:** the owner asked for the Chat Playground to look like a premium chat application.
+
+**Changed** (visual only; no behaviour or API change)
+- Playground: floating pill context bar aligned with a wider (768 px) chat column; welcome screen with a glowing round crest and a gradient "What would you like to know about <project>?" greeting; opaque composer (`--surface-solid`) with a round gradient send button and a fade band, so the thread no longer shows through the composer or under the session footnote.
+- Messages (shared with History replay): solid-gradient user bubble on the right; assistant replies without a box, with a gradient-ring avatar in a gutter; model, latency and Copy appear on hover or keyboard focus (always on touch screens); steps sit in a card with a timeline joining the numbers; citation summary is a pill; shimmering "thinking" bars.
+- Fixed: user bubbles were not right-aligned (the flex child was the component host).
+- Step text no longer repeats its number next to the badge ("1. Log in" → "Log in"; "Step 2:" dropped, "Step 8 (L1 Manager):" kept); the refusal pill reads "Out of Scope" instead of "Out of Scope · OutOfScope". Spec case added.
+
+**Verified:** `npm run build` passes with no warnings. Browser: empty state (light) and a saved conversation (dark) at 1366 px; History replay (dark); at 375 px the conversation in light and dark, no horizontal overflow, send button stays on the right.
+**Not verified:** drawers and the lightbox. Later checked live: an in-scope question streamed (status pill, shimmer, cursor, Stop button) and ended Grounded with 4 steps; an off-topic question was refused with the red card.
+
 ## 2026-12-15 (density) — Whole UI at 80 % size
 
 **Why:** the owner found fonts and everything too big; the UI at 100 % browser zoom should look like it did at 80 %, without CSS `zoom` or `transform: scale`.

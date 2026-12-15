@@ -87,7 +87,7 @@
                 <span>Zero-Hallucination Gate</span>
               </span>
             </div>
-            <h2>Ask anything grounded in {{ activeProject()?.projectName }}</h2>
+            <h2>What would you like to know about <span class="gradient-text">{{ activeProject()?.projectName }}</span>?</h2>
             <p class="small secondary">
               Every answer cites exact document sections, renders ordered repro steps and SOP visuals, and deterministically refuses unsupported topics.
             </p>
@@ -154,7 +154,7 @@
             rows="1"
             [(ngModel)]="draft"
             name="draft"
-            placeholder="Ask a strictly document-grounded question… (Enter to send, Shift+Enter for newline)"
+            placeholder="Message TARS…  (Enter to send · Shift+Enter for a new line)"
             (input)="resizeInput()"
             (keydown.enter)="onEnter($event)"
           ></textarea>
@@ -215,8 +215,7 @@
                   [disabled]="!draft.trim() || !selectedCode()"
                   aria-label="Send message"
                 >
-                  <app-icon name="send" [size]="14" />
-                  <span>Send</span>
+                  <app-icon name="send" [size]="16" />
                 </button>
               }
             </div>

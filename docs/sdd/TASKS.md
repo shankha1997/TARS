@@ -243,3 +243,9 @@ Tick a box only after the checks named in `.claude/rules/02-guardrails.md` pass.
 ## UI density 80 % (2026-12-15)
 - [x] Scale all SCSS px (> 1 px) and code-given sizes (icons, drawer/modal widths, skeleton gap, logo images) to 80 %
 - [x] `npm run build` passes; no overflow on 7 routes at 1024 px and 375 px
+
+## Premium Chat Playground (2026-12-15)
+- [x] Floating context bar, welcome greeting, opaque composer with round send button
+- [x] Message styles: gradient user bubble, avatar-gutter assistant, hover actions, step timeline
+- [x] `npm run build` passes; checked at 1366 px and 375 px, light + dark
+- [x] Check a live streaming answer and an out-of-scope answer by eye (2 test questions sent)

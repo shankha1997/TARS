@@ -14,7 +14,7 @@
         </div>
         <span class="msg-author">TARS</span>
         @if (inScope() === false) {
-          <span class="pill danger"><span class="dot"></span>Out of Scope · {{ reason() || 'Not Found' }}</span>
+          <span class="pill danger"><span class="dot"></span>Out of Scope@if (reason() && reason() !== 'OutOfScope') { · {{ reason() }}}</span>
         } @else if (streaming() && statusPhase()) {
           <span class="pill info live"><span class="dot"></span>{{ phaseLabel() }}</span>
         } @else if (inScope() === true) {

@@ -139,7 +139,8 @@ export class ChatMessageCardComponent {
     return this.steps().map((raw, idx) => {
       const m = /^\[([^\]]{2,64})\]\s*(.+)$/.exec(raw.trim());
       const tag = m ? m[1].trim() : null;
-      const body = m ? m[2].trim() : raw;
+      // the badge already shows the number, so drop a leading "3." / "3)" / "Step 3:" from the text
+      const body = (m ? m[2].trim() : raw.trim()).replace(/^(?:step\s*)?\d{1,3}\s*[.):]\s+/i, '');
       const showTag = tag !== null && (idx === 0 || tag !== prevTag);
       prevTag = tag;
       return { tag, showTag, body };
