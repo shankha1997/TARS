@@ -2,6 +2,25 @@
 
 Tick a box only after the checks named in `.claude/rules/02-guardrails.md` pass. Resume from the first unticked task.
 
+## Auto model choice (2026-12-15, spec `specs/auto-model.md`)
+- [x] `AutoModelRouter` (Domain) + `ChatRagService` routing for `modelOverride: "auto"`, skipping cooldown / <10 % RPD models
+- [x] Picker "Auto" row; Playground default (new + resumed chats) is Auto; footer shows `Auto · <model>`
+- [x] `dotnet test` 149/149 (`AutoModelRouterTests`); `npm run build` passed; Playground HRMS: simple → Lite, compare → Hydrogen (logged), dark + light at 1366px
+- [x] Auto also picks effort (Simple→Fast, Normal→Balanced, Hard→Deep, before retrieval); picker disables Effort while Auto is selected
+- [x] `dotnet test` 149/149; `npm run build` passed; Playground: Effort disabled under Auto, back on for 3.8 Flash; log `mode Fast` + Lite for a lookup, `mode Deep` + Hydrogen for a comparison; dark + light at 1366px
+- [ ] Run the updated `model-effort-picker.component.spec.ts` (`vitest` / `jsdom` not installed); check picker at 375px
+
+## Chat retrieval falls back to lexical search on Supabase (2026-12-15, bug fix, no spec)
+- [x] Root cause: `EMAXCONNSESSION` (Supabase Session Pooler, 15 clients) during parallel pgvector queries -> pgvector retrieval threw, chat fell back to SQL lexical search (score 0.113, Out of Scope)
+- [x] Cap the Npgsql pool at 5 in `DbConnectionFactory` unless `Maximum Pool Size` is set in `CONNECTION_STRING`; `DbConnectionFactoryTests` added
+- [x] `dotnet build` passed, `dotnet test` 139/139; Chat Playground on HRMS: three on-roll/transfer questions grounded with citations (0.702, 0.804, 0.789)
+- [ ] Find what else holds Supabase session slots (only 6 of 15 were this machine's) or move `CONNECTION_STRING` to the transaction pooler (port 6543)
+
+## Knowledge Base bulk delete (2026-12-15, spec `specs/kb-bulk-delete.md`)
+- [x] Select all / per-row checkboxes and "Delete selected (N)" on `/knowledge` (frontend only, reuses single-delete endpoint)
+- [x] `npm run build` passed; bulk delete of 2 throwaway files verified in the browser (UI + API empty after), dark + light, ~375px card width
+- [ ] Run the new `knowledge-page.component.spec.ts` case (`vitest` / `jsdom` not installed in this checkout)
+
 ## Supabase Migration (PostgreSQL + pgvector + Storage) (2026-12-15, spec `specs/supabase-migration.md`)
 - [x] Spec approved (`docs/sdd/specs/supabase-migration.md`) and `Npgsql` `9.0.5` added (`Microsoft.Data.SqlClient` removed)
 - [x] `database/supabase/001_schema.sql` applied to Supabase (`xqafsztbdecamwaohsnn`): `extensions.vector` (`0.8.2`), 10 RLS-protected `public` tables, HNSW cosine indexes (`gemini_vec`, `mock_vec`), private Storage buckets (`tars-files`, `tars-images`)

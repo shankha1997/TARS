@@ -98,11 +98,24 @@
               {{ documents().length }} {{ documents().length === 1 ? 'document' : 'documents' }} · {{ totalChunks() }} chunks · {{ totalImages() }} visuals
             </div>
           </div>
-          @if (totalChunks() > 0) {
-            <button type="button" class="btn btn-secondary btn-sm" (click)="openInspector()">
-              <app-icon name="eye" [size]="14" /> Inspect Chunks &amp; Visuals
-            </button>
-          }
+          <div class="row wrap">
+            @if (documents().length > 0) {
+              <label class="check">
+                <input type="checkbox" [checked]="allPicked()" [indeterminate]="picked().size > 0 && !allPicked()" (change)="toggleAll()" [disabled]="bulkRemoving()" />
+                Select all
+              </label>
+            }
+            @if (picked().size > 0) {
+              <button type="button" class="btn btn-danger btn-sm" (click)="removeSelected()" [disabled]="bulkRemoving()">
+                <app-icon name="trash" [size]="14" /> {{ bulkRemoving() ? 'Deleting…' : 'Delete selected (' + picked().size + ')' }}
+              </button>
+            }
+            @if (totalChunks() > 0) {
+              <button type="button" class="btn btn-secondary btn-sm" (click)="openInspector()">
+                <app-icon name="eye" [size]="14" /> Inspect Chunks &amp; Visuals
+              </button>
+            }
+          </div>
         </div>
 
         @if (documents().length === 0) {
@@ -115,6 +128,16 @@
           <ul class="doc-list tone-cycle" aria-label="Uploaded project documents">
             @for (d of documents(); track d.fileName) {
               <li class="doc-row">
+                @if (d.fileName) {
+                  <input
+                    type="checkbox"
+                    class="doc-pick"
+                    [checked]="picked().has(d.fileName)"
+                    (change)="togglePick(d.fileName)"
+                    [disabled]="bulkRemoving()"
+                    [attr.aria-label]="'Select ' + d.fileName"
+                  />
+                }
                 <div class="doc-icon"><app-icon name="fileText" [size]="16" /></div>
                 <div class="grow doc-info">
                   <div class="doc-head">

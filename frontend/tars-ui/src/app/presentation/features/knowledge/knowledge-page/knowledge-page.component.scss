@@ -63,6 +63,14 @@
   min-width: 0;
 }
 
+.doc-pick {
+  width: 12.8px;
+  height: 12.8px;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
 .doc-row:first-child {
   border-top: 0;
 }

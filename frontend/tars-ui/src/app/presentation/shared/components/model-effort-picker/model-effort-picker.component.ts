@@ -56,6 +56,17 @@ const FALLBACK_MODEL_DEFS: readonly { modelId: string; displayName: string; tier
   }
 ];
 
+/** Server picks Lite / Flash / Pro per question (see AutoModelRouter). */
+export const AUTO_MODEL_ID = 'auto';
+
+const AUTO_ITEM: PickerModelItem = {
+  modelId: AUTO_MODEL_ID,
+  displayName: 'Auto',
+  tierSummary: 'Saves quota · Pro when needed',
+  description: 'Picks the lightest model that can answer well; escalates to a pro model for hard questions.',
+  discoveredLive: false
+};
+
 export function normalizeAnalysisMode(raw: string | null | undefined): AnalysisMode | null {
   const m = raw?.trim().toLowerCase();
   if (!m) return null;
@@ -113,6 +124,7 @@ export class ModelEffortPickerComponent {
             discoveredLive: m.discoveredLive
           }))
         : this.buildFallbackModels();
+    items.unshift(AUTO_ITEM);
 
     const activeId = this.selectedModel().trim();
     if (activeId && !items.some(m => m.modelId.toLowerCase() === activeId.toLowerCase())) {
@@ -143,7 +155,11 @@ export class ModelEffortPickerComponent {
 
   protected readonly activeEffortLabel = computed(() => this.activeEffortOption().label);
 
+  /** Under Auto the server picks the effort per question, so the effort choice is turned off. */
+  protected readonly isAuto = computed(() => this.selectedModel().trim().toLowerCase() === AUTO_MODEL_ID);
+
   protected readonly activeEffortMeta = computed(() => {
+    if (this.isAuto()) return 'Auto';
     const opt = this.activeEffortOption();
     const live = this.analysisModes().find(m => normalizeAnalysisMode(m.mode) === opt.mode);
     const topK = live?.topK ?? opt.defaultTopK;
@@ -151,10 +167,14 @@ export class ModelEffortPickerComponent {
     return `TopK ${topK} · ${visuals} visuals`;
   });
 
-  protected readonly activeEffortDesc = computed(() => this.activeEffortOption().shortDesc);
+  protected readonly activeEffortDesc = computed(() =>
+    this.isAuto() ? 'Auto picks effort per question: Fast, Balanced or Deep' : this.activeEffortOption().shortDesc
+  );
 
-  protected readonly triggerTooltip = computed(
-    () => `Model: ${this.activeModelLabel()} · Effort: ${this.activeEffortLabel()} (${this.activeEffortMeta()})`
+  protected readonly triggerTooltip = computed(() =>
+    this.isAuto()
+      ? 'Model: Auto · Effort: picked per question'
+      : `Model: ${this.activeModelLabel()} · Effort: ${this.activeEffortLabel()} (${this.activeEffortMeta()})`
   );
 
   protected toggle(event: Event): void {
@@ -181,6 +201,7 @@ export class ModelEffortPickerComponent {
   }
 
   protected pickEffort(mode: AnalysisMode): void {
+    if (this.isAuto()) return;
     this.analysisModeChange.emit(mode);
   }
 

@@ -1,5 +1,44 @@
 # CHANGELOG.md
 
+## 2026-12-15 — Auto also picks the effort
+
+**Changed**
+- With Auto selected, the picker's Effort buttons are disabled and the button reads just "Auto". The server picks the effort per question along with the model: lookups → Fast + Flash-Lite, steps/detail/long questions → Balanced + 3.8 Flash, compare/why/edge-case questions → Deep + Hydrogen. The request's `analysisMode` is ignored under Auto. Spec `specs/auto-model.md` AC-1/2/4.
+
+**Verified**
+- `dotnet test` 149/149; `npm run build` passed.
+- Playground HRMS: Effort buttons disabled under Auto and enabled again on Gemini 3.8 Flash; log `mode Fast` → `Simple question -> gemini-3.5-flash-lite` and `mode Deep` → `Hard question -> gemini-4-hydrogen`. Gemini returned 503s/timeouts at the time, so the lookup fell back to the excerpt reply. Dark + light at 1366px.
+- **Not run:** picker spec (`vitest`/`jsdom` missing); 375px.
+
+## 2026-12-15 — Auto model choice
+
+**Added**
+- Model picker "Auto · Saves quota · Pro when needed", now the Playground default. The server picks Flash-Lite for simple lookups, 3.8 Flash for step/long questions and Gemini 4 Hydrogen for hard ones (Deep/Precision effort or compare/why/edge-case wording), skipping models that are cooling down or under 10 % of their daily quota. The answer footer shows `Auto · <model>`. `modelOverride: "auto"` works on the public chat API too. Spec `docs/sdd/specs/auto-model.md`.
+
+**Verified**
+- `dotnet test` 149/149 (new `AutoModelRouterTests`); `npm run build` passed.
+- Playground, HRMS: "What is territory requisition?" → log `Simple question -> gemini-3.5-flash-lite`; "Compare territory requisition and territory linking…" → `Hard question -> gemini-4-hydrogen` (Gemini returned 503 for Hydrogen and 3.8 Flash at the time, so the existing fallback answered with Lite). Picker checked in dark and light at 1366px.
+- **Not run:** the picker spec (`vitest`/`jsdom` missing); 375px.
+
+## 2026-12-15 — Fix chat retrieval falling back to lexical search on Supabase
+
+**Fixed**
+- Chat Playground refused covered questions (for example HRMS "Tell me how on roll people operates in detail.", top score 0.113, Out of Scope). The API log showed `pgvector retrieval for hrms failed (EMAXCONNSESSION ... pool_size: 15); falling back to SQL lexical search`: one chat sends several pgvector queries at once, each opening a connection, and Npgsql's default pool (100) went past the Supabase Session Pooler's 15 clients. `DbConnectionFactory` now caps the pool at 5 unless `CONNECTION_STRING` sets `Maximum Pool Size`. Scoring, filters and vector spaces were already correct and are unchanged.
+
+**Verified**
+- `dotnet build backend/Tars.Api -o <temp>` passed; `dotnet test` 139/139 (new `DbConnectionFactoryTests`).
+- Chat Playground (UI :4300, API :5055), HRMS, All Documents: the example question now answers Grounded with 22 citations (top 0.702); "intra-departmental transfer swap" 0.804 and "Territory Linking (Senior)" 0.789, both grounded with citations. No `EMAXCONNSESSION` in the API log after the restart.
+- **Not checked:** behaviour under many simultaneous users; which outside clients hold the other Supabase session slots.
+
+## 2026-12-15 — Knowledge Base bulk delete
+
+**Added**
+- `/knowledge` Indexed Documents: "Select all" checkbox (indeterminate when partly ticked), a checkbox per row, and "Delete selected (N)" with one confirm. Deletes run one after another via the existing `DELETE /api/projects/{id}/documents`; failures are listed in the toast and stay ticked. Spec `docs/sdd/specs/kb-bulk-delete.md`.
+
+**Verified**
+- `npm run build` passed. In the browser: uploaded two throwaway `.md` files to HRMS, checked partial/all selection, dark and light, card squeezed to 343px (no overflow), then bulk-deleted both: UI and `GET /api/projects/3/documents` empty, success toast shown.
+- **Not run:** the new spec test (`vitest`/`jsdom` missing locally); a true 375px viewport (card width emulated instead).
+
 ## 2026-12-15 (supabase) — Complete SQL Server & Qdrant Cloud Removal → Supabase (PostgreSQL + pgvector + Storage)
 
 **Why:** consolidate relational persistence, vector search, and document/image binary storage onto Supabase from the `.NET 10` API (`Npgsql`) and remove SQL Server and Qdrant Cloud dependencies.

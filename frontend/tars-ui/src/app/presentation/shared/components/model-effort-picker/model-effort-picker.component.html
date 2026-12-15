@@ -12,7 +12,10 @@
   >
     <app-icon [name]="open() ? 'chevronDown' : 'chevronUp'" [size]="12" class="me-chevron" />
     <span class="me-trigger-label truncate">
-      <span class="me-model-name">{{ activeModelLabel() }}</span>{{ ' ' }}<span class="me-effort-tag">({{ activeEffortLabel() }})</span>
+      <span class="me-model-name">{{ activeModelLabel() }}</span>
+      @if (!isAuto()) {
+        {{ ' ' }}<span class="me-effort-tag">({{ activeEffortLabel() }})</span>
+      }
     </span>
   </button>
 
@@ -86,14 +89,20 @@
           <span class="xs muted tnum">{{ activeEffortMeta() }}</span>
         </div>
 
-        <div class="me-effort-grid" role="radiogroup" aria-label="Analysis effort">
+        <div
+          class="me-effort-grid"
+          role="radiogroup"
+          aria-label="Analysis effort"
+          [attr.aria-disabled]="isAuto()"
+        >
           @for (opt of effortOptions; track opt.mode) {
             <button
               type="button"
               class="me-effort-btn"
               role="radio"
-              [class.active]="analysisMode() === opt.mode"
-              [attr.aria-checked]="analysisMode() === opt.mode"
+              [disabled]="isAuto()"
+              [class.active]="!isAuto() && analysisMode() === opt.mode"
+              [attr.aria-checked]="!isAuto() && analysisMode() === opt.mode"
               [title]="opt.shortDesc"
               (click)="pickEffort(opt.mode)"
             >

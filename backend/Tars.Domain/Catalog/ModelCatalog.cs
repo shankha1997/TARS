@@ -87,6 +87,58 @@ public static class AnalysisModes
     public static AnalysisModeProfile GetProfile(string? mode) => Profiles[Normalize(mode)];
 }
 
+/// <summary>"Auto" model choice: cheapest model that can answer the question well, skipping models that are cooling down or low on daily quota.</summary>
+public static partial class AutoModelRouter
+{
+    public const string AutoId = "auto";
+    public const string Lite = "gemini-3.5-flash-lite";
+    public const string Flash = "gemini-3.8-flash";
+    public const string FlashFallback = "gemini-3.6-flash";
+    public const string Pro = "gemini-4-hydrogen";
+
+    public enum Tier { Simple, Normal, Hard }
+
+    public static bool IsAuto(string? modelId) =>
+        string.Equals(modelId?.Trim(), AutoId, StringComparison.OrdinalIgnoreCase);
+
+    // Question wording only (runs before retrieval): retrieval spreads every question over many documents, so doc/excerpt counts don't separate easy from hard.
+    public static Tier Classify(string question, bool stepSeeking)
+    {
+        if (HardHint().IsMatch(question)) return Tier.Hard;
+
+        var words = question.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
+        return stepSeeking || words > 12 || DetailHint().IsMatch(question) ? Tier.Normal : Tier.Simple;
+    }
+
+    /// <summary>Effort (retrieval depth) Auto uses for a tier.</summary>
+    public static string EffortFor(Tier tier) => tier switch
+    {
+        Tier.Hard => AnalysisModes.Deep,
+        Tier.Normal => AnalysisModes.Balanced,
+        _ => AnalysisModes.Fast
+    };
+
+    /// <summary>Preferred model for the tier, else the next one in line that <paramref name="isAvailable"/> accepts; never returns null.</summary>
+    public static string Pick(Tier tier, Func<string, bool> isAvailable)
+    {
+        string[] order = tier switch
+        {
+            Tier.Hard => [Pro, Flash, FlashFallback, Lite],
+            Tier.Normal => [Flash, FlashFallback, Lite, Pro],
+            _ => [Lite, Flash, FlashFallback]
+        };
+        return order.FirstOrDefault(isAvailable) ?? order[0];
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\b(compar\w*|differen\w*|vs|versus|why|edge\s+cases?|exceptions?|all\s+(?:the\s+)?(?:conditions|rules|cases|scenarios|roles)|impact\w*|analy[sz]\w*|audit\w*|trade-?offs?|pros\s+and\s+cons)\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex HardHint();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\b(detail\w*|elaborat\w*|explain\w*|overview|comprehensive|complete|full)\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex DetailHint();
+}
+
 public static class QuotaTiers
 {
     public const string Free = "Free";

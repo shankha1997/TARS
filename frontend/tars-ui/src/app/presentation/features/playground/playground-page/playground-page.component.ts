@@ -31,6 +31,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { LightboxComponent } from '../../../shared/components/lightbox/lightbox.component';
 import {
+  AUTO_MODEL_ID,
   ModelEffortPickerComponent,
   normalizeAnalysisMode
 } from '../../../shared/components/model-effort-picker/model-effort-picker.component';
@@ -63,13 +64,6 @@ interface StarterPrompt {
   prompt: string;
   description: string;
 }
-
-const DEFAULT_MODEL_BY_MODE: Record<AnalysisMode, string> = {
-  Fast: 'gemini-3.5-flash-lite',
-  Balanced: 'gemini-3.8-flash',
-  Deep: 'gemini-4-hydrogen',
-  StrictVisual: 'gemini-4-neon'
-};
 
 const STARTER_PROMPTS: StarterPrompt[] = [
   {
@@ -134,7 +128,7 @@ export class PlaygroundPageComponent {
   protected readonly selectedCode = signal('');
   protected readonly selectedDocName = signal<string | null>(null);
   protected readonly analysisMode = signal<AnalysisMode>('Balanced');
-  protected readonly selectedModel = signal('gemini-3.8-flash');
+  protected readonly selectedModel = signal(AUTO_MODEL_ID);
   protected readonly includeImages = signal(true);
   protected readonly quotaModels = signal<ModelQuotaStatus[]>([]);
   protected readonly sessionId = signal<string | null>(null);
@@ -198,8 +192,7 @@ export class PlaygroundPageComponent {
     this.includeImages.set(p.includeVisualExamples);
     const mode = normalizeAnalysisMode(p.defaultAnalysisMode) ?? 'Balanced';
     this.analysisMode.set(mode);
-    const fallbackModel = DEFAULT_MODEL_BY_MODE[mode];
-    this.selectedModel.set(p.defaultModel || this.status.aiSettings()?.defaultModel || fallbackModel);
+    this.selectedModel.set(AUTO_MODEL_ID);
     if (updateUrl) void this.router.navigate(['/playground', p.projectCode], { replaceUrl: true });
     try {
       this.documents.set(await this.api.documents(p.projectId));
@@ -233,9 +226,6 @@ export class PlaygroundPageComponent {
     try {
       const detail = await this.api.chatSession(sessionId);
       this.sessionId.set(detail.session.sessionId);
-      if (detail.session.modelUsed && detail.session.modelUsed !== 'mock') {
-        this.selectedModel.set(detail.session.modelUsed);
-      }
       const resumedMode =
         detail.session.analysisMode && detail.session.analysisMode !== 'mock'
           ? normalizeAnalysisMode(detail.session.analysisMode)
@@ -405,7 +395,7 @@ export class PlaygroundPageComponent {
         inScope: done.inScope,
         reason: done.reason,
         topScore: done.topScore ?? null,
-        modelUsed: done.modelUsed,
+        modelUsed: c.modelUsed === AUTO_MODEL_ID ? `Auto · ${done.modelUsed}` : done.modelUsed,
         analysisMode: done.analysisMode,
         usage: done.usage,
         latencyMs: done.latencyMs,

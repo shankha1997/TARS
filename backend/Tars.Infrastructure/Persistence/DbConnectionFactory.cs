@@ -13,6 +13,7 @@ public interface IDbConnectionFactory
 
 public sealed class DbConnectionFactory : IDbConnectionFactory, IDisposable
 {
+    public const int DefaultMaxPoolSize = 5;
     private readonly NpgsqlDataSource _dataSource;
 
     static DbConnectionFactory()
@@ -29,6 +30,12 @@ public sealed class DbConnectionFactory : IDbConnectionFactory, IDisposable
                 "ConnectionStrings:DefaultConnection (or CONNECTION_STRING in .env) is not configured.");
 
         var builder = new NpgsqlDataSourceBuilder(cs);
+        // Supabase's Session Pooler allows 15 clients; Npgsql's default pool (100) let the parallel
+        // pgvector queries of one chat hit EMAXCONNSESSION, so retrieval fell back to lexical search.
+        // A small cap (other clients share the 15 slots) makes extra opens queue instead. An explicit
+        // "Maximum Pool Size" in CONNECTION_STRING still wins.
+        if (builder.ConnectionStringBuilder.MaxPoolSize == new NpgsqlConnectionStringBuilder().MaxPoolSize)
+            builder.ConnectionStringBuilder.MaxPoolSize = DefaultMaxPoolSize;
         _dataSource = builder.Build();
 
         var csb = new NpgsqlConnectionStringBuilder(cs);

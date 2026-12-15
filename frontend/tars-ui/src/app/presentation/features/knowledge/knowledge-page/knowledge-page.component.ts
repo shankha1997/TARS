@@ -50,6 +50,10 @@ export class KnowledgePageComponent {
   protected readonly uploadProgress = signal<number | null>(null);
   protected readonly batchErrors = signal<BatchUploadError[]>([]);
   protected readonly removing = signal<Record<string, boolean>>({});
+  protected readonly picked = signal<ReadonlySet<string>>(new Set());
+  protected readonly bulkRemoving = signal(false);
+  private readonly pickable = computed(() => this.documents().flatMap(d => (d.fileName ? [d.fileName] : [])));
+  protected readonly allPicked = computed(() => this.pickable().length > 0 && this.pickable().every(f => this.picked().has(f)));
   protected readonly syncingVectors = signal(false);
   protected readonly reindexing = signal(false);
   protected readonly uploadsVersion = signal(0);
@@ -105,6 +109,7 @@ export class KnowledgePageComponent {
 
   protected async selectProject(id: number, updateUrl = true): Promise<void> {
     this.selectedId.set(id);
+    this.picked.set(new Set());
     this.batchErrors.set([]);
     this.dropzone()?.clearQueue();
     if (updateUrl) void this.router.navigate([], { queryParams: { project: id }, replaceUrl: true });
@@ -261,6 +266,57 @@ export class KnowledgePageComponent {
       this.toast.error('Could not remove document', e);
     } finally {
       this.removing.update(r => ({ ...r, [d.fileName!]: false }));
+    }
+  }
+
+  protected togglePick(fileName: string): void {
+    this.picked.update(s => {
+      const next = new Set(s);
+      if (!next.delete(fileName)) next.add(fileName);
+      return next;
+    });
+  }
+
+  protected toggleAll(): void {
+    this.picked.set(this.allPicked() ? new Set() : new Set(this.pickable()));
+  }
+
+  protected async removeSelected(): Promise<void> {
+    const projectId = this.selectedId();
+    const docs = this.documents().filter(d => d.fileName && this.picked().has(d.fileName));
+    if (!projectId || docs.length === 0 || this.bulkRemoving()) return;
+    const chunks = docs.reduce((n, d) => n + d.chunkCount, 0);
+    const visuals = docs.reduce((n, d) => n + d.imageCount, 0);
+    if (
+      !(await this.confirm.ask({
+        title: `Remove ${docs.length} ${docs.length === 1 ? 'document' : 'documents'}?`,
+        message: `${chunks} chunks and ${visuals} extracted visuals will be deleted from Supabase Postgres, pgvector, and Storage. This cannot be undone.`,
+        confirmLabel: `Remove ${docs.length}`,
+        danger: true
+      }))
+    ) {
+      return;
+    }
+
+    this.bulkRemoving.set(true);
+    const failed: string[] = [];
+    // Sequential on purpose: reuses the single-delete endpoint without hammering Storage.
+    for (const d of docs) {
+      try {
+        await this.api.removeDocument(projectId, d.fileName!);
+      } catch {
+        failed.push(d.fileName!);
+      }
+    }
+    const removed = docs.length - failed.length;
+    if (failed.length === 0) this.toast.success('Documents removed', `${removed} ${removed === 1 ? 'document' : 'documents'}`);
+    else this.toast.error(`Removed ${removed} of ${docs.length}`, new Error(`Failed: ${failed.join(', ')}`));
+    this.picked.set(new Set(failed));
+    try {
+      await Promise.all([this.loadDocuments(), this.status.refresh()]);
+      this.uploadsVersion.update(v => v + 1);
+    } finally {
+      this.bulkRemoving.set(false);
     }
   }
 }

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using Tars.Application.Common;
 using Tars.Application.DTOs.Chat;
 using Tars.Application.DTOs.Documents;
+using Tars.Application.DTOs.Settings;
 using Tars.Application.DTOs.Vector;
 using Tars.Application.Interfaces.Repositories;
 using Tars.Application.Interfaces.Services;
@@ -27,6 +28,7 @@ public sealed partial class ChatRagService(
     IAiSettingsService aiSettings,
     IVectorStoreService vectorStore,
     IProjectSearchMetaCache searchMeta,
+    IUsageRepository usageRepo,
     IOptions<KnowledgeOptions> options,
     ILogger<ChatRagService> logger) : IChatRagService
 {
@@ -100,6 +102,16 @@ public sealed partial class ChatRagService(
             : !string.IsNullOrWhiteSpace(dto.AnalysisMode) ? modeProfile.DefaultModel
             : !string.IsNullOrWhiteSpace(project.DefaultModel) ? project.DefaultModel.Trim()
             : rt.DefaultModel;
+        var question = TextNormalizer.Normalize(dto.Question);
+        // Auto picks the effort (retrieval depth) here and the model after retrieval; the request's analysisMode is ignored.
+        var autoModel = AutoModelRouter.IsAuto(requestedModel);
+        var autoTier = AutoModelRouter.Classify(question, StepSeekingHint().IsMatch(question));
+        if (autoModel)
+        {
+            effectiveMode = AutoModelRouter.EffortFor(autoTier);
+            modeProfile = AnalysisModes.GetProfile(effectiveMode);
+            requestedModel = modeProfile.DefaultModel; // label for replies that skip the LLM
+        }
         var includeImages = dto.IncludeImages ?? project.IncludeVisualExamples;
         var strictGate = Math.Clamp(project.StrictnessThreshold + modeProfile.StrictnessAdjustment, 0.35, 0.88);
         var strictMockGate = Math.Clamp(_o.MinScoreMock + 0.08 + (strictGate - 0.55) * 0.40, 0.16, 0.45);
@@ -116,7 +128,6 @@ public sealed partial class ChatRagService(
             AnswerTimeoutSeconds = _o.AnswerTimeoutSeconds
         };
 
-        var question = TextNormalizer.Normalize(dto.Question);
         var projectModulesTask = modules.GetByProjectAsync(project.ProjectId);
         var storedTurnsTask = dto.SessionId is Guid sid && sid != Guid.Empty && (dto.History is null || dto.History.Count == 0)
             ? LoadHistoryFromSessionAsync(sid, project.ProjectId)
@@ -283,6 +294,9 @@ public sealed partial class ChatRagService(
                 ? await CollectCandidateImagesAsync(project.ProjectId, excerptChunks, effectiveModuleScope, expandVisuals: true, ct)
                 : [];
             var promptImages = candidateImages.Select(FormatPromptImage).ToList();
+
+            if (autoModel && !isMock)
+                requestedModel = await PickAutoModelAsync(rt, autoTier, ct);
 
             var a = await gemini.AnswerFromDocumentsAsync(
                 project.ProjectName,
@@ -927,6 +941,33 @@ public sealed partial class ChatRagService(
         "pleas", "plz", "kindl", "elabo", "detai", "overv", "expla", "summa", "more", "brief",
         "image", "figur", "diagr", "scree", "visua", "examp", "again", "conti", "furth", "clari"
     ];
+
+    private async Task<string> PickAutoModelAsync(
+        AiRuntimeConfig rt, AutoModelRouter.Tier tier, CancellationToken ct)
+    {
+
+        Dictionary<string, int> usedToday = new(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            usedToday = (await usageRepo.GetModelWindowsAsync())
+                .ToDictionary(w => w.ModelId, w => w.UsedTodayRequests, StringComparer.OrdinalIgnoreCase);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            logger.LogWarning("Auto model: usage lookup failed ({Msg}); routing on cooldowns only", ex.Message);
+        }
+
+        bool Available(string modelId)
+        {
+            if (UsageTrackingService.IsInCooldown(modelId)) return false;
+            var rpd = ModelCatalog.LimitsFor(modelId, rt.QuotaTier, rt.CustomLimits).Rpd;
+            return rpd <= 0 || rpd - usedToday.GetValueOrDefault(modelId) >= rpd * 0.10;
+        }
+
+        var picked = AutoModelRouter.Pick(tier, Available);
+        logger.LogInformation("Auto model: {Tier} question -> {Model}", tier, picked);
+        return picked;
+    }
 
     [GeneratedRegex(@"\b(detail\w*|elaborat\w*|overview|explain\w*|comprehensive|complete|full|step|steps|repro\w*|walkthrough\w*|workflow\w*|operation\w*|process\w*|procedure\w*|image\w*|diagram\w*|screenshot\w*|visual\w*|example\w*)\b", RegexOptions.IgnoreCase)]
     private static partial Regex DetailExpansionHint();

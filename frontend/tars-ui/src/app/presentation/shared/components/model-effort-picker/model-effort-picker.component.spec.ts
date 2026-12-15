@@ -125,10 +125,32 @@ describe('ModelEffortPickerComponent', () => {
     fixture.detectChanges();
 
     const rows = Array.from(el.querySelectorAll('.me-model-row'));
-    expect(rows.length).toBe(3);
+    expect(rows.length).toBe(4);
+    expect(rows[0].textContent).toContain('Auto');
     expect(rows.some(r => r.textContent?.includes('Gemini Embedding 001'))).toBe(false);
-    expect(rows[1].textContent).toContain('100%');
-    expect(rows[2].textContent).toContain('20%');
+    expect(rows[2].textContent).toContain('100%');
+    expect(rows[3].textContent).toContain('20%');
+  });
+
+  it('offers Auto first and emits "auto" when picked', () => {
+    TestBed.configureTestingModule({ imports: [PickerHostComponent] });
+    const fixture = TestBed.createComponent(PickerHostComponent);
+    const host = fixture.componentInstance;
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    (el.querySelector('.me-trigger') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (el.querySelector('.me-model-row') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(host.selectedModel()).toBe('auto');
+    expect(el.querySelector('.me-trigger')?.textContent?.trim()).toBe('Auto');
+
+    (el.querySelector('.me-trigger') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const effortBtns = Array.from(el.querySelectorAll<HTMLButtonElement>('.me-effort-btn'));
+    expect(effortBtns.length).toBe(4);
+    expect(effortBtns.every(b => b.disabled)).toBe(true);
+    expect(el.querySelector('.me-effort-btn.active')).toBeNull();
   });
 
   it('decouples effort and model selection so neither overwrites the other', () => {

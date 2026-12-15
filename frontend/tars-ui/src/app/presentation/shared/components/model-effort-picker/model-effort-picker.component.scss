@@ -239,8 +239,13 @@
   transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
 }
 
-.me-effort-btn:hover {
+.me-effort-btn:hover:not(:disabled) {
   color: var(--ink);
+}
+
+.me-effort-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .me-effort-btn:focus-visible {
