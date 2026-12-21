@@ -16,7 +16,7 @@ Authentication on `/chat` and `/chat/stream`: `X-Project-Api-Key: tars_pk_...` (
 ## Dashboard & Telemetry
 | Method & Path | Caller | Request | Response | Codes |
 |---|---|---|---|---|
-| `GET /api/dashboard/summary` | UI | — | `{ projects, activeProjects, documents, chunks, images, chatSessions, chatMessages, vectorStore, ai, todayUsage }` | 200 |
+| `GET /api/dashboard/summary` | UI | — | `{ projects, activeProjects, documents, chunks, images, chatSessions, chatMessages, vectorStore, ai, todayUsage }`; `ai` = `{ hasApiKey, isValidated, isMock, defaultModel, defaultAnalysisMode, quotaTier, voiceEnabled }` (`voiceEnabled`: ElevenLabs key configured, spec `answer-narration.md`) | 200 |
 | `GET /api/vector/settings` | UI | — | `{ provider, enabled, endpoint, collectionName, hasToken, tokenLast4, tokenSource, isValidated, lastValidatedAt }` (`provider: "Supabase pgvector"`) | 200 |
 | `GET /api/vector/verify` · `POST /api/vector/verify` | UI / Probe | — | Read-only PostgreSQL + `pgvector` extension probe → `{ connected, collectionCount, collections[], collectionExists, endpoint, collectionName, errorCategory?, blockedStep?, message? }` | 200 |
 | `GET /api/usage/summary?projectId=&days=7` | UI | optional `projectId`, `days` (1–90) | `{ quotaTier, activeModel, totalRequests, totalTokens, errorCount, avgLatencyMs, models[], dailySeries[], byProject[] }` | 200 |
@@ -28,6 +28,9 @@ Authentication on `/chat` and `/chat/stream`: `X-Project-Api-Key: tars_pk_...` (
 | `GET /api/settings/ai` | UI | — | `{ provider, hasApiKey, apiKeyLast4, isValidated, lastValidatedAt, isMock, defaultModel, defaultAnalysisMode, embeddingModel, quotaTier, modelLimits, availableModels[], analysisModes[] }` | 200 |
 | `PUT /api/settings/ai` | UI | `{ apiKey?, clearApiKey?, defaultModel?, defaultAnalysisMode?, embeddingModel?, quotaTier?, modelLimits? }` | Updated `AiSettingsDto` | 200 · 400 |
 | `POST /api/settings/ai/validate` | UI | `{ apiKey? }` | Live check against `GET https://generativelanguage.googleapis.com/v1beta/models` → `{ valid, message, apiKeyLast4, checkedAt, discoveredModels[] }` | 200 |
+| `GET /api/settings/voice` | UI | — | `{ hasApiKey, apiKeySource: "settings"|"env"|null, apiKeyLast4, isValidated, lastValidatedAt, storedKeyUnreadable, voiceId, modelId }` (ElevenLabs, spec `answer-narration.md` AC-8) | 200 |
+| `PUT /api/settings/voice` | UI | `{ apiKey?, clearApiKey? }` | Updated voice settings | 200 · 400 |
+| `POST /api/settings/voice/validate` | UI | `{ apiKey? }` (blank = test the key in use) | 2-character TTS call → `{ valid, message, apiKeyLast4, checkedAt }` | 200 |
 
 ## Projects & API Keys (`/api/projects`)
 | Method & Path | Caller | Request | Response | Codes |
@@ -61,3 +64,4 @@ Authentication on `/chat` and `/chat/stream`: `X-Project-Api-Key: tars_pk_...` (
 | `PATCH /api/chat-history/{sessionId}` | UI | `{ title }` | — | 204 · 400 · 404 |
 | `DELETE /api/chat-history/{sessionId}` | UI | — | — | 204 · 404 |
 | `DELETE /api/chat-history?projectId=` | UI | optional `projectId` | `{ deleted }` | 200 |
+| `POST /api/chat/narration` | UI | `{ sessionId, messageId }` | `{ messageId, audioBase64 (MP3), contentType, durationSec, segments[{ index, stepNumber (0 = intro), text, startSec, endSec, imageIds[] }] }` via ElevenLabs TTS with timestamps; cached in memory per message (spec `answer-narration.md`) | 200 · 400 · 404 · 502 · 503 |

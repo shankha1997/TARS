@@ -1,0 +1,25 @@
+:host {
+  display: block;
+}
+
+.key-status-box {
+  padding: 8px 9.6px;
+  border-radius: var(--r-sm);
+  background: var(--subtle);
+  border: 1px solid var(--border);
+}
+
+.key-meta-row,
+.voice-meta {
+  margin-top: 3.2px;
+}
+
+.voice-meta {
+  overflow-wrap: anywhere;
+}
+
+.btn-group {
+  display: flex;
+  gap: 6.4px;
+  flex-wrap: wrap;
+}

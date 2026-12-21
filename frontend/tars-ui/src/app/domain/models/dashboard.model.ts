@@ -25,6 +25,8 @@ export interface DashboardSummary {
     defaultModel: string;
     defaultAnalysisMode: string;
     quotaTier: string;
+    /** ElevenLabs key configured on the API (answer narration). */
+    voiceEnabled?: boolean;
   };
   todayUsage: {
     requests: number;

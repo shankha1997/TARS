@@ -18,6 +18,8 @@ export class SetupStatusService {
     return !s.ai.hasApiKey || !s.ai.isValidated;
   });
 
+  readonly voiceEnabled = computed(() => !!this.summary()?.ai.voiceEnabled);
+
   readonly showOnboardingBanner = computed(
     () => !this.offline() && this.needsKeyOnboarding() && !this.bannerDismissed()
   );

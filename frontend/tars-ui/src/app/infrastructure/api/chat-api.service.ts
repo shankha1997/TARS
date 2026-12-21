@@ -5,7 +5,8 @@ import {
   ChatResponse,
   ChatSessionDetail,
   ChatSessionPage,
-  ChatSource
+  ChatSource,
+  Narration
 } from '../../domain/models';
 import { ApiClientService } from './api-client.service';
 
@@ -37,6 +38,10 @@ export class ChatApiService {
 
   chatSession(sessionId: string): Promise<ChatSessionDetail> {
     return this.client.get<ChatSessionDetail>(`/chat-history/${encodeURIComponent(sessionId)}`);
+  }
+
+  narrate(sessionId: string, messageId: number): Promise<Narration> {
+    return this.client.post<Narration>('/chat/narration', { sessionId, messageId });
   }
 
   renameChatSession(sessionId: string, title: string): Promise<void> {

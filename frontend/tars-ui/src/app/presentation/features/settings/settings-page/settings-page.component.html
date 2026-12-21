@@ -10,90 +10,95 @@
     <div class="stack lg">
       <!-- 1. Gemini API Key Manager + Model Profiles -->
       <div class="grid-2">
-        <section class="card">
-          <div class="card-header">
-            <div>
-              <div class="card-title">Gemini API Key Manager</div>
-              <div class="card-subtitle">Encrypted at rest via Windows DPAPI; never stored in plaintext.</div>
-            </div>
-            @if (settings(); as s) {
-              @if (s.hasApiKey && s.isValidated) {
-                <span class="pill success live"><span class="dot"></span>Validated</span>
-              } @else if (s.hasApiKey) {
-                <span class="pill warning"><span class="dot"></span>Unverified</span>
-              } @else {
-                <span class="pill danger"><span class="dot"></span>Not Set (Mock)</span>
-              }
-            }
-          </div>
-
-          <div class="card-body stack">
-            @if (settings(); as s) {
-              <div class="key-status-box">
-                <span class="xs muted">Stored Key</span>
-                <div class="row between key-meta-row">
-                  <span class="mono strong">{{ s.hasApiKey ? '••••••••••••' + (s.apiKeyLast4 || '****') : 'None configured' }}</span>
-                  @if (s.lastValidatedAt) {
-                    <span class="xs muted">Verified {{ s.lastValidatedAt | timeAgo }}</span>
-                  }
-                </div>
+        <div class="stack">
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Gemini API Key Manager</div>
+                <div class="card-subtitle">Encrypted at rest via Windows DPAPI; never stored in plaintext.</div>
               </div>
-            }
-
-            <div class="field">
-              <label class="label" for="ai-key-input">Update Gemini API Key</label>
-              <div class="input-wrap">
-                <input
-                  id="ai-key-input"
-                  class="input mono"
-                  [type]="showKey() ? 'text' : 'password'"
-                  [(ngModel)]="apiKeyInput"
-                  placeholder="Paste new AIza... key (leave blank to keep existing)"
-                  autocomplete="off"
-                />
-                <button
-                  type="button"
-                  class="btn btn-ghost btn-icon btn-sm input-action"
-                  (click)="showKey.set(!showKey())"
-                  [attr.aria-label]="showKey() ? 'Hide API key' : 'Show API key'"
-                >
-                  <app-icon [name]="showKey() ? 'eyeOff' : 'eye'" [size]="14" />
-                </button>
-              </div>
-            </div>
-
-            <div class="btn-group">
-              <button type="button" class="btn btn-primary" (click)="saveAndValidate()" [disabled]="savingKey()">
-                @if (savingKey()) {
-                  <span class="spinner"></span>
+              @if (settings(); as s) {
+                @if (s.hasApiKey && s.isValidated) {
+                  <span class="pill success live"><span class="dot"></span>Validated</span>
+                } @else if (s.hasApiKey) {
+                  <span class="pill warning"><span class="dot"></span>Unverified</span>
                 } @else {
-                  <app-icon name="zap" [size]="14" />
+                  <span class="pill danger"><span class="dot"></span>Not Set (Mock)</span>
                 }
-                {{ apiKeyInput.trim() ? 'Save & Validate Key' : 'Test Connection' }}
-              </button>
-              @if (settings()?.hasApiKey) {
-                <button type="button" class="btn btn-danger" (click)="clearKey()" [disabled]="savingKey()">Clear Key</button>
               }
             </div>
 
-            @if (validation(); as v) {
-              <div class="callout" [class.success]="v.valid" [class.danger]="!v.valid">
-                <app-icon [name]="v.valid ? 'checkCircle' : 'alert'" class="callout-icon" />
-                <div class="grow">
-                  <h4>{{ v.valid ? 'Live Gemini Connection Verified' : 'Validation Failed' }}</h4>
-                  <p>{{ v.message }}</p>
-                  @if (v.discoveredModels.length > 0) {
-                    <div class="discovered-chips">
-                      @for (m of v.discoveredModels.slice(0, 12); track m) {
-                        <span class="code-chip">{{ m }}</span>
-                      }
-                    </div>
-                  }
+            <div class="card-body stack">
+              @if (settings(); as s) {
+                <div class="key-status-box">
+                  <span class="xs muted">Stored Key</span>
+                  <div class="row between key-meta-row">
+                    <span class="mono strong">{{ s.hasApiKey ? '••••••••••••' + (s.apiKeyLast4 || '****') : 'None configured' }}</span>
+                    @if (s.lastValidatedAt) {
+                      <span class="xs muted">Verified {{ s.lastValidatedAt | timeAgo }}</span>
+                    }
+                  </div>
+                </div>
+              }
+
+              <div class="field">
+                <label class="label" for="ai-key-input">Update Gemini API Key</label>
+                <div class="input-wrap">
+                  <input
+                    id="ai-key-input"
+                    class="input mono"
+                    [type]="showKey() ? 'text' : 'password'"
+                    [(ngModel)]="apiKeyInput"
+                    placeholder="Paste new AIza... key (leave blank to keep existing)"
+                    autocomplete="off"
+                  />
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-icon btn-sm input-action"
+                    (click)="showKey.set(!showKey())"
+                    [attr.aria-label]="showKey() ? 'Hide API key' : 'Show API key'"
+                  >
+                    <app-icon [name]="showKey() ? 'eyeOff' : 'eye'" [size]="14" />
+                  </button>
                 </div>
               </div>
-            }
-          </div>
-        </section>
+
+              <div class="btn-group">
+                <button type="button" class="btn btn-primary" (click)="saveAndValidate()" [disabled]="savingKey()">
+                  @if (savingKey()) {
+                    <span class="spinner"></span>
+                  } @else {
+                    <app-icon name="zap" [size]="14" />
+                  }
+                  {{ apiKeyInput.trim() ? 'Save & Validate Key' : 'Test Connection' }}
+                </button>
+                @if (settings()?.hasApiKey) {
+                  <button type="button" class="btn btn-danger" (click)="clearKey()" [disabled]="savingKey()">Clear Key</button>
+                }
+              </div>
+
+              @if (validation(); as v) {
+                <div class="callout" [class.success]="v.valid" [class.danger]="!v.valid">
+                  <app-icon [name]="v.valid ? 'checkCircle' : 'alert'" class="callout-icon" />
+                  <div class="grow">
+                    <h4>{{ v.valid ? 'Live Gemini Connection Verified' : 'Validation Failed' }}</h4>
+                    <p>{{ v.message }}</p>
+                    @if (v.discoveredModels.length > 0) {
+                      <div class="discovered-chips">
+                        @for (m of v.discoveredModels.slice(0, 12); track m) {
+                          <span class="code-chip">{{ m }}</span>
+                        }
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          </section>
+
+          <!-- 1b. ElevenLabs voice key (answer narration) -->
+          <app-voice-key-card />
+        </div>
 
         <!-- 2. Model & Analysis Profiles + Vector DB Panel -->
         <section class="stack">

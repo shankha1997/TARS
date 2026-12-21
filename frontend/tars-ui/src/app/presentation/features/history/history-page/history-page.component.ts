@@ -35,7 +35,7 @@ export class HistoryPageComponent {
   private readonly api = inject(ApiService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
-  private readonly status = inject(SetupStatusService);
+  protected readonly status = inject(SetupStatusService);
   private readonly router = inject(Router);
 
   protected readonly loading = signal(true);

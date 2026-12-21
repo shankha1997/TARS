@@ -14,6 +14,7 @@ Clearing a project's knowledge (e.g. 20 HRMS SOPs) means 20 trash clicks and 20 
 - **AC-3** With ≥ 1 row ticked, a "Delete selected (N)" button appears; it asks one danger confirm naming N, total chunks and visuals.
 - **AC-4** On confirm each document is removed (DB rows, pgvector, Storage); one toast reports success, or "Removed X of N" listing failures, which stay ticked.
 - **AC-5** Switching project clears the selection.
+- **AC-6** (2026-12-22) A "Delete all" button shows while the project has documents and not every row is ticked. It ticks every row and runs the AC-3/AC-4 flow; cancelling the confirm restores the previous selection.
 
 ## 4. Ticket lifecycle impact
 None.

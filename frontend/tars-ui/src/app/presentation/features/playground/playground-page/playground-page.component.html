@@ -124,6 +124,9 @@
                 [createdAt]="m.createdAt"
                 [streaming]="m.streaming"
                 [statusPhase]="m.statusPhase"
+                [sessionId]="sessionId()"
+                [messageId]="m.messageId"
+                [voiceEnabled]="status.voiceEnabled()"
                 (zoomImage)="zoom($event)"
               />
             }

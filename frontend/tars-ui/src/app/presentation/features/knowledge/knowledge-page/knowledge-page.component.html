@@ -110,6 +110,11 @@
                 <app-icon name="trash" [size]="14" /> {{ bulkRemoving() ? 'Deleting…' : 'Delete selected (' + picked().size + ')' }}
               </button>
             }
+            @if (documents().length > 0 && !allPicked()) {
+              <button type="button" class="btn btn-danger btn-sm" (click)="removeAll()" [disabled]="bulkRemoving()">
+                <app-icon name="trash" [size]="14" /> Delete all
+              </button>
+            }
             @if (totalChunks() > 0) {
               <button type="button" class="btn btn-secondary btn-sm" (click)="openInspector()">
                 <app-icon name="eye" [size]="14" /> Inspect Chunks &amp; Visuals

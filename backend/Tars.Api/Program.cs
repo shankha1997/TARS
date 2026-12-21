@@ -25,6 +25,7 @@ builder.Services.Configure<GeminiOptions>(cfg.GetSection(GeminiOptions.Section))
 builder.Services.Configure<AppOptions>(cfg.GetSection(AppOptions.Section));
 builder.Services.Configure<KnowledgeOptions>(cfg.GetSection(KnowledgeOptions.Section));
 builder.Services.Configure<SupabaseOptions>(cfg.GetSection(SupabaseOptions.Section));
+builder.Services.Configure<ElevenLabsOptions>(cfg.GetSection(ElevenLabsOptions.Section));
 var knowledgeOptions = cfg.GetSection(KnowledgeOptions.Section).Get<KnowledgeOptions>() ?? new KnowledgeOptions();
 var appOptions = cfg.GetSection(AppOptions.Section).Get<AppOptions>() ?? new AppOptions();
 builder.WebHost.UseUrls(appOptions.Api);

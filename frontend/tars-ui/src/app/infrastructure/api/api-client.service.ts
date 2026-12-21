@@ -40,7 +40,7 @@ export class ApiClientService {
     return await new Promise<T>((resolve, reject) => {
       this.http
         .post<T>(this.url(path), form, {
-          reportProgress: true,
+          reportUploadProgress: true,
           observe: 'events'
         })
         .subscribe({

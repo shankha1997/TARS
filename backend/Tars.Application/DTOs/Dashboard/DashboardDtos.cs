@@ -18,7 +18,8 @@ public sealed record DashboardAiStatusDto(
     bool IsMock,
     string DefaultModel,
     string DefaultAnalysisMode,
-    string QuotaTier);
+    string QuotaTier,
+    bool VoiceEnabled = false);
 
 public sealed record DashboardTodayUsageDto(
     int Requests,

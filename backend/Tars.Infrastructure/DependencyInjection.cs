@@ -7,6 +7,7 @@ using Tars.Application.Interfaces.Repositories;
 using Tars.Application.Interfaces.Services;
 using Tars.Application.Options;
 using Tars.Infrastructure.DocumentProcessing.Brd;
+using Tars.Infrastructure.External.ElevenLabs;
 using Tars.Infrastructure.External.Gemini;
 using Tars.Infrastructure.External.Supabase;
 using Tars.Infrastructure.Persistence;
@@ -24,6 +25,9 @@ public static class DependencyInjection
         var supabaseOptions = cfg.GetSection(SupabaseOptions.Section).Get<SupabaseOptions>() ?? new SupabaseOptions();
 
         services.AddHttpClient(GeminiClientService.HttpClientName, c => c.Timeout = Timeout.InfiniteTimeSpan);
+        var elevenLabsOptions = cfg.GetSection(ElevenLabsOptions.Section).Get<ElevenLabsOptions>() ?? new ElevenLabsOptions();
+        services.AddHttpClient(ElevenLabsClient.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(Math.Max(10, elevenLabsOptions.TimeoutSeconds)));
+        services.AddSingleton<IElevenLabsClient, ElevenLabsClient>();
         services.AddHttpClient(SupabaseStorageService.HttpClientName, c =>
         {
             c.Timeout = TimeSpan.FromSeconds(Math.Max(5, supabaseOptions.TimeoutSeconds));
@@ -57,6 +61,7 @@ public static class DependencyInjection
         services.AddSingleton<IDocumentLinkService>(sp => new DocumentLinkService(sp.GetRequiredService<IOptions<AppOptions>>()));
         services.AddSingleton<IProjectKeyService, ProjectKeyService>();
         services.AddSingleton<IAiSettingsService, AiSettingsService>();
+        services.AddSingleton<IVoiceSettingsService, VoiceSettingsService>();
 
         // External Clients & Document Processing
         services.AddSingleton<IGeminiClientService, GeminiClientService>();

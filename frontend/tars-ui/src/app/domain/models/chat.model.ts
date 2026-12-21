@@ -116,3 +116,21 @@ export interface ChatSessionDetail {
   session: ChatSessionSummary;
   messages: ChatMessage[];
 }
+
+export interface NarrationSegment {
+  index: number;
+  /** 0 = intro, otherwise the 1-based answer step. */
+  stepNumber: number;
+  text: string;
+  startSec: number;
+  endSec: number;
+  imageIds: number[];
+}
+
+export interface Narration {
+  messageId: number;
+  audioBase64: string;
+  contentType: string;
+  durationSec: number;
+  segments: NarrationSegment[];
+}

@@ -1,0 +1,78 @@
+<section class="player" aria-label="Narrated answer">
+  @if (loading()) {
+    <div class="player-loading">
+      <span class="spinner"></span>
+      <span class="small strong">Generating voice…</span>
+      <span class="xs muted">ElevenLabs is reading the answer and timing each step's screenshot.</span>
+    </div>
+  } @else if (narration()) {
+    <div class="stage" [class.no-image]="frameImages().length === 0">
+      @for (img of frameImages(); track img.imageId) {
+        <img
+          class="frame"
+          [class.on]="img.imageId === currentImage()?.imageId"
+          [src]="img.url"
+          [alt]="img.caption || 'Step screenshot'"
+          loading="eager"
+          (error)="markBroken(img.imageId)"
+        />
+      }
+      @if (currentSegment(); as seg) {
+        <div class="caption">
+          <span class="caption-tag mono">{{ segmentLabel(seg) }}</span>
+          <p class="caption-text">{{ seg.text }}</p>
+        </div>
+      }
+    </div>
+
+    <div class="controls">
+      <button type="button" class="btn btn-secondary btn-icon btn-sm" (click)="toggle()" [attr.aria-label]="playing() ? 'Pause narration' : 'Play narration'">
+        <app-icon [name]="playing() ? 'pause' : 'play'" [size]="14" />
+      </button>
+
+      <div class="track">
+        <input
+          type="range"
+          class="seek"
+          min="0"
+          step="0.1"
+          [max]="duration()"
+          [value]="time()"
+          [style.--pct]="progressPct() + '%'"
+          (input)="seek($any($event.target).valueAsNumber)"
+          aria-label="Seek narration"
+        />
+        <div class="markers">
+          @for (seg of segments(); track seg.index) {
+            <button
+              type="button"
+              class="marker"
+              [class.active]="seg.index === frame().segmentIndex"
+              [style.left.%]="markerPct(seg)"
+              (click)="jumpTo(seg)"
+              [attr.aria-label]="'Jump to ' + segmentLabel(seg)"
+              [title]="segmentLabel(seg)"
+            ></button>
+          }
+        </div>
+      </div>
+
+      <span class="xs muted mono tnum time">{{ clock(time()) }} / {{ clock(duration()) }}</span>
+      <button type="button" class="btn btn-ghost btn-icon btn-sm" (click)="close()" aria-label="Close narration">
+        <app-icon name="x" [size]="14" />
+      </button>
+    </div>
+
+    <audio
+      #audio
+      [src]="audioUrl()"
+      autoplay
+      preload="auto"
+      (timeupdate)="onTime(audio)"
+      (loadedmetadata)="onMeta(audio)"
+      (play)="playing.set(true)"
+      (pause)="playing.set(false)"
+      (ended)="playing.set(false)"
+    ></audio>
+  }
+</section>

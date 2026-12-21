@@ -2,6 +2,26 @@
 
 Tick a box only after the checks named in `.claude/rules/02-guardrails.md` pass. Resume from the first unticked task.
 
+## Answer narration: ElevenLabs voice + step images (2026-12-22, spec `specs/answer-narration.md`)
+- [x] `ElevenLabsOptions` + `ELEVENLABS_*` env mapping; `ElevenLabsClient` (with-timestamps, no new packages); `NarrationScript` + `NarrationService` (cache, 5,000-char cap); `POST /api/chat/narration`; `voiceEnabled` on the dashboard summary
+- [x] `app-answer-player` (step images timed to the voice, subtitles, seek bar with step markers) and Listen button on `app-chat-message-card` (Playground + History)
+- [x] `dotnet test` 159/159 (10 new); `npm run build` passed; `ng test` 48/49 (only the old playground "Auto" spec fails); live API: `voiceEnabled:false`, 503 without key, 400 for messageId 0; browser with a patched response: images switch per step, dark + light, 1366px and 343px
+- [x] Live check with a real `ELEVENLABS_API_KEY`: contract-renewal answer → 200 in 4.4 s, 166 s MP3, 14 timed segments; replay 0.03 s (cache); screenshots switch at steps 3, 5, 8 in the browser
+- [x] Default voice switched to premade "George" (free plan rejects library voices such as "Rachel" with HTTP 402); stage previews the first upcoming screenshot instead of staying blank
+
+## ElevenLabs key in AI Settings (2026-12-22, spec `specs/answer-narration.md` AC-8)
+- [x] `VoiceSettingsService` (DPAPI, row `provider = ElevenLabs` in `ai_provider_settings`, Settings key wins over `.env`); `GET/PUT /api/settings/voice`, `POST /api/settings/voice/validate` (2-char TTS); client takes the key per call; `voiceEnabled` follows the saved key without restart
+- [x] `app-voice-key-card` on AI Settings (masked key, source chip, Save & Validate / Test Connection, Clear Key, unreadable-key warning)
+- [x] Toasts given a plain-string message now show it instead of "Something went wrong" (`errorMessage`; also fixes the Gemini and pgvector check toasts)
+- [x] `dotnet test` 164/164 (5 new `VoiceSettingsTests`); `npm run build` passed; `ng test` 53/54 (old playground "Auto" spec); browser: `.env` key shown, Test Connection → Validated; a rejected key (401) was not saved; 343px light, no overflow
+- [ ] Save a key from the card with a real key (owner) and check it survives an API restart
+
+## Knowledge Base "Delete all" + upload progress bar (2026-12-22, spec `specs/kb-bulk-delete.md` AC-6)
+- [x] "Delete all" button on `/knowledge` reusing the bulk-delete flow; cancel restores the selection
+- [x] Upload progress bar: switch HttpClient to `withXhr()` (the fetch backend has no upload progress)
+- [x] `npm run build` passed; knowledge-page spec 4/4; browser: confirm/cancel, throwaway upload shows 0 → 100 %, 343px light
+- [ ] Fix `playground-page.component.spec.ts` expecting "Gemini 3.8 Flash" now that Auto is the default
+
 ## Auto model choice (2026-12-15, spec `specs/auto-model.md`)
 - [x] `AutoModelRouter` (Domain) + `ChatRagService` routing for `modelOverride: "auto"`, skipping cooldown / <10 % RPD models
 - [x] Picker "Auto" row; Playground default (new + resumed chats) is Auto; footer shows `Auto · <model>`
@@ -19,7 +39,7 @@ Tick a box only after the checks named in `.claude/rules/02-guardrails.md` pass.
 ## Knowledge Base bulk delete (2026-12-15, spec `specs/kb-bulk-delete.md`)
 - [x] Select all / per-row checkboxes and "Delete selected (N)" on `/knowledge` (frontend only, reuses single-delete endpoint)
 - [x] `npm run build` passed; bulk delete of 2 throwaway files verified in the browser (UI + API empty after), dark + light, ~375px card width
-- [ ] Run the new `knowledge-page.component.spec.ts` case (`vitest` / `jsdom` not installed in this checkout)
+- [x] Run the new `knowledge-page.component.spec.ts` case (passed 2026-12-22 after `npm install`)
 
 ## Supabase Migration (PostgreSQL + pgvector + Storage) (2026-12-15, spec `specs/supabase-migration.md`)
 - [x] Spec approved (`docs/sdd/specs/supabase-migration.md`) and `Npgsql` `9.0.5` added (`Microsoft.Data.SqlClient` removed)

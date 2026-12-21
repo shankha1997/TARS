@@ -10,7 +10,8 @@ public sealed class DashboardController(
     IDashboardRepository dashboard,
     IAiSettingsService aiSettings,
     IUsageTrackingService usage,
-    IVectorStoreService vectorStore) : ApiControllerBase
+    IVectorStoreService vectorStore,
+    INarrationService narration) : ApiControllerBase
 {
     [HttpGet("summary")]
     public async Task<ActionResult<DashboardSummaryDto>> Summary(CancellationToken ct)
@@ -24,7 +25,8 @@ public sealed class DashboardController(
             : Task.FromResult<(bool Connected, bool ExtensionEnabled, long RowCount, string? ErrorCategory, string? Message)>(
                 (false, false, 0, "Disabled", "Supabase pgvector search disabled."));
 
-        await Task.WhenAll(countsTask, aiTask, usageTask, vectorTask);
+        var voiceTask = narration.IsEnabledAsync(ct);
+        await Task.WhenAll(countsTask, aiTask, usageTask, vectorTask, voiceTask);
         var c = countsTask.Result;
         var ai = aiTask.Result;
         var u = usageTask.Result;
@@ -55,7 +57,7 @@ public sealed class DashboardController(
                 CollectionExists: v.ExtensionEnabled,
                 ErrorCategory: v.ErrorCategory,
                 StatusMessage: v.Message),
-            Ai: new DashboardAiStatusDto(ai.HasApiKey, ai.IsValidated, ai.IsMock, ai.DefaultModel, ai.DefaultAnalysisMode, ai.QuotaTier),
+            Ai: new DashboardAiStatusDto(ai.HasApiKey, ai.IsValidated, ai.IsMock, ai.DefaultModel, ai.DefaultAnalysisMode, ai.QuotaTier, voiceTask.Result),
             TodayUsage: new DashboardTodayUsageDto(
                 Requests: todayRequests,
                 Tokens: todayTokens,

@@ -24,7 +24,11 @@ import {
   UsageSummary,
   VectorSettings,
   VectorSyncResult,
-  VectorVerifyResult
+  VectorVerifyResult,
+  Narration,
+  VoiceKeyValidationResult,
+  VoiceSettings,
+  VoiceSettingsUpdate
 } from '../../domain/models';
 import { AnalyticsApiService } from './analytics-api.service';
 import { ApiClientService } from './api-client.service';
@@ -69,6 +73,15 @@ export class ApiService {
   }
   validateAiKey(apiKey?: string | null): Promise<AiKeyValidationResult> {
     return this.settingsApi.validateAiKey(apiKey);
+  }
+  voiceSettings(): Promise<VoiceSettings> {
+    return this.settingsApi.voiceSettings();
+  }
+  saveVoiceSettings(body: VoiceSettingsUpdate): Promise<VoiceSettings> {
+    return this.settingsApi.saveVoiceSettings(body);
+  }
+  validateVoiceKey(apiKey?: string | null): Promise<VoiceKeyValidationResult> {
+    return this.settingsApi.validateVoiceKey(apiKey);
   }
   usageSummary(projectId?: number | null, days = 7): Promise<UsageSummary> {
     return this.usageApi.usageSummary(projectId, days);
@@ -151,6 +164,9 @@ export class ApiService {
   }
   chatSession(sessionId: string): Promise<ChatSessionDetail> {
     return this.chatApi.chatSession(sessionId);
+  }
+  narrate(sessionId: string, messageId: number): Promise<Narration> {
+    return this.chatApi.narrate(sessionId, messageId);
   }
   renameChatSession(sessionId: string, title: string): Promise<void> {
     return this.chatApi.renameChatSession(sessionId, title);

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { ChatDocument, ChatImage, ChatSource, ChatUsage } from '../../../../domain/models';
 import { TimeAgoPipe } from '../../pipes/time-ago.pipe';
+import { AnswerPlayerComponent } from '../answer-player/answer-player.component';
 import { IconComponent } from '../icon/icon.component';
 
 export interface ProseRun {
@@ -99,7 +100,7 @@ function parseProseBlocks(raw: string): ProseBlock[] {
 
 @Component({
   selector: 'app-chat-message-card',
-  imports: [IconComponent, TimeAgoPipe],
+  imports: [AnswerPlayerComponent, IconComponent, TimeAgoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './chat-message-card.component.html',
   styleUrl: './chat-message-card.component.scss'
@@ -121,9 +122,24 @@ export class ChatMessageCardComponent {
   readonly createdAt = input<string | null>(null);
   readonly streaming = input(false);
   readonly statusPhase = input<string | null>(null);
+  /** Saved message identity + ElevenLabs flag: together they enable the Listen button (spec answer-narration.md). */
+  readonly sessionId = input<string | null>(null);
+  readonly messageId = input<number | null>(null);
+  readonly voiceEnabled = input(false);
   readonly zoomImage = output<ChatImage>();
 
   protected readonly copied = signal(false);
+  protected readonly playerOpen = signal(false);
+
+  protected readonly canNarrate = computed(
+    () =>
+      this.voiceEnabled() &&
+      !this.streaming() &&
+      this.inScope() === true &&
+      !!this.sessionId() &&
+      (this.messageId() ?? 0) > 0 &&
+      (!!this.content().trim() || this.steps().length > 0)
+  );
 
   protected readonly phaseLabel = computed(() => {
     const p = this.statusPhase();

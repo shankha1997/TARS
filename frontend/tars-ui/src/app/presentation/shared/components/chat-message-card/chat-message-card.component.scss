@@ -272,3 +272,8 @@
 .proof-summary:hover { border-color: var(--accent-border); color: var(--accent); }
 .msg-bubble.assistant .msg-bubble-time { text-align: left; }
 @keyframes msg-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+
+.msg-player {
+  display: block;
+  margin-bottom: 10px;
+}

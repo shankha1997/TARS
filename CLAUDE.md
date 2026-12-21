@@ -52,4 +52,4 @@ npm test
 | API | ASP.NET Core .NET 10, controllers, Dapper 2.1 + Npgsql 9.0.5, Swashbuckle, PdfPig + OpenXml (BRD parsing) |
 | Database & Vector & Blob Storage | Supabase PostgreSQL 17 + `extensions.vector` (`pgvector` 768-d `gemini_vec` + 256-d `mock_vec` HNSW indexes) + private Supabase Storage (`tars-files`, `tars-images`) |
 | AI | Gemini (`gemini-embedding-001`, chat models + OCR); `MockGemini` for offline |
-| UI | Angular 22 standalone, signals, reactive forms, `provideHttpClient(withFetch())`, Nebula Glass tokens |
+| UI | Angular 22 standalone, signals, reactive forms, `provideHttpClient(withXhr())` (upload progress), Nebula Glass tokens |

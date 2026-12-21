@@ -40,6 +40,8 @@ import { TimeAgoPipe } from '../../../shared/pipes/time-ago.pipe';
 
 interface LiveChatItem {
   id: string;
+  /** Saved server message id (null until the answer is stored); enables narration. */
+  messageId: number | null;
   role: 'user' | 'assistant';
   content: string;
   steps: string[];
@@ -236,6 +238,7 @@ export class PlaygroundPageComponent {
       this.messages.set(
         detail.messages.map(m => ({
           id: String(m.messageId),
+          messageId: m.messageId,
           role: m.role === 'assistant' ? 'assistant' : 'user',
           content: m.content,
           steps: m.steps,
@@ -310,6 +313,7 @@ export class PlaygroundPageComponent {
       ...list,
       {
         id: userId,
+        messageId: null,
         role: 'user',
         content: q,
         steps: [],
@@ -329,6 +333,7 @@ export class PlaygroundPageComponent {
       },
       {
         id: assistantId,
+        messageId: null,
         role: 'assistant',
         content: '',
         steps: [],
@@ -387,6 +392,7 @@ export class PlaygroundPageComponent {
       this.sessionId.set(done.sessionId);
       patchAssistant(c => ({
         ...c,
+        messageId: done.messageId > 0 ? done.messageId : null,
         content: done.answer,
         steps: done.steps,
         images: done.images,

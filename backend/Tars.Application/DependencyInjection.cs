@@ -13,6 +13,7 @@ public static class DependencyInjection
         services.AddSingleton<IProjectSearchMetaCache, ProjectSearchMetaCache>();
         services.AddSingleton<IRagDocumentService, RagDocumentService>();
         services.AddSingleton<IChatRagService, ChatRagService>();
+        services.AddSingleton<INarrationService, NarrationService>();
         return services;
     }
 }

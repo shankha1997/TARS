@@ -36,6 +36,20 @@
             }
           </span>
         }
+        @if (canNarrate()) {
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm msg-copy-btn"
+            [class.active]="playerOpen()"
+            (click)="playerOpen.set(!playerOpen())"
+            [attr.aria-label]="playerOpen() ? 'Close narrated answer' : 'Listen to this answer with step screenshots'"
+            [attr.aria-expanded]="playerOpen()"
+            title="Listen with step screenshots"
+          >
+            <app-icon name="volume" [size]="13" />
+            <span>Listen</span>
+          </button>
+        }
         @if (!streaming() && (content() || steps().length > 0)) {
           <button
             type="button"
@@ -52,6 +66,16 @@
     </header>
 
     <div class="msg-bubble-body">
+      @if (playerOpen() && canNarrate()) {
+        <app-answer-player
+          class="msg-player"
+          [sessionId]="sessionId()!"
+          [messageId]="messageId()!"
+          [images]="images()"
+          (closed)="playerOpen.set(false)"
+        />
+      }
+
       @if (inScope() === false) {
         <div class="oos-note">
           <app-icon name="shield" [size]="15" />

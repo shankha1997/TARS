@@ -281,10 +281,17 @@ export class KnowledgePageComponent {
     this.picked.set(this.allPicked() ? new Set() : new Set(this.pickable()));
   }
 
-  protected async removeSelected(): Promise<void> {
+  protected async removeAll(): Promise<void> {
+    const before = this.picked();
+    this.picked.set(new Set(this.pickable()));
+    if (!(await this.removeSelected())) this.picked.set(before);
+  }
+
+  /** Returns false when nothing was attempted (cancelled or nothing ticked). */
+  protected async removeSelected(): Promise<boolean> {
     const projectId = this.selectedId();
     const docs = this.documents().filter(d => d.fileName && this.picked().has(d.fileName));
-    if (!projectId || docs.length === 0 || this.bulkRemoving()) return;
+    if (!projectId || docs.length === 0 || this.bulkRemoving()) return false;
     const chunks = docs.reduce((n, d) => n + d.chunkCount, 0);
     const visuals = docs.reduce((n, d) => n + d.imageCount, 0);
     if (
@@ -295,7 +302,7 @@ export class KnowledgePageComponent {
         danger: true
       }))
     ) {
-      return;
+      return false;
     }
 
     this.bulkRemoving.set(true);
@@ -318,5 +325,6 @@ export class KnowledgePageComponent {
     } finally {
       this.bulkRemoving.set(false);
     }
+    return true;
   }
 }

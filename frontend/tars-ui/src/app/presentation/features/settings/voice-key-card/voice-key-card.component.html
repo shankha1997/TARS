@@ -1,0 +1,99 @@
+<section class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">ElevenLabs Voice</div>
+      <div class="card-subtitle">Reads answers aloud with step screenshots. Key encrypted at rest via Windows DPAPI.</div>
+    </div>
+    @if (settings(); as s) {
+      @if (!s.hasApiKey) {
+        <span class="pill danger"><span class="dot"></span>Not Set</span>
+      } @else if (s.isValidated) {
+        <span class="pill success live"><span class="dot"></span>Validated</span>
+      } @else {
+        <span class="pill warning"><span class="dot"></span>Unverified</span>
+      }
+    }
+  </div>
+
+  <div class="card-body stack">
+    @if (loading()) {
+      <app-skeleton [rows]="3" />
+    } @else if (settings(); as s) {
+      <div class="key-status-box">
+        <div class="row between">
+          <span class="xs muted">Key in use</span>
+          @if (s.apiKeySource === 'settings') {
+            <span class="code-chip">Saved here</span>
+          } @else if (s.apiKeySource === 'env') {
+            <span class="code-chip">From .env</span>
+          }
+        </div>
+        <div class="row between key-meta-row">
+          <span class="mono strong">{{ s.hasApiKey ? '••••••••••••' + (s.apiKeyLast4 || '****') : 'None configured' }}</span>
+          @if (s.lastValidatedAt) {
+            <span class="xs muted">Verified {{ s.lastValidatedAt | timeAgo }}</span>
+          }
+        </div>
+        <div class="xs muted voice-meta mono">voice {{ s.voiceId }} · {{ s.modelId }}</div>
+      </div>
+
+      @if (s.storedKeyUnreadable) {
+        <div class="callout warning">
+          <app-icon name="alert" class="callout-icon" />
+          <div class="grow">
+            <h4>Saved key can't be read on this server</h4>
+            <p>It was saved by another API instance. {{ s.apiKeySource === 'env' ? 'The key from .env is used instead.' : '' }} Paste the key again to fix it.</p>
+          </div>
+        </div>
+      }
+
+      <div class="field">
+        <label class="label" for="voice-key-input">{{ s.apiKeySource === 'settings' ? 'Replace ElevenLabs API Key' : 'ElevenLabs API Key' }}</label>
+        <div class="input-wrap">
+          <input
+            id="voice-key-input"
+            class="input mono"
+            [type]="showKey() ? 'text' : 'password'"
+            [(ngModel)]="keyInput"
+            placeholder="Paste sk_... key (leave blank to keep the current one)"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button
+            type="button"
+            class="btn btn-ghost btn-icon btn-sm input-action"
+            (click)="showKey.set(!showKey())"
+            [attr.aria-label]="showKey() ? 'Hide ElevenLabs key' : 'Show ElevenLabs key'"
+          >
+            <app-icon [name]="showKey() ? 'eyeOff' : 'eye'" [size]="14" />
+          </button>
+        </div>
+        <span class="xs muted">Create it in ElevenLabs → Developers → API Keys with <strong>Text to Speech: Access</strong>.</span>
+      </div>
+
+      <div class="btn-group">
+        <button type="button" class="btn btn-secondary" (click)="saveAndValidate()" [disabled]="busy() || (!keyInput.trim() && !s.hasApiKey)">
+          @if (busy()) {
+            <span class="spinner"></span>
+          } @else {
+            <app-icon name="zap" [size]="14" />
+          }
+          {{ keyInput.trim() ? 'Save & Validate Key' : 'Test Connection' }}
+        </button>
+        @if (s.apiKeySource === 'settings' || s.storedKeyUnreadable) {
+          <button type="button" class="btn btn-danger" (click)="clearKey()" [disabled]="busy()">Clear Key</button>
+        }
+      </div>
+
+      @if (validation(); as v) {
+        <div class="callout" [class.success]="v.valid" [class.danger]="!v.valid">
+          <app-icon [name]="v.valid ? 'checkCircle' : 'alert'" class="callout-icon" />
+          <div class="grow">
+            <h4>{{ v.valid ? 'ElevenLabs connection verified' : 'Validation failed' }}</h4>
+            <p>{{ v.message }}</p>
+          </div>
+        </div>
+      }
+    }
+  </div>
+</section>

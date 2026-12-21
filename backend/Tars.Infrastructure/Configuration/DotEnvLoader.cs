@@ -19,6 +19,9 @@ public static class DotEnvLoader
             ["SUPABASE_IMAGES_BUCKET"] = "Supabase:ImagesBucket",
             ["SUPABASE_VECTOR_ENABLED"] = "Supabase:VectorEnabled",
             ["GEMINI_API_KEY"] = "Gemini:ApiKey",
+            ["ELEVENLABS_API_KEY"] = "ElevenLabs:ApiKey",
+            ["ELEVENLABS_VOICE_ID"] = "ElevenLabs:VoiceId",
+            ["ELEVENLABS_MODEL_ID"] = "ElevenLabs:ModelId",
             ["APP_HMAC_SECRET"] = "App:HmacSecret"
         };
 

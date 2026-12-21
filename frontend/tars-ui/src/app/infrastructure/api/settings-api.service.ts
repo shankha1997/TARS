@@ -1,5 +1,12 @@
 import { Injectable, inject } from '@angular/core';
-import { AiKeyValidationResult, AiSettings, AiSettingsUpdate } from '../../domain/models';
+import {
+  AiKeyValidationResult,
+  AiSettings,
+  AiSettingsUpdate,
+  VoiceKeyValidationResult,
+  VoiceSettings,
+  VoiceSettingsUpdate
+} from '../../domain/models';
 import { ApiClientService } from './api-client.service';
 
 @Injectable({ providedIn: 'root' })
@@ -16,5 +23,17 @@ export class SettingsApiService {
 
   validateAiKey(apiKey?: string | null): Promise<AiKeyValidationResult> {
     return this.client.post<AiKeyValidationResult>('/settings/ai/validate', { apiKey: apiKey ?? null });
+  }
+
+  voiceSettings(): Promise<VoiceSettings> {
+    return this.client.get<VoiceSettings>('/settings/voice');
+  }
+
+  saveVoiceSettings(body: VoiceSettingsUpdate): Promise<VoiceSettings> {
+    return this.client.put<VoiceSettings>('/settings/voice', body);
+  }
+
+  validateVoiceKey(apiKey?: string | null): Promise<VoiceKeyValidationResult> {
+    return this.client.post<VoiceKeyValidationResult>('/settings/voice/validate', { apiKey: apiKey ?? null });
   }
 }

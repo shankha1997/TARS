@@ -46,4 +46,52 @@ describe('KnowledgePageComponent', () => {
     expect(removeDocument).toHaveBeenCalledWith(7, 'b.docx');
     expect(c.picked().size).toBe(0);
   });
+
+  it('deletes every document with Delete all, even when none are ticked', async () => {
+    const removeDocument = vi.fn().mockResolvedValue(undefined);
+    TestBed.configureTestingModule({
+      imports: [KnowledgePageComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])]
+    });
+    TestBed.overrideProvider(ApiService, {
+      useValue: { projects: vi.fn().mockResolvedValue([]), documents: vi.fn().mockResolvedValue([]), removeDocument }
+    });
+    TestBed.overrideProvider(ConfirmService, { useValue: { ask: vi.fn().mockResolvedValue(true) } });
+    TestBed.overrideProvider(SetupStatusService, { useValue: { refresh: vi.fn().mockResolvedValue(undefined) } });
+    const c = TestBed.createComponent(KnowledgePageComponent).componentInstance as any;
+    c.selectedId.set(7);
+    c.documents.set([
+      { fileName: 'a.docx', chunkCount: 1, imageCount: 0 },
+      { fileName: 'b.docx', chunkCount: 2, imageCount: 1 }
+    ]);
+
+    await c.removeAll();
+
+    expect(removeDocument).toHaveBeenCalledTimes(2);
+    expect(removeDocument).toHaveBeenCalledWith(7, 'a.docx');
+  });
+
+  it('restores the previous selection when Delete all is cancelled', async () => {
+    const removeDocument = vi.fn();
+    TestBed.configureTestingModule({
+      imports: [KnowledgePageComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])]
+    });
+    TestBed.overrideProvider(ApiService, {
+      useValue: { projects: vi.fn().mockResolvedValue([]), documents: vi.fn().mockResolvedValue([]), removeDocument }
+    });
+    TestBed.overrideProvider(ConfirmService, { useValue: { ask: vi.fn().mockResolvedValue(false) } });
+    const c = TestBed.createComponent(KnowledgePageComponent).componentInstance as any;
+    c.selectedId.set(7);
+    c.documents.set([
+      { fileName: 'a.docx', chunkCount: 1, imageCount: 0 },
+      { fileName: 'b.docx', chunkCount: 2, imageCount: 1 }
+    ]);
+    c.togglePick('a.docx');
+
+    await c.removeAll();
+
+    expect(removeDocument).not.toHaveBeenCalled();
+    expect([...c.picked()]).toEqual(['a.docx']);
+  });
 });

@@ -25,6 +25,19 @@ public sealed class GeminiOptions
     public bool UseMock => MockGemini || string.IsNullOrWhiteSpace(ApiKey);
 }
 
+/// <summary>ElevenLabs text-to-speech for answer narration (spec answer-narration.md). Key from ELEVENLABS_API_KEY only.</summary>
+public sealed class ElevenLabsOptions
+{
+    public const string Section = "ElevenLabs";
+    public string ApiKey { get; set; } = "";
+    /// <summary>Premade "George" voice (usable on the free plan via API; library voices such as "Rachel" are not). Override with ELEVENLABS_VOICE_ID.</summary>
+    public string VoiceId { get; set; } = "JBFqnCBsd6RMkjVDRZzb";
+    public string ModelId { get; set; } = "eleven_flash_v2_5";
+    public string OutputFormat { get; set; } = "mp3_44100_128";
+    public int TimeoutSeconds { get; set; } = 90;
+    public int MaxCharacters { get; set; } = 5000;
+}
+
 public sealed class KnowledgeOptions
 {
     public const string Section = "Knowledge";

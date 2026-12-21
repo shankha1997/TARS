@@ -60,3 +60,27 @@ export interface AiKeyValidationResult {
   checkedAt: string;
   discoveredModels: string[];
 }
+
+/** ElevenLabs key status for answer narration (spec answer-narration.md AC-8). The key itself never reaches the browser. */
+export interface VoiceSettings {
+  hasApiKey: boolean;
+  apiKeySource: 'settings' | 'env' | null;
+  apiKeyLast4: string | null;
+  isValidated: boolean;
+  lastValidatedAt: string | null;
+  storedKeyUnreadable: boolean;
+  voiceId: string;
+  modelId: string;
+}
+
+export interface VoiceSettingsUpdate {
+  apiKey?: string | null;
+  clearApiKey?: boolean;
+}
+
+export interface VoiceKeyValidationResult {
+  valid: boolean;
+  message: string;
+  apiKeyLast4: string | null;
+  checkedAt: string;
+}

@@ -1,5 +1,47 @@
 # CHANGELOG.md
 
+## 2026-12-22 — ElevenLabs key in AI Settings
+
+**Added**
+- AI Settings: "ElevenLabs Voice" card under the Gemini card. Shows the key in use (masked, last 4), whether it was saved here or comes from `.env`, and when it was verified; paste a key and **Save & Validate Key** (checked with ElevenLabs before it is stored), **Test Connection**, **Clear Key** (falls back to `.env`). Listen appears or disappears right away, no API restart. Spec `specs/answer-narration.md` AC-8.
+- `GET/PUT /api/settings/voice`, `POST /api/settings/voice/validate`. The key is DPAPI-encrypted in the existing `ai_provider_settings` table (row `provider = ElevenLabs`, no schema change) and wins over `ELEVENLABS_API_KEY`. Validation is a 2-character text-to-speech call, so it works with a key restricted to Text to Speech.
+
+**Fixed**
+- Error toasts that receive a plain message (Gemini key check, pgvector check, ElevenLabs check) showed "Something went wrong"; they now show the message.
+
+**Verified**
+- `dotnet test` 164/164 (new `VoiceSettingsTests`: precedence, clear → `.env`, unreadable key → `.env` + flag, validation outcome, empty save refused); `npm run build` passed; `ng test` 53/54 (failing: the existing playground "Auto" spec).
+- Live: `GET /api/settings/voice` → `.env` key `…c127`, unverified; Test Connection in the card → Validated, "Verified just now"; a fake key → `ElevenLabs returned HTTP 401: Invalid API key`, key in use unchanged; empty save → 400. Card at 343px in light theme without overflow; dark at 1366px.
+- **Not run:** saving a real key from the card (left to the owner).
+
+## 2026-12-22 — Listen to answers (ElevenLabs voice + step screenshots)
+
+**Added**
+- "Listen" button on grounded answers in the Playground and History (shown only when `ELEVENLABS_API_KEY` is set). It opens a player inside the answer: ElevenLabs reads the answer and its steps, and the screenshot of the step being spoken is shown with the step text as a subtitle, cross-fading as the voice moves on. Seek bar with one marker per step; click a marker to jump. Images whose link fails (deleted by a re-index) are skipped. Spec `specs/answer-narration.md`.
+- `POST /api/chat/narration` `{ sessionId, messageId }`: builds a clean script (no markdown, tags or citation marks; max 5,000 characters), calls ElevenLabs `with-timestamps` (`eleven_flash_v2_5` by default) and returns MP3 + per-step start/end times from the character timestamps. Narrates stored answers only; cached in memory per message. `voiceEnabled` added to `GET /api/dashboard/summary`.
+- `.env.example`: `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL_ID`.
+
+**Verified**
+- `dotnet test` 159/159 (new `NarrationTests`); `npm run build` passed; `ng test` 48/49 (the failing one is the existing playground "Auto" spec).
+- Live API without a key: summary `voiceEnabled: false`, Listen hidden, narration → 503 with the setup message; `messageId: 0` → 400.
+- Browser, HRMS contract-renewal answer, with the summary and narration responses patched in the page (silent audio, 2 s per step): step 3 shows its screenshot, a step without one keeps the previous, step 5 switches; dark and light at 1366px; at 343px the subtitle moves under the screenshot.
+- Live with the owner's key (voice "George", `eleven_flash_v2_5`): HRMS contract-renewal answer → HTTP 200 in 4.4 s, 2.6 MB MP3 of 166 s, 14 segments from real character timestamps; second request 0.03 s from cache. In the browser the voice played and the screenshot changed at step 3 (0:45), kept step 5's image during step 6, and switched at step 8.
+- Default voice is the premade "George": the free plan rejects library voices such as "Rachel" (`402 Free users cannot use library voices via the API`). Before the first screenshot is due, the player previews it instead of showing an empty stage.
+- **Not checked:** how the voice sounds to a listener (only playback and timing were verified); answers longer than 5,000 characters are cut, so their last steps are not read.
+
+## 2026-12-22 — Knowledge Base "Delete all" and upload progress bar
+
+**Added**
+- `/knowledge` Indexed Documents: "Delete all" button. One click asks the same danger confirm as "Delete selected" (counts of documents, chunks and visuals) and removes every document in the project. Cancelling restores the previous ticks. Spec `specs/kb-bulk-delete.md` AC-6.
+
+**Fixed**
+- The document upload progress bar stayed at 0 % (empty bar). Angular's fetch backend (`withFetch()`) cannot report upload progress, so no progress events arrived. `app.config.ts` now uses `withXhr()`, and the upload request asks for `reportUploadProgress` (`reportProgress` is deprecated in Angular 22). The Playground stream calls `fetch()` directly and is unaffected.
+
+**Verified**
+- `npm run build` passed. `ng test`: knowledge-page spec 4/4 (two new cases); full run 40/41. The one failure is the existing `playground-page.component.spec.ts`, which expects "Gemini 3.8 Flash" but Auto is now the default.
+- Browser (UI :4300, API :5055, HRMS): Delete all → confirm "Remove 35 documents? 216 chunks and 209 extracted visuals…" → Cancel leaves 0 rows ticked. Uploaded a throwaway `zz-progress-check.md`: bar went 0 % → 100 % → "Extracting…", then removed it (back to 35 · 216 · 209). Card squeezed to 343px in light theme: no overflow.
+- **Not run:** a confirmed Delete all on real data (unit test only); a true 375px viewport.
+
 ## 2026-12-15 — Auto also picks the effort
 
 **Changed**

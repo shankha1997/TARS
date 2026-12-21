@@ -52,4 +52,26 @@ describe('ChatMessageCardComponent', () => {
     const bodies = Array.from(fixture.nativeElement.querySelectorAll('.step-body') as NodeListOf<Element>).map(e => e.textContent?.trim());
     expect(bodies).toEqual(['Log in.', 'Open the menu.', 'Save.', 'Step 8 (L1 Manager): Approve.']);
   });
+
+  it('shows Listen only for a saved, grounded answer when voice is enabled', () => {
+    TestBed.configureTestingModule({ imports: [ChatMessageCardComponent] });
+    const fixture = TestBed.createComponent(ChatMessageCardComponent);
+    const listen = () =>
+      Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).some(b => b.textContent?.includes('Listen'));
+    fixture.componentRef.setInput('role', 'assistant');
+    fixture.componentRef.setInput('content', 'Grounded answer.');
+    fixture.componentRef.setInput('inScope', true);
+    fixture.componentRef.setInput('sessionId', 's-1');
+    fixture.componentRef.setInput('messageId', 5);
+    fixture.detectChanges();
+    expect(listen()).toBe(false);
+
+    fixture.componentRef.setInput('voiceEnabled', true);
+    fixture.detectChanges();
+    expect(listen()).toBe(true);
+
+    fixture.componentRef.setInput('inScope', false);
+    fixture.detectChanges();
+    expect(listen()).toBe(false);
+  });
 });

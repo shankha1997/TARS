@@ -20,10 +20,11 @@ import { ApiService } from '../../../../infrastructure/api/api.service';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 import { TimeAgoPipe } from '../../../shared/pipes/time-ago.pipe';
+import { VoiceKeyCardComponent } from '../voice-key-card/voice-key-card.component';
 
 @Component({
   selector: 'app-settings-page',
-  imports: [FormsModule, RouterLink, IconComponent, SkeletonComponent, TimeAgoPipe],
+  imports: [FormsModule, RouterLink, IconComponent, SkeletonComponent, TimeAgoPipe, VoiceKeyCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings-page.component.html',
   styleUrl: './settings-page.component.scss'

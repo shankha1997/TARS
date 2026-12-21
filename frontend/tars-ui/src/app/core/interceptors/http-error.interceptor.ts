@@ -39,5 +39,7 @@ function toApiError(err: unknown): ApiError {
 }
 
 export function errorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : 'Something went wrong';
+  if (err instanceof Error) return err.message;
+  // Validation results pass their message as a plain string (Gemini, ElevenLabs, pgvector checks).
+  return typeof err === 'string' && err.trim() ? err : 'Something went wrong';
 }
