@@ -112,25 +112,28 @@ describe('PlaygroundPageComponent', () => {
 
     const trigger = el.querySelector('.me-trigger') as HTMLButtonElement;
     expect(trigger).toBeTruthy();
-    expect(trigger.textContent?.replace(/\s+/g, ' ').trim()).toBe('Gemini 3.8 Flash (Balanced)');
+    expect(trigger.textContent?.replace(/\s+/g, ' ').trim()).toBe('Auto');
     expect(el.querySelector('.visual-toggle')).toBeTruthy();
 
     trigger.click();
     fixture.detectChanges();
 
-    const deepBtn = Array.from(el.querySelectorAll('.me-effort-btn')).find(
-      b => b.textContent?.trim() === 'Deep'
-    ) as HTMLButtonElement;
-    deepBtn.click();
-    fixture.detectChanges();
-    expect(trigger.textContent?.replace(/\s+/g, ' ').trim()).toBe('Gemini 3.8 Flash (Deep)');
-
+    // Auto picks the effort itself, so a model comes first and then the effort.
     const hydrogenRow = Array.from(el.querySelectorAll('.me-model-row')).find(r =>
       r.textContent?.includes('Gemini 4 Hydrogen')
     ) as HTMLButtonElement;
     hydrogenRow.click();
     fixture.detectChanges();
-    expect(trigger.textContent?.replace(/\s+/g, ' ').trim()).toBe('Gemini 4 Hydrogen (Deep)');
+    expect(trigger.textContent?.replace(/\s+/g, ' ').trim()).toBe('Gemini 4 Hydrogen (Balanced)');
     expect(el.querySelector('.me-popover')).toBeNull();
+
+    trigger.click();
+    fixture.detectChanges();
+    const deepBtn = Array.from(el.querySelectorAll('.me-effort-btn')).find(
+      b => b.textContent?.trim() === 'Deep'
+    ) as HTMLButtonElement;
+    deepBtn.click();
+    fixture.detectChanges();
+    expect(trigger.textContent?.replace(/\s+/g, ' ').trim()).toBe('Gemini 4 Hydrogen (Deep)');
   });
 });

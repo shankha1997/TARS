@@ -21,9 +21,9 @@
 .stop-bottom { stop-color: var(--accent-2); stop-opacity: 0; }
 .stop-a { stop-color: var(--accent); }
 .stop-b { stop-color: var(--accent-2); }
-.stop-c { stop-color: var(--pink); }
+.stop-c { stop-color: var(--red); }
 .area { fill: url(#anArea); }
-.line { fill: none; stroke: url(#anLine); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 0 4.8px var(--accent-glow)); }
+.line { fill: none; stroke: url(#anLine); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 .line.err { stroke: var(--danger); filter: none; }
 .dot { fill: var(--surface-solid); stroke: var(--accent); stroke-width: 2; opacity: 0; transition: opacity var(--dur-fast); }
 .an-chart:hover .dot { opacity: 1; }

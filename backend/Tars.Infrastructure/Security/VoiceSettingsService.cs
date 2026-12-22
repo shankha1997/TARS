@@ -110,6 +110,8 @@ public sealed class VoiceSettingsService(
         return new(valid, message, Last4(key), checkedAt);
     }
 
+    public void InvalidateCache() => _cached = null;
+
     private VoiceRuntimeConfig BuildRuntime(AiProviderSetting? row)
     {
         string? decrypted = null;

@@ -66,12 +66,20 @@
     </header>
 
     <div class="msg-bubble-body">
+      @if (voicePending()) {
+        <div class="voice-pending small secondary" role="status">
+          <span class="voice-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          Preparing the voice…
+        </div>
+      }
+
       @if (playerOpen() && canNarrate()) {
         <app-answer-player
           class="msg-player"
           [sessionId]="sessionId()!"
           [messageId]="messageId()!"
           [images]="images()"
+          [preloaded]="narration()"
           (closed)="playerOpen.set(false)"
         />
       }

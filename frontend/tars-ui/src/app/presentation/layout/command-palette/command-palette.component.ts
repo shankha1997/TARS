@@ -31,9 +31,10 @@ export class CommandPaletteComponent {
   protected readonly cursor = signal(0);
 
   private readonly items: PaletteItem[] = [
+    { label: 'Setup: connect your keys', hint: 'Page', icon: 'key', run: () => this.go('/setup') },
     { label: 'Command Center', hint: 'Page', icon: 'activity', run: () => this.go('/dashboard') },
     { label: 'Analytics', hint: 'Page', icon: 'zap', run: () => this.go('/analytics') },
-    { label: 'Projects & APIs', hint: 'Page', icon: 'layers', run: () => this.go('/projects') },
+    { label: 'Projects & API', hint: 'Page', icon: 'layers', run: () => this.go('/projects') },
     { label: 'Knowledge Base', hint: 'Page', icon: 'fileText', run: () => this.go('/knowledge') },
     { label: 'Chat Playground', hint: 'Page', icon: 'messageSquare', run: () => this.go('/playground') },
     { label: 'Chat History', hint: 'Page', icon: 'history', run: () => this.go('/history') },

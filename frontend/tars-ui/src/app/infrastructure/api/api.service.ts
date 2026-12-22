@@ -21,6 +21,9 @@ import {
   ProjectDocument,
   ProjectUpsert,
   ReindexDocumentsResult,
+  SupabaseCheckResult,
+  SupabaseConnect,
+  SupabaseSettings,
   UsageSummary,
   VectorSettings,
   VectorSyncResult,
@@ -82,6 +85,18 @@ export class ApiService {
   }
   validateVoiceKey(apiKey?: string | null): Promise<VoiceKeyValidationResult> {
     return this.settingsApi.validateVoiceKey(apiKey);
+  }
+  supabaseSettings(): Promise<SupabaseSettings> {
+    return this.settingsApi.supabaseSettings();
+  }
+  connectSupabase(body: SupabaseConnect): Promise<SupabaseCheckResult> {
+    return this.settingsApi.connectSupabase(body);
+  }
+  validateSupabase(): Promise<SupabaseCheckResult> {
+    return this.settingsApi.validateSupabase();
+  }
+  disconnectSupabase(): Promise<SupabaseSettings> {
+    return this.settingsApi.disconnectSupabase();
   }
   usageSummary(projectId?: number | null, days = 7): Promise<UsageSummary> {
     return this.usageApi.usageSummary(projectId, days);
@@ -177,14 +192,8 @@ export class ApiService {
   clearChatHistory(projectId?: number | null): Promise<{ deleted: number }> {
     return this.chatApi.clearChatHistory(projectId);
   }
-  chatEndpoint(projectCode: string): string {
-    return this.chatApi.chatEndpoint(projectCode);
-  }
   chatStreamEndpoint(projectCode: string): string {
     return this.chatApi.chatStreamEndpoint(projectCode);
-  }
-  healthEndpoint(projectCode: string): string {
-    return this.chatApi.healthEndpoint(projectCode);
   }
   chatStream(
     projectCode: string,

@@ -11,6 +11,7 @@ import {
   Project
 } from '../../../../domain/models';
 import { ApiService } from '../../../../infrastructure/api/api.service';
+import { ClayArtComponent } from '../../../shared/components/clay-art/clay-art.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
@@ -46,7 +47,7 @@ const compactFmt = new Intl.NumberFormat(undefined, { notation: 'compact', maxim
 
 @Component({
   selector: 'app-analytics-page',
-  imports: [EmptyStateComponent, IconComponent, SkeletonComponent],
+  imports: [ClayArtComponent, EmptyStateComponent, IconComponent, SkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './analytics-page.component.html',
   styleUrl: './analytics-page.component.scss'

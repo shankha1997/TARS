@@ -84,3 +84,24 @@ export interface VoiceKeyValidationResult {
   apiKeyLast4: string | null;
   checkedAt: string;
 }
+
+/** Supabase connection of this TARS instance. The key and password never reach the browser. */
+export interface SupabaseSettings {
+  connected: boolean;
+  source: 'settings' | 'env' | null;
+  projectUrl: string | null;
+  host: string | null;
+  keyLast4: string | null;
+}
+
+export interface SupabaseConnect {
+  projectUrl: string;
+  secretKey: string;
+  connectionString: string;
+}
+
+export interface SupabaseCheckResult {
+  valid: boolean;
+  message: string;
+  schemaInstalled: boolean;
+}

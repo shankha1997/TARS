@@ -1,0 +1,133 @@
+/* 1em is a tenth of the figure, so a parent sizes it with font-size alone. */
+:host {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 14em;
+  height: 12em;
+  perspective: 60em;
+}
+
+.scene {
+  position: absolute;
+  inset: 0 0 1em;
+  transform-style: preserve-3d;
+  animation: sway 9s ease-in-out infinite alternate;
+}
+
+.nucleus {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5.4em;
+  height: 5.4em;
+  margin: -2.7em 0 0 -2.7em;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 32% 22%, var(--blue-hi), var(--blue-mid) 44%, var(--blue-lo));
+  box-shadow: inset -0.4em -0.5em 1em var(--blue-lo), var(--clay-pop);
+}
+
+.visor {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 0.9em;
+  width: 3.9em;
+  height: 2.5em;
+  padding-top: 0.6em;
+  border-radius: 1.2em;
+  background: var(--face-ink);
+  box-shadow: inset 0 0.2em 0.5em var(--scrim), 0 0.08em 0 var(--blue-hi);
+}
+
+.eye {
+  width: 0.62em;
+  height: 0.8em;
+  border-radius: 50%;
+  background: var(--yellow-mid);
+  animation: blink 4.6s infinite;
+}
+
+.mouth {
+  position: absolute;
+  left: 50%;
+  bottom: 0.42em;
+  width: 0.9em;
+  height: 0.24em;
+  margin-left: -0.45em;
+  border-radius: 1em;
+  background: var(--yellow-mid);
+}
+
+.talking .mouth {
+  animation: talk 0.32s ease-in-out infinite alternate;
+}
+
+.ring,
+.spin {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.ring {
+  left: 50%;
+  top: 50%;
+  width: 11.6em;
+  height: 11.6em;
+  margin: -5.8em 0 0 -5.8em;
+  border-radius: 50%;
+  border: 0.16em solid var(--border-strong);
+  transform: rotateZ(var(--tilt)) rotateX(70deg);
+}
+
+.spin {
+  animation: spin var(--period) linear infinite;
+}
+
+/* The electron undoes its orbit's rotation, so it always faces the viewer as a ball. */
+.electron {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 2em;
+  height: 2em;
+  margin: -1em 0 0 -1em;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--ink-on-face);
+  background: radial-gradient(circle at 32% 22%, var(--hi), var(--mid) 48%, var(--lo));
+  animation: face-viewer var(--period) linear infinite;
+}
+
+.electron app-icon {
+  display: grid;
+}
+
+.e-yellow { --tilt: 0deg; --period: 9s; --hi: var(--yellow-hi); --mid: var(--yellow-mid); --lo: var(--yellow-lo); }
+.e-green { --tilt: 60deg; --period: 12s; --hi: var(--green-hi); --mid: var(--green-mid); --lo: var(--green-lo); }
+.e-red { --tilt: -60deg; --period: 7.5s; --hi: var(--red-hi); --mid: var(--red-mid); --lo: var(--red-lo); }
+.e-yellow .electron { color: var(--ink-on-yellow); }
+
+.shadow {
+  position: absolute;
+  left: 25%;
+  right: 25%;
+  bottom: 0;
+  height: 0.9em;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--scrim), transparent);
+  opacity: 0.55;
+}
+
+@keyframes sway { from { transform: rotateY(-8deg) rotateX(3deg); } to { transform: rotateY(8deg) rotateX(-3deg); } }
+@keyframes spin { to { transform: rotateZ(360deg); } }
+@keyframes face-viewer {
+  from { transform: rotateZ(0deg) rotateX(-70deg) rotateZ(calc(-1 * var(--tilt))); }
+  to { transform: rotateZ(-360deg) rotateX(-70deg) rotateZ(calc(-1 * var(--tilt))); }
+}
+@keyframes blink { 0%, 93%, 100% { transform: none; } 96% { transform: scaleY(0.1); } }
+@keyframes talk { from { transform: scaleY(0.7); } to { transform: scale(1.1, 2.6); } }

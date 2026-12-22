@@ -2,12 +2,16 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
+using Tars.Api.Middleware;
 using Tars.Application.Common;
 using Tars.Application.DTOs.Chat;
 using Tars.Application.Interfaces.Repositories;
 using Tars.Application.Interfaces.Services;
+using Tars.Application.Options;
 using Tars.Domain.Entities;
 using Tars.Domain.Enums;
+using Tars.Domain.Exceptions;
 
 namespace Tars.Api.Controllers;
 
@@ -20,42 +24,27 @@ public sealed class ProjectChatbotController(
     IDocumentLinkService links,
     IProjectKeyService keyService,
     IChatRagService chatRag,
-    IAiSettingsService aiSettings,
-    IVectorStoreService vectorStore,
+    INarrationService narration,
+    IOptions<AppOptions> appOptions,
     ILogger<ProjectChatbotController> logger) : ApiControllerBase
 {
     public const string ChatRateLimitPolicy = "chatbot";
     public const string ImageRateLimitPolicy = "doc-images";
 
-    [HttpPost("projects/{projectCode}/chat")]
-    [EnableRateLimiting(ChatRateLimitPolicy)]
-    [RequestSizeLimit(128_000)]
-    [ProducesResponseType(typeof(ChatResponseDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ApiError), StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(typeof(ApiError), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Chat(string projectCode, ChatRequestDto dto, CancellationToken ct)
-    {
-        var (project, source, error) = await ResolveAndAuthorizeAsync(projectCode, dto);
-        if (error is not null) return error;
-
-        try
-        {
-            return Ok(await chatRag.AskAsync(project!, dto, source, ct));
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFoundError(ex.Message);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequestError(ex.Message);
-        }
-    }
-
+    /// <summary>Ask a question and receive the grounded answer as Server-Sent Events, with optional speech.</summary>
+    /// <remarks>
+    /// Events: status, delta, step, images, sources, reset, then done (the full answer) or error.
+    /// With "voice": true a grounded answer is followed by audio (MP3 as base64 with step timings) or audio_error.
+    /// Read until the stream closes.
+    /// </remarks>
     [HttpPost("projects/{projectCode}/chat/stream")]
     [EnableRateLimiting(ChatRateLimitPolicy)]
     [RequestSizeLimit(128_000)]
     [Produces("text/event-stream", "application/json")]
+    [ApiExplorerSettings(IgnoreApi = false)]
+    [ProducesResponseType(typeof(ChatResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ChatStream(string projectCode, ChatRequestDto dto, CancellationToken ct)
     {
         var (project, source, error) = await ResolveAndAuthorizeAsync(projectCode, dto);
@@ -74,10 +63,27 @@ public sealed class ProjectChatbotController(
             await Response.Body.FlushAsync(ct);
         }
 
+        async Task SendAudioAsync(ChatResponseDto answer)
+        {
+            NarrationDto audio;
+            try
+            {
+                audio = await narration.NarrateAsync(answer.SessionId, answer.MessageId, ct);
+            }
+            catch (DomainException ex)
+            {
+                // The text answer already arrived; a voice problem must not turn it into an error.
+                await Send("audio_error", new ApiError(ex.Message));
+                return;
+            }
+            await Send("audio", audio);
+        }
+
         try
         {
             var answer = await chatRag.AskAsync(project!, dto, source, ct, e => Send(e.Type, e.Data));
             await Send("done", answer);
+            if (dto.Voice && answer.InScope) await SendAudioAsync(answer);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -89,36 +95,6 @@ public sealed class ProjectChatbotController(
                 await Send("error", new ApiError(ex is KeyNotFoundException or InvalidOperationException ? ex.Message : "Failed while generating grounded answer."));
         }
         return new EmptyResult();
-    }
-
-    [HttpGet("projects/{projectCode}/health")]
-    public async Task<ActionResult<ProjectHealthDto>> Health(string projectCode, CancellationToken ct)
-    {
-        var project = await projects.GetByCodeAsync(projectCode.Trim());
-        if (project is null) return NotFoundError($"Project '{projectCode}' was not found.");
-
-        var dto = (await projects.GetDtoAsync(project.ProjectId))!;
-        var ai = await aiSettings.GetRuntimeAsync(ct);
-        var activeModel = !string.IsNullOrWhiteSpace(project.DefaultModel) ? project.DefaultModel! : ai.DefaultModel;
-
-        var (vectorConnected, extensionEnabled, pointCount, _, _) = await vectorStore.IsConfiguredAsync(ct)
-            ? await vectorStore.GetReadOnlyStatusAsync(ct)
-            : (false, false, 0L, null, null);
-
-        return Ok(new ProjectHealthDto(
-            ProjectId: dto.ProjectId,
-            ProjectCode: dto.ProjectCode,
-            ProjectName: dto.ProjectName,
-            IsActive: dto.IsActive,
-            TotalDocuments: dto.DocumentCount,
-            TotalChunks: dto.ChunkCount,
-            TotalImages: dto.ImageCount,
-            ActiveModel: activeModel,
-            ActiveAnalysisMode: project.DefaultAnalysisMode,
-            VectorProvider: "Supabase pgvector",
-            VectorEnabled: vectorStore.IsEnabled,
-            VectorConnected: vectorConnected && extensionEnabled,
-            VectorPointCount: pointCount));
     }
 
     [HttpGet("documents/{token}")]
@@ -186,7 +162,8 @@ public sealed class ProjectChatbotController(
                 apiKeyHeader = auth["Bearer ".Length..].Trim();
         }
 
-        var isPlaygroundHeader = string.Equals(Request.Headers["X-Tars-Playground"].FirstOrDefault(), "1", StringComparison.Ordinal);
+        var isPlaygroundHeader = string.Equals(Request.Headers["X-Tars-Playground"].FirstOrDefault(), "1", StringComparison.Ordinal)
+            && StudioAccessMiddleware.IsAllowed(HttpContext, appOptions.Value);
 
         if (!string.IsNullOrWhiteSpace(apiKeyHeader))
         {

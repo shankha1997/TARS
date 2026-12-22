@@ -13,6 +13,7 @@ import { ToastStackComponent } from './presentation/shared/components/toast-stac
 })
 export class AppComponent {
   private readonly theme = inject(ThemeService);
+  protected readonly clay = ['blue', 'red', 'yellow', 'green', 'plain'];
 }
 
 export { AppComponent as App };

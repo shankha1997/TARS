@@ -5,13 +5,14 @@ import { SetupStatusService } from '../../../../core/services/setup-status.servi
 import { ToastService } from '../../../../core/services/toast.service';
 import { Project, UsageSummary } from '../../../../domain/models';
 import { ApiService } from '../../../../infrastructure/api/api.service';
+import { AtomAgentComponent } from '../../../shared/components/atom-agent/atom-agent.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [RouterLink, EmptyStateComponent, IconComponent, SkeletonComponent],
+  imports: [RouterLink, AtomAgentComponent, EmptyStateComponent, IconComponent, SkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard-page.component.html',
   styleUrl: './dashboard-page.component.scss'
@@ -60,8 +61,8 @@ export class DashboardPageComponent {
 
   protected async copyEndpoint(projectCode: string): Promise<void> {
     try {
-      await navigator.clipboard.writeText(this.api.chatEndpoint(projectCode));
-      this.toast.success('Endpoint copied', this.api.chatEndpoint(projectCode));
+      await navigator.clipboard.writeText(this.api.chatStreamEndpoint(projectCode));
+      this.toast.success('Endpoint copied', this.api.chatStreamEndpoint(projectCode));
     } catch {
       this.toast.error('Clipboard unavailable');
     }

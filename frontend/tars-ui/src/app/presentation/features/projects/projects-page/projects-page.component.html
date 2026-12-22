@@ -1,7 +1,8 @@
 <div class="page">
   <div class="page-intro">
-    <h1>Projects &amp; <span class="gradient-text">Chatbot APIs</span></h1>
-    <p>Create isolated AI chatbot endpoints per product or workspace. Each project gets its own API key, strictness threshold, visual settings, and REST/SSE routes.</p>
+    <app-clay-art name="stream" />
+    <h1>Projects &amp; <span class="gradient-text">API</span></h1>
+    <p>Each project has its own documents, API key and one streaming endpoint. Add it to your app to get grounded answers, step screenshots and voice.</p>
   </div>
 
   @if (loading()) {
@@ -11,7 +12,7 @@
       <app-empty-state
         icon="layers"
         title="Create your first chatbot project"
-        description="Register a project slug to instantly generate dedicated /chat and /chat/stream API endpoints with an encrypted API key."
+        description="Register a project slug to instantly generate its own streaming endpoint and an encrypted API key."
       >
         <button type="button" class="btn btn-primary" (click)="openCreate()">
           <app-icon name="plus" />
@@ -122,13 +123,13 @@
               <div class="proj-route-box">
                 <div class="row between proj-route-line">
                   <span class="pill accent">POST</span>
-                  <code class="grow truncate proj-route-path" [title]="api.chatEndpoint(p.projectCode)">
-                    /api/v1/projects/{{ p.projectCode }}/chat
+                  <code class="grow truncate proj-route-path" [title]="api.chatStreamEndpoint(p.projectCode)">
+                    /api/v1/projects/{{ p.projectCode }}/chat/stream
                   </code>
                   <button
                     type="button"
                     class="btn btn-ghost btn-icon btn-sm"
-                    (click)="copyText(api.chatEndpoint(p.projectCode), 'Chat endpoint')"
+                    (click)="copyText(api.chatStreamEndpoint(p.projectCode), 'Endpoint')"
                     aria-label="Copy chat endpoint URL"
                     title="Copy full endpoint URL"
                   >
@@ -141,7 +142,7 @@
                     <span>{{ p.projectApiKeyPrefix }}••••••••</span>
                   </span>
                   <button type="button" class="link-btn xs strong" (click)="openApiDrawer(p)">
-                    View Key &amp; SDKs
+                    View Key &amp; Code
                   </button>
                 </div>
               </div>
@@ -222,7 +223,7 @@
           <span class="field-error">Letters, digits, '-' or '_' only (max 80).</span>
         } @else {
           <span class="hint">
-            Used in <span class="mono">/api/v1/projects/{{ (form.controls.projectCode.value || 'slug').toLowerCase() }}/chat</span>
+            Used in <span class="mono">/api/v1/projects/{{ (form.controls.projectCode.value || 'slug').toLowerCase() }}/chat/stream</span>
           </span>
         }
       </div>
@@ -311,35 +312,26 @@
   @if (apiTarget(); as p) {
     <div class="stack lg">
       <section class="endpoint-box">
-        <div class="section-label section-label-gap">Generated Endpoints</div>
+        <div class="section-label section-label-gap">Endpoint</div>
         <div class="ep-list">
           <div class="ep-row">
             <span class="pill accent">POST</span>
-            <code class="grow truncate" [title]="api.chatEndpoint(p.projectCode)">{{ api.chatEndpoint(p.projectCode) }}</code>
-            <button type="button" class="btn btn-ghost btn-sm" (click)="copyText(api.chatEndpoint(p.projectCode), 'Chat endpoint')">Copy</button>
-          </div>
-          <div class="ep-row">
-            <span class="pill indigo">POST SSE</span>
             <code class="grow truncate" [title]="api.chatStreamEndpoint(p.projectCode)">{{ api.chatStreamEndpoint(p.projectCode) }}</code>
-            <button type="button" class="btn btn-ghost btn-sm" (click)="copyText(api.chatStreamEndpoint(p.projectCode), 'Stream endpoint')">Copy</button>
-          </div>
-          <div class="ep-row">
-            <span class="pill success">GET</span>
-            <code class="grow truncate" [title]="api.healthEndpoint(p.projectCode)">{{ api.healthEndpoint(p.projectCode) }}</code>
-            <button type="button" class="btn btn-ghost btn-sm" (click)="copyText(api.healthEndpoint(p.projectCode), 'Health endpoint')">Copy</button>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="copyText(api.chatStreamEndpoint(p.projectCode), 'Endpoint')">Copy</button>
           </div>
         </div>
+        <p class="hint key-hint">Streams <span class="mono">delta</span>, <span class="mono">step</span>, <span class="mono">images</span> and <span class="mono">done</span> events. Send <span class="mono">"voice": true</span> to also get an <span class="mono">audio</span> event with the spoken answer.</p>
       </section>
 
       <section class="endpoint-box">
         <div class="row between section-label-gap">
           <span class="section-label">Project API Key (X-Project-Api-Key)</span>
           <div class="row key-actions">
-            <button type="button" class="btn btn-secondary btn-sm" (click)="toggleKeyReveal(p)" [disabled]="loadingKey()">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="toggleKeyReveal(p)" [disabled]="loadingKey() || keyUnreadable()">
               <app-icon [name]="revealedKey() ? 'eyeOff' : 'eye'" [size]="13" />
               {{ revealedKey() ? 'Hide' : 'Reveal Key' }}
             </button>
-            <button type="button" class="btn btn-secondary btn-sm" (click)="copyActiveKey(p)">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="copyActiveKey(p)" [disabled]="keyUnreadable()">
               <app-icon name="copy" [size]="13" /> Copy Key
             </button>
             <button type="button" class="btn btn-danger btn-sm" (click)="rotateKey(p)" [disabled]="rotatingKey()">
@@ -350,8 +342,20 @@
         <div class="code-block mono">
           {{ revealedKey() || (p.projectApiKeyPrefix + '••••••••••••••••••••••') }}
         </div>
+        @if (keyUnreadable()) {
+          <div class="callout warning key-hint" role="status">
+            <app-icon name="lock" class="callout-icon" />
+            <div class="grow">
+              <h4>This key can't be shown again</h4>
+              <p>It was saved with a different encryption key, usually by another TARS install, so this one can't decrypt it. Apps that already use it keep working. To copy a key here, create a new one; the old key then stops working.</p>
+              <button type="button" class="btn btn-primary btn-sm key-new" (click)="rotateKey(p)" [disabled]="rotatingKey()">
+                <app-icon name="refresh" [size]="13" /> Create new key
+              </button>
+            </div>
+          </div>
+        }
         <div class="hint key-hint">
-          Send in request header <span class="mono">X-Project-Api-Key</span>. Stored hashed (SHA-256) and DPAPI-encrypted.
+          Send in request header <span class="mono">X-Project-Api-Key</span>. Stored hashed and encrypted.
         </div>
       </section>
 
@@ -360,9 +364,8 @@
           <span class="section-label">Integration Snippets</span>
           <div class="tabs">
             <button type="button" class="tab" [class.active]="snippetTab() === 'curl'" (click)="snippetTab.set('curl')">cURL</button>
-            <button type="button" class="tab" [class.active]="snippetTab() === 'fetch'" (click)="snippetTab.set('fetch')">JS Fetch (Stream)</button>
-            <button type="button" class="tab" [class.active]="snippetTab() === 'angular'" (click)="snippetTab.set('angular')">Angular Service</button>
-            <button type="button" class="tab" [class.active]="snippetTab() === 'csharp'" (click)="snippetTab.set('csharp')">C# HttpClient</button>
+            <button type="button" class="tab" [class.active]="snippetTab() === 'fetch'" (click)="snippetTab.set('fetch')">JavaScript</button>
+            <button type="button" class="tab" [class.active]="snippetTab() === 'csharp'" (click)="snippetTab.set('csharp')">C#</button>
           </div>
         </div>
         <app-snippet-viewer [label]="snippetLabel()" [code]="activeSnippet()" />

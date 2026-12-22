@@ -16,10 +16,10 @@
   <span class="search-keys"><kbd class="kbd">Ctrl</kbd><kbd class="kbd">K</kbd></span>
 </button>
 
-@if (status.needsKeyOnboarding() && !status.offline()) {
-  <button type="button" class="btn btn-tonal btn-sm key-cta" (click)="status.openOnboarding()">
-    <app-icon name="key" [size]="13" /> Connect Gemini Key
-  </button>
+@if (status.needsKeys() && !status.offline()) {
+  <a class="btn btn-tonal btn-sm key-cta" routerLink="/setup">
+    <app-icon name="key" [size]="13" /> Connect keys
+  </a>
 }
 
 <div class="status small">

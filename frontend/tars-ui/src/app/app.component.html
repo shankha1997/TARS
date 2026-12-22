@@ -1,3 +1,15 @@
+<!-- Shared clay fills for every illustration, referenced as url(#clay-…) -->
+<svg class="clay-defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    @for (c of clay; track c) {
+      <radialGradient [attr.id]="'clay-' + c" [attr.class]="c" cx="34%" cy="24%" r="88%">
+        <stop class="hi" offset="0" />
+        <stop class="mid" offset="0.46" />
+        <stop class="lo" offset="1" />
+      </radialGradient>
+    }
+  </defs>
+</svg>
 <router-outlet />
 <app-toast-stack />
 <app-confirm-dialog />

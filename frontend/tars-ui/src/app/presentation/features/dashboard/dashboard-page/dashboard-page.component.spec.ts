@@ -5,7 +5,7 @@ import { provideRouter } from '@angular/router';
 import { DashboardPageComponent } from './dashboard-page.component';
 
 describe('DashboardPageComponent', () => {
-  it('should create and render Command Center header', () => {
+  it('should create and render the hero', () => {
     TestBed.configureTestingModule({
       imports: [DashboardPageComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])]
@@ -14,6 +14,6 @@ describe('DashboardPageComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.componentInstance).toBeTruthy();
-    expect(fixture.nativeElement.textContent).toContain('Command Center');
+    expect(fixture.nativeElement.textContent).toContain('out loud');
   });
 });

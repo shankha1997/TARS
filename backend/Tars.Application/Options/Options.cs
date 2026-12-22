@@ -66,6 +66,8 @@ public sealed class AppOptions
     public string FrontendBaseUrl { get; set; } = "http://localhost:4200";
     public string HmacSecret { get; set; } = "";
     public string[] AllowedCorsOrigins { get; set; } = [];
+    /// <summary>Lets other machines use the studio routes, which have no login. Only for a trusted network.</summary>
+    public bool AllowRemoteStudio { get; set; }
 
     public string Api => ApiBaseUrl.TrimEnd('/');
     public string Frontend => FrontendBaseUrl.TrimEnd('/');
@@ -82,8 +84,14 @@ public sealed class SupabaseOptions
     public bool VectorEnabled { get; set; } = true;
     public int TimeoutSeconds { get; set; } = 30;
 
-    public string ResolvedUrl => FirstNonEmpty(Environment.GetEnvironmentVariable("SUPABASE_URL"), Url).Trim().TrimEnd('/');
-    public string ResolvedServiceKey => FirstNonEmpty(Environment.GetEnvironmentVariable("SUPABASE_SERVICE_ROLE_KEY"), ServiceRoleKey).Trim();
+    private string? _savedUrl;
+    private string? _savedKey;
+
+    /// <summary>Connection saved in Setup; wins over .env. Nulls return to .env.</summary>
+    public void UseConnection(string? url, string? serviceKey) => (_savedUrl, _savedKey) = (url, serviceKey);
+
+    public string ResolvedUrl => FirstNonEmpty(_savedUrl, Environment.GetEnvironmentVariable("SUPABASE_URL"), Url).Trim().TrimEnd('/');
+    public string ResolvedServiceKey => FirstNonEmpty(_savedKey, Environment.GetEnvironmentVariable("SUPABASE_SERVICE_ROLE_KEY"), ServiceRoleKey).Trim();
     public string ResolvedFilesBucket => FirstNonEmpty(Environment.GetEnvironmentVariable("SUPABASE_FILES_BUCKET"), FilesBucket, "tars-files").Trim();
     public string ResolvedImagesBucket => FirstNonEmpty(Environment.GetEnvironmentVariable("SUPABASE_IMAGES_BUCKET"), ImagesBucket, "tars-images").Trim();
     public bool HasStorageConfig => Uri.TryCreate(ResolvedUrl, UriKind.Absolute, out _) && !string.IsNullOrWhiteSpace(ResolvedServiceKey);

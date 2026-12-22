@@ -6,6 +6,7 @@ public sealed record ApiError(string Error);
 
 [ApiController]
 [Produces("application/json")]
+[ApiExplorerSettings(IgnoreApi = true)] // Swagger shows only the public streaming endpoint, which opts back in
 public abstract class ApiControllerBase : ControllerBase
 {
     protected ObjectResult Fail(int status, string message) => StatusCode(status, new ApiError(message));

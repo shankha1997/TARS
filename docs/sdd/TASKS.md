@@ -2,6 +2,15 @@
 
 Tick a box only after the checks named in `.claude/rules/02-guardrails.md` pass. Resume from the first unticked task.
 
+## Open-source voice agent (2026-12-22, spec `specs/open-source-voice-agent.md`)
+- [x] One public endpoint `/chat/stream`; `/chat` and `/health` removed; studio routes loopback-only (`StudioAccessMiddleware`)
+- [x] `voice: true` → `audio` / `audio_error` after `done`; Voice toggle in the Playground
+- [x] `GET/PUT/DELETE /api/settings/supabase`, `POST …/validate`; `/setup` page validates each key before saving
+- [x] Clay Lab design system, `app-clay-art`, `app-atom-agent`; every page checked at 1366 px and 375 px
+- [x] Copy Key on a key this install cannot decrypt: explanation and "Create new key" instead of an error toast
+- [ ] Install the schema into a new, empty Supabase project from `/setup` (needs a throwaway project)
+- [x] MIT `LICENSE` added (owner chose MIT)
+
 ## Answer narration: ElevenLabs voice + step images (2026-12-22, spec `specs/answer-narration.md`)
 - [x] `ElevenLabsOptions` + `ELEVENLABS_*` env mapping; `ElevenLabsClient` (with-timestamps, no new packages); `NarrationScript` + `NarrationService` (cache, 5,000-char cap); `POST /api/chat/narration`; `voiceEnabled` on the dashboard summary
 - [x] `app-answer-player` (step images timed to the voice, subtitles, seek bar with step markers) and Listen button on `app-chat-message-card` (Playground + History)

@@ -142,6 +142,7 @@ public sealed class NarrationTests
         public Task<VoiceSettingsDto> GetSettingsAsync(CancellationToken ct = default) => throw new NotSupportedException();
         public Task<VoiceSettingsDto> SaveSettingsAsync(VoiceSettingsUpdateDto dto, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<VoiceKeyValidationResultDto> ValidateKeyAsync(string? candidateKey, CancellationToken ct = default) => throw new NotSupportedException();
+        public void InvalidateCache() { }
     }
 
     private sealed class StubTts : IElevenLabsClient

@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
-import { ChatDocument, ChatImage, ChatSource, ChatUsage } from '../../../../domain/models';
+import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output, signal } from '@angular/core';
+import { ChatDocument, ChatImage, ChatSource, ChatUsage, Narration } from '../../../../domain/models';
 import { TimeAgoPipe } from '../../pipes/time-ago.pipe';
 import { AnswerPlayerComponent } from '../answer-player/answer-player.component';
 import { IconComponent } from '../icon/icon.component';
@@ -126,10 +126,13 @@ export class ChatMessageCardComponent {
   readonly sessionId = input<string | null>(null);
   readonly messageId = input<number | null>(null);
   readonly voiceEnabled = input(false);
+  /** Voice requested with the question: waiting for the audio, then the audio itself (opens the player). */
+  readonly voicePending = input(false);
+  readonly narration = input<Narration | null>(null);
   readonly zoomImage = output<ChatImage>();
 
   protected readonly copied = signal(false);
-  protected readonly playerOpen = signal(false);
+  protected readonly playerOpen = linkedSignal(() => !!this.narration());
 
   protected readonly canNarrate = computed(
     () =>

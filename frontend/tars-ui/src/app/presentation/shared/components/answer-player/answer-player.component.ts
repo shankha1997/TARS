@@ -13,6 +13,7 @@ import {
 import { ToastService } from '../../../../core/services/toast.service';
 import { ChatImage, Narration, NarrationSegment } from '../../../../domain/models';
 import { ApiService } from '../../../../infrastructure/api/api.service';
+import { AtomAgentComponent } from '../atom-agent/atom-agent.component';
 import { IconComponent } from '../icon/icon.component';
 
 export interface NarrationFrame {
@@ -50,7 +51,7 @@ export function pickFrame(segments: NarrationSegment[], t: number, scale = 1): N
 
 @Component({
   selector: 'app-answer-player',
-  imports: [IconComponent],
+  imports: [AtomAgentComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './answer-player.component.html',
   styleUrl: './answer-player.component.scss'
@@ -62,6 +63,8 @@ export class AnswerPlayerComponent implements OnInit {
   readonly sessionId = input.required<string>();
   readonly messageId = input.required<number>();
   readonly images = input<ChatImage[]>([]);
+  /** Audio that already arrived with the answer; without it the player asks the API. */
+  readonly preloaded = input<Narration | null>(null);
   readonly closed = output<void>();
 
   private readonly audio = viewChild<ElementRef<HTMLAudioElement>>('audio');
@@ -105,7 +108,7 @@ export class AnswerPlayerComponent implements OnInit {
 
   private async load(): Promise<void> {
     try {
-      const n = await this.api.narrate(this.sessionId(), this.messageId());
+      const n = this.preloaded() ?? await this.api.narrate(this.sessionId(), this.messageId());
       this.audioUrl.set(`data:${n.contentType || 'audio/mpeg'};base64,${n.audioBase64}`);
       this.narration.set(n);
     } catch (e) {

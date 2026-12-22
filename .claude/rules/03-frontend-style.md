@@ -5,14 +5,14 @@ paths:
   - "frontend/**/*.scss"
 ---
 
-# Frontend Style (Angular 22 + Sushi design system)
+# Frontend Style (Angular 22 + Clay Lab design system)
 
-## Sushi Tokens Only
-- **Rule:** Colours, radii, shadows and motion come from semantic tokens in `frontend/tars-ui/src/styles.scss` (built on Zomato's Sushi ramps, same as Neemo). No raw hex/rgb in components (the PostToolUse hook rejects them). Need a new colour? Add a semantic token for both light and `[data-theme='dark']`.
+## Clay Lab Tokens Only
+- **Rule:** Colours, radii, shadows and motion come from semantic tokens in `frontend/tars-ui/src/styles.scss` (rules in `docs/DESIGN.md`). No raw hex/rgb in components (the PostToolUse hook rejects them). Need a new colour? Add a semantic token for both light and `[data-theme='dark']`.
 - **Example:** `.badge { background: var(--accent-soft); color: var(--accent); }` — not `background: #ffedef`.
 
 ## Brand & Hierarchy
-- **Rule:** Sushi red (`btn-primary`, gradient) is for the **one** main action of a screen; `btn-tonal` where an action repeats per row; `btn-secondary` / `btn-ghost` otherwise. Focus rings are Sushi teal (`--focus-ring`), so a focused field never looks like an error. Fonts: `var(--font)` (DM Sans) and `var(--mono)`. Never Inter.
+- **Rule:** Blue clay (`btn-primary`) is for the **one** main action of a screen; `btn-tonal` where an action repeats per row; `btn-secondary` / `btn-ghost` otherwise. Focus rings are yellow (`--focus-ring`), so a focused field never looks like an error. Fonts: `var(--font)` (DM Sans) and `var(--mono)`. Never Inter.
 
 ## Both Themes, Every Screen
 - **Rule:** Every screen must look right in light and dark. `ThemeService` sets `<html data-theme>`; `index.html` applies the saved theme before boot to avoid a flash.

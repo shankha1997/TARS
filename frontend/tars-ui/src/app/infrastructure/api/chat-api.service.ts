@@ -17,6 +17,10 @@ export interface ChatStreamHandlers {
   onImages?: (images: ChatImage[]) => void;
   onSources?: (sources: ChatSource[]) => void;
   onReset?: () => void;
+  /** The full answer. With voice on, the stream stays open after this until the audio arrives. */
+  onDone?: (answer: ChatResponse) => void;
+  onAudio?: (narration: Narration) => void;
+  onAudioError?: (message: string) => void;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -56,16 +60,8 @@ export class ChatApiService {
     return this.client.del<{ deleted: number }>(projectId ? `/chat-history?projectId=${projectId}` : '/chat-history');
   }
 
-  chatEndpoint(projectCode: string): string {
-    return this.client.url(`/v1/projects/${encodeURIComponent(projectCode)}/chat`);
-  }
-
   chatStreamEndpoint(projectCode: string): string {
     return this.client.url(`/v1/projects/${encodeURIComponent(projectCode)}/chat/stream`);
-  }
-
-  healthEndpoint(projectCode: string): string {
-    return this.client.url(`/v1/projects/${encodeURIComponent(projectCode)}/health`);
   }
 
   async chatStream(
@@ -145,6 +141,13 @@ export class ChatApiService {
             break;
           case 'done':
             finalDone = payload as unknown as ChatResponse;
+            handlers.onDone?.(finalDone);
+            break;
+          case 'audio':
+            handlers.onAudio?.(payload as unknown as Narration);
+            break;
+          case 'audio_error':
+            handlers.onAudioError?.(String(payload['error'] ?? 'Voice is unavailable.'));
             break;
           case 'error':
             throw new Error(String(payload['error'] ?? 'Stream failed'));

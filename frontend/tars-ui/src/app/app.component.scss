@@ -1,3 +1,17 @@
 :host {
   display: block;
 }
+
+.clay-defs {
+  position: absolute;
+}
+
+.blue { --hi: var(--blue-hi); --mid: var(--blue-mid); --lo: var(--blue-lo); }
+.red { --hi: var(--red-hi); --mid: var(--red-mid); --lo: var(--red-lo); }
+.yellow { --hi: var(--yellow-hi); --mid: var(--yellow-mid); --lo: var(--yellow-lo); }
+.green { --hi: var(--green-hi); --mid: var(--green-mid); --lo: var(--green-lo); }
+.plain { --hi: var(--clay-hi); --mid: var(--clay-mid); --lo: var(--clay-lo); }
+
+.hi { stop-color: var(--hi); }
+.mid { stop-color: var(--mid); }
+.lo { stop-color: var(--lo); }

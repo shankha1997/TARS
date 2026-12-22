@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ApiError } from '../../../../core/interceptors/http-error.interceptor';
 import { ConfirmService } from '../../../../core/services/confirm.service';
 import { usePage } from '../../../../core/services/page.service';
 import { SetupStatusService } from '../../../../core/services/setup-status.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { Project, ProjectApiKey, ProjectUpsert } from '../../../../domain/models';
 import { ApiService } from '../../../../infrastructure/api/api.service';
+import { ClayArtComponent } from '../../../shared/components/clay-art/clay-art.component';
 import { DrawerComponent } from '../../../shared/components/drawer/drawer.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
@@ -14,12 +16,12 @@ import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.
 import { SnippetViewerComponent } from '../../../shared/components/snippet-viewer/snippet-viewer.component';
 import { TimeAgoPipe } from '../../../shared/pipes/time-ago.pipe';
 
-type SnippetTab = 'curl' | 'fetch' | 'angular' | 'csharp';
+type SnippetTab = 'curl' | 'fetch' | 'csharp';
 
 @Component({
   selector: 'app-projects-page',
   imports: [
-    ReactiveFormsModule,
+    ClayArtComponent, ReactiveFormsModule,
     RouterLink,
     DrawerComponent,
     EmptyStateComponent,
@@ -77,6 +79,8 @@ export class ProjectsPageComponent {
 
   protected readonly apiTarget = signal<Project | null>(null);
   protected readonly revealedKey = signal<string | null>(null);
+  /** This install cannot decrypt the saved key (it was created by another one), so only a new key can be shown. */
+  protected readonly keyUnreadable = signal(false);
   protected readonly loadingKey = signal(false);
   protected readonly rotatingKey = signal(false);
   protected readonly syncingVectors = signal(false);
@@ -96,7 +100,7 @@ export class ProjectsPageComponent {
   constructor() {
     usePage({
       section: 'Workspace',
-      title: 'Projects & APIs',
+      title: 'Projects & API',
       action: { label: 'New Project', icon: 'plus', run: () => this.openCreate() }
     });
     void this.load();
@@ -179,6 +183,7 @@ export class ProjectsPageComponent {
         await this.load();
         this.apiTarget.set(res.project);
         this.revealedKey.set(res.apiKey);
+        this.keyUnreadable.set(false);
       }
       void this.status.refresh();
     } catch (e) {
@@ -210,6 +215,7 @@ export class ProjectsPageComponent {
   protected openApiDrawer(p: Project): void {
     this.apiTarget.set(p);
     this.revealedKey.set(null);
+    this.keyUnreadable.set(false);
   }
 
   protected async toggleKeyReveal(p: Project): Promise<void> {
@@ -222,7 +228,7 @@ export class ProjectsPageComponent {
       const res: ProjectApiKey = await this.api.projectApiKey(p.projectId);
       this.revealedKey.set(res.apiKey);
     } catch (e) {
-      this.toast.error('Could not reveal API key', e);
+      this.keyFailed('Could not reveal API key', e);
     } finally {
       this.loadingKey.set(false);
     }
@@ -235,8 +241,13 @@ export class ProjectsPageComponent {
       await navigator.clipboard.writeText(key);
       this.toast.success('Project API key copied');
     } catch (e) {
-      this.toast.error('Could not copy API key', e);
+      this.keyFailed('Could not copy API key', e);
     }
+  }
+
+  private keyFailed(title: string, e: unknown): void {
+    if (e instanceof ApiError && e.status === 409) this.keyUnreadable.set(true);
+    else this.toast.error(title, e);
   }
 
   protected async rotateKey(p: Project): Promise<void> {
@@ -251,6 +262,7 @@ export class ProjectsPageComponent {
     try {
       const res = await this.api.rotateProjectApiKey(p.projectId);
       this.revealedKey.set(res.apiKey);
+      this.keyUnreadable.set(false);
       this.toast.success('API key rotated', res.apiKeyPrefix);
       await this.load();
     } catch (e) {
@@ -284,8 +296,7 @@ export class ProjectsPageComponent {
   protected snippetLabel(): string {
     return {
       curl: 'bash · cURL',
-      fetch: 'typescript · Fetch SSE',
-      angular: 'typescript · Angular HttpClient',
+      fetch: 'javascript · browser',
       csharp: 'csharp · HttpClient'
     }[this.snippetTab()];
   }
@@ -294,18 +305,66 @@ export class ProjectsPageComponent {
     const p = this.apiTarget();
     if (!p) return '';
     const key = this.revealedKey() ?? '<YOUR_PROJECT_API_KEY>';
-    const chatUrl = this.api.chatEndpoint(p.projectCode);
-    const streamUrl = this.api.chatStreamEndpoint(p.projectCode);
+    const url = this.api.chatStreamEndpoint(p.projectCode);
 
     switch (this.snippetTab()) {
       case 'curl':
-        return `curl -X POST "${chatUrl}" \\\n  -H "Content-Type: application/json" \\\n  -H "X-Project-Api-Key: ${key}" \\\n  -d '{"question":"How do I complete the approval workflow?","analysisMode":"${p.defaultAnalysisMode}","includeImages":true}'`;
+        return `curl -N -X POST "${url}" \\
+  -H "Content-Type: application/json" \\
+  -H "X-Project-Api-Key: ${key}" \\
+  -d '{"question":"How do I complete the approval workflow?","voice":true}'`;
       case 'fetch':
-        return `const res = await fetch("${streamUrl}", {\n  method: "POST",\n  headers: {\n    "Content-Type": "application/json",\n    "X-Project-Api-Key": "${key}"\n  },\n  body: JSON.stringify({\n    question: "Walk me through the workflow steps",\n    analysisMode: "${p.defaultAnalysisMode}",\n    includeImages: true\n  })\n});\n\nconst reader = res.body!.getReader();\nconst decoder = new TextDecoder();\nwhile (true) {\n  const { value, done } = await reader.read();\n  if (done) break;\n  console.log(decoder.decode(value));\n}`;
-      case 'angular':
-        return `askChatbot(question: string, sessionId?: string) {\n  return this.http.post<ChatResponse>("${chatUrl}", {\n    question,\n    sessionId,\n    analysisMode: "${p.defaultAnalysisMode}",\n    includeImages: true\n  }, {\n    headers: { "X-Project-Api-Key": "${key}" }\n  });\n}`;
+        return `async function ask(question, onText) {
+  const res = await fetch("${url}", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Project-Api-Key": "${key}"
+    },
+    body: JSON.stringify({ question, voice: true })
+  });
+  if (!res.ok) throw new Error((await res.json()).error);
+
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "", answer = null;
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) return answer;
+    buffer += value;
+    const blocks = buffer.split("\\n\\n");
+    buffer = blocks.pop();
+    for (const block of blocks) {
+      const type = block.match(/^event: ?(.*)$/m)?.[1];
+      const json = block.match(/^data: ?(.*)$/m)?.[1];
+      if (!json) continue;
+      const data = JSON.parse(json);
+      if (type === "delta") onText(data.text);
+      if (type === "done") answer = data; // answer, steps, images, sources
+      if (type === "audio")
+        new Audio(\`data:\${data.contentType};base64,\${data.audioBase64}\`).play();
+      if (type === "error") throw new Error(data.error);
+    }
+  }
+}
+
+// Call it from a click, so the browser allows sound.
+ask("Walk me through the steps", text => console.log(text));`;
       case 'csharp':
-        return `using var req = new HttpRequestMessage(HttpMethod.Post, "${chatUrl}");\nreq.Headers.Add("X-Project-Api-Key", "${key}");\nreq.Content = JsonContent.Create(new {\n    question = "What are the documented steps?",\n    analysisMode = "${p.defaultAnalysisMode}",\n    includeImages = true\n});\nusing var res = await httpClient.SendAsync(req);\nres.EnsureSuccessStatusCode();\nvar reply = await res.Content.ReadFromJsonAsync<ChatResponse>();`;
+        return `using var req = new HttpRequestMessage(HttpMethod.Post, "${url}");
+req.Headers.Add("X-Project-Api-Key", "${key}");
+req.Content = JsonContent.Create(new { question = "What are the documented steps?", voice = true });
+
+using var res = await httpClient.SendAsync(req, HttpCompletionOption.ResponseHeadersRead);
+res.EnsureSuccessStatusCode();
+await using var stream = await res.Content.ReadAsStreamAsync();
+await foreach (var e in SseParser.Create(stream).EnumerateAsync()) // System.Net.ServerSentEvents, .NET 9+
+{
+    using var data = JsonDocument.Parse(e.Data);
+    if (e.EventType == "delta")
+        Console.Write(data.RootElement.GetProperty("text").GetString());
+    if (e.EventType == "audio")
+        await File.WriteAllBytesAsync("answer.mp3", data.RootElement.GetProperty("audioBase64").GetBytesFromBase64());
+}`;
     }
   }
 }

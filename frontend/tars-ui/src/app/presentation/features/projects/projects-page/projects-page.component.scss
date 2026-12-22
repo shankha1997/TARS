@@ -33,14 +33,6 @@
   flex-direction: column;
 }
 
-.proj-card::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 2.4px;
-  background: var(--tone);
-}
-
 .proj-card-body {
   display: flex;
   flex-direction: column;
@@ -59,9 +51,9 @@
   border-radius: var(--r-sm);
   display: grid;
   place-items: center;
-  background: var(--tone-soft);
-  border: 1px solid var(--tone-soft);
-  color: var(--tone);
+  background: var(--tone-face);
+  color: var(--tone-ink);
+  box-shadow: var(--clay-color);
   font: 800 12px var(--font-display);
   letter-spacing: -0.02em;
   flex: none;
@@ -91,8 +83,8 @@
   gap: 6.4px;
   padding: 8px 9.6px;
   border-radius: var(--r-sm);
-  background: var(--subtle);
-  border: 1px solid var(--border);
+  background: var(--canvas);
+  box-shadow: var(--clay-in);
 }
 
 .proj-route-line {
@@ -123,15 +115,15 @@
   padding: 8px 9.6px;
   border-radius: var(--r-sm);
   background: var(--canvas);
-  border: 1px solid var(--border);
+  box-shadow: var(--clay-in);
   min-width: 0;
 }
 
 .endpoint-box {
   padding: 11.2px;
   border-radius: var(--r-md);
-  border: 1px solid var(--border);
-  background: var(--subtle);
+  background: var(--clay-face);
+  box-shadow: var(--clay-sm);
 }
 
 .ep-list {
@@ -146,8 +138,8 @@
   gap: 6.4px;
   padding: 6.4px 8px;
   border-radius: var(--r-sm);
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--canvas);
+  box-shadow: var(--clay-in);
 }
 
 .ep-row code {
@@ -165,6 +157,10 @@
 
 .key-hint {
   margin-top: 4.8px;
+}
+
+.key-new {
+  margin-top: 8px;
 }
 
 .snippets-head {

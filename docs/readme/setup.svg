@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 310" width="1000" height="310" role="img" aria-labelledby="t d">
+<title id="t">Set up with three keys</title><desc id="d">Paste a Supabase, a Gemini and an ElevenLabs key. Each is checked, then the endpoint is ready.</desc>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#232B3D"/><stop offset="1" stop-color="#131824"/></linearGradient>
+<linearGradient id="face" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F384D"/><stop offset="1" stop-color="#222939"/></linearGradient>
+<radialGradient id="pb"><stop offset="0" stop-color="#3B6FF0" stop-opacity=".38"/><stop offset="1" stop-color="#3B6FF0" stop-opacity="0"/></radialGradient>
+<radialGradient id="pr"><stop offset="0" stop-color="#E8483E" stop-opacity=".24"/><stop offset="1" stop-color="#E8483E" stop-opacity="0"/></radialGradient>
+<radialGradient id="py"><stop offset="0" stop-color="#FFC53A" stop-opacity=".16"/><stop offset="1" stop-color="#FFC53A" stop-opacity="0"/></radialGradient>
+<linearGradient id="title" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8FB4FF"/><stop offset="1" stop-color="#5B8BFF"/></linearGradient>
+<radialGradient id="blue" cx=".34" cy=".28" r=".8"><stop offset="0" stop-color="#A9C6FF"/><stop offset=".48" stop-color="#3B6FF0"/><stop offset="1" stop-color="#1A3A97"/></radialGradient><radialGradient id="red" cx=".34" cy=".28" r=".8"><stop offset="0" stop-color="#FFB3AC"/><stop offset=".48" stop-color="#E8483E"/><stop offset="1" stop-color="#8E1D17"/></radialGradient><radialGradient id="yellow" cx=".34" cy=".28" r=".8"><stop offset="0" stop-color="#FFF0B3"/><stop offset=".48" stop-color="#FFC53A"/><stop offset="1" stop-color="#CC7F00"/></radialGradient><radialGradient id="green" cx=".34" cy=".28" r=".8"><stop offset="0" stop-color="#A9EFC2"/><stop offset=".48" stop-color="#2FB065"/><stop offset="1" stop-color="#0F6A35"/></radialGradient><radialGradient id="violet" cx=".34" cy=".28" r=".8"><stop offset="0" stop-color="#D3C2FF"/><stop offset=".48" stop-color="#7C5CE8"/><stop offset="1" stop-color="#3D2496"/></radialGradient>
+<pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#9FB4E6" stroke-opacity=".07"/></pattern>
+<filter id="sh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#05070D" flood-opacity=".55"/></filter><clipPath id="card"><rect width="1000" height="310" rx="28"/></clipPath></defs>
+<style>
+text{font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;fill:#F1F4FB}
+.m{font-family:ui-monospace,Consolas,Menlo,monospace}.b{font-weight:700}.s{fill:#B3BED6}.c{text-anchor:middle}.k{fill:#1B2030}
+.o{transform-box:fill-box;transform-origin:center}
+
+@media (prefers-reduced-motion:no-preference){
+.a19{animation:a19 10s infinite}@keyframes a19{0%,68%{opacity:0;transform:translateY(10px)}70%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a20{animation:a20 10s infinite}@keyframes a20{0%,2%{opacity:0;transform:translateY(10px)}4%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a21{animation:a21 10s infinite}@keyframes a21{0%,2.8%{opacity:0;transform:translateY(10px)}4.8%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a22{animation:a22 10s infinite}@keyframes a22{0%,3.6%{opacity:0;transform:translateY(10px)}5.6%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a23{animation:a23 10s infinite}@keyframes a23{0%,4.4%{opacity:0;transform:translateY(10px)}6.4%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a24{animation:a24 10s infinite}@keyframes a24{0%,5.2%{opacity:0;transform:translateY(10px)}7.2%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a25{animation:a25 10s infinite}@keyframes a25{0%,6%{opacity:0;transform:translateY(10px)}8%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a26{animation:a26 10s infinite}@keyframes a26{0%,6.8%{opacity:0;transform:translateY(10px)}8.8%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a27{animation:a27 10s infinite}@keyframes a27{0%,7.6%{opacity:0;transform:translateY(10px)}9.6%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a28{animation:a28 10s infinite}@keyframes a28{0%,8.4%{opacity:0;transform:translateY(10px)}10.4%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a29{animation:a29 10s infinite}@keyframes a29{0%,9.2%{opacity:0;transform:translateY(10px)}11.2%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a30{animation:a30 10s infinite}@keyframes a30{0%,10%{opacity:0;transform:translateY(10px)}12%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a31{animation:a31 10s infinite}@keyframes a31{0%,10.8%{opacity:0;transform:translateY(10px)}12.8%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a32{animation:a32 10s infinite}@keyframes a32{0%,14%{opacity:0;transform:translateY(10px)}16%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a33{animation:a33 10s infinite}@keyframes a33{0%,22%{opacity:0;transform:translateY(10px)}24%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a34{animation:a34 10s infinite}@keyframes a34{0%,22.8%{opacity:0;transform:translateY(10px)}24.8%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a35{animation:a35 10s infinite}@keyframes a35{0%,23.6%{opacity:0;transform:translateY(10px)}25.6%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a36{animation:a36 10s infinite}@keyframes a36{0%,24.4%{opacity:0;transform:translateY(10px)}26.4%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a37{animation:a37 10s infinite}@keyframes a37{0%,25.2%{opacity:0;transform:translateY(10px)}27.2%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a38{animation:a38 10s infinite}@keyframes a38{0%,26%{opacity:0;transform:translateY(10px)}28%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a39{animation:a39 10s infinite}@keyframes a39{0%,26.8%{opacity:0;transform:translateY(10px)}28.8%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a40{animation:a40 10s infinite}@keyframes a40{0%,27.6%{opacity:0;transform:translateY(10px)}29.6%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a41{animation:a41 10s infinite}@keyframes a41{0%,28.4%{opacity:0;transform:translateY(10px)}30.4%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a42{animation:a42 10s infinite}@keyframes a42{0%,29.2%{opacity:0;transform:translateY(10px)}31.2%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a43{animation:a43 10s infinite}@keyframes a43{0%,30%{opacity:0;transform:translateY(10px)}32%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a44{animation:a44 10s infinite}@keyframes a44{0%,30.8%{opacity:0;transform:translateY(10px)}32.8%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a45{animation:a45 10s infinite}@keyframes a45{0%,34%{opacity:0;transform:translateY(10px)}36%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a46{animation:a46 10s infinite}@keyframes a46{0%,42%{opacity:0;transform:translateY(10px)}44%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a47{animation:a47 10s infinite}@keyframes a47{0%,42.8%{opacity:0;transform:translateY(10px)}44.8%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a48{animation:a48 10s infinite}@keyframes a48{0%,43.6%{opacity:0;transform:translateY(10px)}45.6%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a49{animation:a49 10s infinite}@keyframes a49{0%,44.4%{opacity:0;transform:translateY(10px)}46.4%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a50{animation:a50 10s infinite}@keyframes a50{0%,45.2%{opacity:0;transform:translateY(10px)}47.2%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a51{animation:a51 10s infinite}@keyframes a51{0%,46%{opacity:0;transform:translateY(10px)}48%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a52{animation:a52 10s infinite}@keyframes a52{0%,46.8%{opacity:0;transform:translateY(10px)}48.8%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a53{animation:a53 10s infinite}@keyframes a53{0%,47.6%{opacity:0;transform:translateY(10px)}49.6%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a54{animation:a54 10s infinite}@keyframes a54{0%,48.4%{opacity:0;transform:translateY(10px)}50.4%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a55{animation:a55 10s infinite}@keyframes a55{0%,49.2%{opacity:0;transform:translateY(10px)}51.2%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a56{animation:a56 10s infinite}@keyframes a56{0%,50%{opacity:0;transform:translateY(10px)}52%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a57{animation:a57 10s infinite}@keyframes a57{0%,50.8%{opacity:0;transform:translateY(10px)}52.8%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+.a58{animation:a58 10s infinite}@keyframes a58{0%,54%{opacity:0;transform:translateY(10px)}56%,96%{opacity:1;transform:none}98.5%,100%{opacity:0}}
+
+}
+</style>
+<g clip-path="url(#card)"><rect width="1000" height="310" fill="url(#bg)"/><rect width="1000" height="310" fill="url(#grid)"/>
+<ellipse cx="120" cy="0" rx="380" ry="260" fill="url(#pb)"/><ellipse cx="1000" cy="93" rx="320" ry="260" fill="url(#pr)"/><ellipse cx="600" cy="310" rx="360" ry="190" fill="url(#py)"/>
+<rect x="40" y="36" width="292" height="160" rx="24" fill="url(#face)" filter="url(#sh)"/><rect x="41" y="37" width="290" height="158" rx="23" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="1.5"/><circle cx="92" cy="88" r="30" fill="url(#green)"/><g transform="translate(92 88)"><g fill="none" stroke="#fff" stroke-width="3"><ellipse cy="-9" rx="11" ry="4.5"/><path d="M-11-9V9C-11 15 11 15 11 9V-9M-11 0C-11 6 11 6 11 0"/></g></g><text x="138" y="86" class="b" font-size="24">Supabase</text><text x="138" y="112" class="s" font-size="19">stores it</text>
+<rect x="62" y="138" width="248" height="36" rx="12" fill="#121724"/><g transform="translate(76 153)"><g><circle class="a20" cx="5" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a21" cx="20" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a22" cx="35" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a23" cx="50" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a24" cx="65" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a25" cx="80" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a26" cx="95" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a27" cx="110" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a28" cx="125" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a29" cx="140" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a30" cx="155" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a31" cx="170" cy="3" r="4.5" fill="#8FB4FF"/></g></g>
+<g class="a32"><circle cx="286" cy="156" r="14" fill="url(#green)"/><path d="M279 156l5 5 9-10" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></g><rect x="354" y="36" width="292" height="160" rx="24" fill="url(#face)" filter="url(#sh)"/><rect x="355" y="37" width="290" height="158" rx="23" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="1.5"/><circle cx="406" cy="88" r="30" fill="url(#yellow)"/><g transform="translate(406 88)"><path d="M0-14C2-4 4-2 14 0 4 2 2 4 0 14-2 4-4 2-14 0-4-2-2-4 0-14Z" fill="#3A2500"/></g><text x="452" y="86" class="b" font-size="24">Gemini</text><text x="452" y="112" class="s" font-size="19">writes it</text>
+<rect x="376" y="138" width="248" height="36" rx="12" fill="#121724"/><g transform="translate(390 153)"><g><circle class="a33" cx="5" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a34" cx="20" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a35" cx="35" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a36" cx="50" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a37" cx="65" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a38" cx="80" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a39" cx="95" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a40" cx="110" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a41" cx="125" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a42" cx="140" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a43" cx="155" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a44" cx="170" cy="3" r="4.5" fill="#8FB4FF"/></g></g>
+<g class="a45"><circle cx="600" cy="156" r="14" fill="url(#green)"/><path d="M593 156l5 5 9-10" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></g><rect x="668" y="36" width="292" height="160" rx="24" fill="url(#face)" filter="url(#sh)"/><rect x="669" y="37" width="290" height="158" rx="23" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="1.5"/><circle cx="720" cy="88" r="30" fill="url(#red)"/><g transform="translate(720 88)"><path d="M-12-3V3M-6-8V8M0-13V13M6-8V8M12-3V3" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></g><text x="766" y="86" class="b" font-size="24">ElevenLabs</text><text x="766" y="112" class="s" font-size="19">says it</text>
+<rect x="690" y="138" width="248" height="36" rx="12" fill="#121724"/><g transform="translate(704 153)"><g><circle class="a46" cx="5" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a47" cx="20" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a48" cx="35" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a49" cx="50" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a50" cx="65" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a51" cx="80" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a52" cx="95" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a53" cx="110" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a54" cx="125" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a55" cx="140" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a56" cx="155" cy="3" r="4.5" fill="#8FB4FF"/><circle class="a57" cx="170" cy="3" r="4.5" fill="#8FB4FF"/></g></g>
+<g class="a58"><circle cx="914" cy="156" r="14" fill="url(#green)"/><path d="M907 156l5 5 9-10" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></g><g class="a19"><rect x="40" y="222" width="920" height="56" rx="20" fill="#3B6FF0" filter="url(#sh)"/><text x="500" y="258" class="c b m" font-size="22">POST /api/v1/projects/your-project/chat/stream</text></g></g>
+<rect x="1" y="1" width="998" height="308" rx="27" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="2"/>
+</svg>

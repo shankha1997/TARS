@@ -20,6 +20,8 @@ public sealed class ChatRequestDto
     [StringLength(100)] public string? ModelOverride { get; set; }
     [StringLength(40)] public string? AnalysisMode { get; set; }
     public bool? IncludeImages { get; set; }
+    /// <summary>Also speak a grounded answer: an "audio" event follows "done".</summary>
+    public bool Voice { get; set; }
     public List<KnowledgeTurnDto>? History { get; set; }
 }
 
@@ -69,21 +71,6 @@ public sealed record ChatResponseDto(
     IReadOnlyList<KnowledgeCandidateDto>? Candidates = null);
 
 public sealed record KnowledgeCandidateDto(string DocumentName, string ModuleName);
-
-public sealed record ProjectHealthDto(
-    int ProjectId,
-    string ProjectCode,
-    string ProjectName,
-    bool IsActive,
-    int TotalDocuments,
-    int TotalChunks,
-    int TotalImages,
-    string ActiveModel,
-    string ActiveAnalysisMode,
-    string VectorProvider,
-    bool VectorEnabled,
-    bool VectorConnected,
-    long VectorPointCount);
 
 public sealed record ChatStreamEvent(string Type, object Data)
 {

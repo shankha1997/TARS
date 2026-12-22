@@ -20,11 +20,14 @@ import {
   ChatSource,
   ChatUsage,
   IconName,
+  ChatResponse,
   ModelQuotaStatus,
+  Narration,
   Project,
   ProjectDocument
 } from '../../../../domain/models';
 import { ApiService } from '../../../../infrastructure/api/api.service';
+import { AtomAgentComponent } from '../../../shared/components/atom-agent/atom-agent.component';
 import { ChatMessageCardComponent } from '../../../shared/components/chat-message-card/chat-message-card.component';
 import { DrawerComponent } from '../../../shared/components/drawer/drawer.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
@@ -58,6 +61,8 @@ interface LiveChatItem {
   streaming: boolean;
   statusPhase: string | null;
   createdAt: string | null;
+  voicePending?: boolean;
+  narration?: Narration | null;
 }
 
 interface StarterPrompt {
@@ -99,6 +104,7 @@ const STARTER_PROMPTS: StarterPrompt[] = [
   imports: [
     FormsModule,
     RouterLink,
+    AtomAgentComponent,
     ChatMessageCardComponent,
     DrawerComponent,
     EmptyStateComponent,
@@ -132,6 +138,7 @@ export class PlaygroundPageComponent {
   protected readonly analysisMode = signal<AnalysisMode>('Balanced');
   protected readonly selectedModel = signal(AUTO_MODEL_ID);
   protected readonly includeImages = signal(true);
+  protected readonly voice = signal(false);
   protected readonly quotaModels = signal<ModelQuotaStatus[]>([]);
   protected readonly sessionId = signal<string | null>(null);
   protected readonly messages = signal<LiveChatItem[]>([]);
@@ -357,38 +364,8 @@ export class PlaygroundPageComponent {
     const patchAssistant = (fn: (cur: LiveChatItem) => LiveChatItem) =>
       this.messages.update(list => list.map(item => (item.id === assistantId ? fn(item) : item)));
 
-    try {
-      const done = await this.api.chatStream(
-        code,
-        {
-          question: q,
-          sessionId: this.sessionId(),
-          documentName: this.selectedDocName(),
-          modelOverride: this.selectedModel(),
-          analysisMode: this.analysisMode(),
-          includeImages: this.includeImages()
-        },
-        {
-          onStatus: phase => patchAssistant(c => ({ ...c, statusPhase: phase })),
-          onDelta: text => {
-            patchAssistant(c => ({ ...c, content: c.content + text }));
-            this.scrollToBottom(false);
-          },
-          onStep: (idx, text) => {
-            patchAssistant(c => {
-              const next = [...c.steps];
-              next[idx] = text;
-              return { ...c, steps: next };
-            });
-            this.scrollToBottom(false);
-          },
-          onImages: images => patchAssistant(c => ({ ...c, images })),
-          onSources: sources => patchAssistant(c => ({ ...c, sources })),
-          onReset: () => patchAssistant(c => ({ ...c, content: '', steps: [] }))
-        },
-        abortCtrl.signal
-      );
-
+    const voice = this.voice() && this.status.voiceEnabled();
+    const showAnswer = (done: ChatResponse) => {
       this.sessionId.set(done.sessionId);
       patchAssistant(c => ({
         ...c,
@@ -406,14 +383,63 @@ export class PlaygroundPageComponent {
         usage: done.usage,
         latencyMs: done.latencyMs,
         streaming: false,
-        statusPhase: null
+        statusPhase: null,
+        voicePending: voice && done.inScope
       }));
       this.scrollToBottom(false);
+    };
+
+    try {
+      await this.api.chatStream(
+        code,
+        {
+          question: q,
+          sessionId: this.sessionId(),
+          documentName: this.selectedDocName(),
+          modelOverride: this.selectedModel(),
+          analysisMode: this.analysisMode(),
+          includeImages: this.includeImages(),
+          voice
+        },
+        {
+          onStatus: phase => patchAssistant(c => ({ ...c, statusPhase: phase })),
+          onDelta: text => {
+            patchAssistant(c => ({ ...c, content: c.content + text }));
+            this.scrollToBottom(false);
+          },
+          onStep: (idx, text) => {
+            patchAssistant(c => {
+              const next = [...c.steps];
+              next[idx] = text;
+              return { ...c, steps: next };
+            });
+            this.scrollToBottom(false);
+          },
+          onImages: images => patchAssistant(c => ({ ...c, images })),
+          onSources: sources => patchAssistant(c => ({ ...c, sources })),
+          onReset: () => patchAssistant(c => ({ ...c, content: '', steps: [] })),
+          onDone: showAnswer,
+          onAudio: narration => {
+            patchAssistant(c => ({ ...c, narration, voicePending: false }));
+            this.scrollToBottom(false);
+          },
+          onAudioError: message => {
+            patchAssistant(c => ({ ...c, voicePending: false }));
+            this.toast.error('No voice for this answer', message);
+          }
+        },
+        abortCtrl.signal
+      );
 
       const [usage] = await Promise.all([this.api.usageSummary(null, 1), this.status.refresh()]);
       this.quotaModels.set(usage.models);
     } catch (e) {
-      if (abortCtrl.signal.aborted) {
+      const answered = this.messages().some(m => m.id === assistantId && !m.streaming);
+      if (answered) {
+        // Only the voice (or the usage refresh) failed: the answer on screen stays.
+        patchAssistant(c => ({ ...c, voicePending: false }));
+        if (!abortCtrl.signal.aborted) this.toast.error('Could not finish loading', e);
+      } else if (abortCtrl.signal.aborted) {
         patchAssistant(c => ({
           ...c,
           content: c.content || 'Generation stopped.',

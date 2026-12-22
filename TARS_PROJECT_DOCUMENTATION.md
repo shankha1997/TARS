@@ -12,9 +12,9 @@ Commit `2976746` (`changes`, 110 files touched) transformed TARS from a single-w
 
 | Dimension | Previous Baseline (Legacy Ticket Tracker) | New Implementation (Current Studio) |
 |---|---|---|
-| **Core Product** | HRMS bug intake, AI ticket triage, Playwright reproduction, SMTP/IMAP dev loop | Multi-project Chatbot API Studio (`/api/v1/projects/{projectCode}/chat` & `/chat/stream`) with Playground, History & Telemetry |
+| **Core Product** | HRMS bug intake, AI ticket triage, Playwright reproduction, SMTP/IMAP dev loop | Multi-project Chatbot API Studio (`/api/v1/projects/{projectCode}/chat/stream`) with Playground, History & Telemetry |
 | **Knowledge Ingestion** | Module-first upload (`ModulesController`, single-file 25 MB dropzone) | Project-level, module-independent upload (`DocumentsController`) with **up to 50-file batch upload** (`30 MB/file`), auto-creating a hidden `'Project Knowledge'` default container via `ModuleRepository.GetOrCreateDefaultModuleIdAsync` |
-| **Public Runtime API** | `/api/hrms/issues`, `/api/hrms/knowledge/ask(/stream)`, `/api/hrms/documents/{token}`, `/api/hrms/doc-images/{token}` | `/api/v1/projects/{projectCode}/chat`, `/chat/stream`, `/health`, `/api/v1/documents/{token}`, `/api/v1/doc-images/{token}` authenticated by `X-Project-Api-Key` (`tars_pk_...`) or `X-Tars-Playground: 1` |
+| **Public Runtime API** | `/api/hrms/issues`, `/api/hrms/knowledge/ask(/stream)`, `/api/hrms/documents/{token}`, `/api/hrms/doc-images/{token}` | `/api/v1/projects/{projectCode}/chat/stream`, `/api/v1/documents/{token}`, `/api/v1/doc-images/{token}` authenticated by `X-Project-Api-Key` (`tars_pk_...`) or `X-Tars-Playground: 1` |
 | **AI Configuration** | Static `appsettings.json` / `user-secrets` only; fixed models; 6 touchpoints (incl. Ticket Triage & Email Classification) | Runtime **DPAPI-encrypted Gemini key** in `dbo.AiProviderSettings`, live model discovery (`/v1beta/models`), **`ModelCatalog`**, **4 Analysis Modes** (`Fast`, `Balanced`, `Deep`, `StrictVisual`), **Free/Paid/Custom** quota tiers, and **4 core AI operations** (`EmbedDocuments`, `EmbedQuery`/`Queries`, `OcrPdfPages`, `AnswerFromDocuments`) |
 | **Vector Store** | Optional local Docker Qdrant (`docker-compose.yml`, `Qdrant:Enabled: false`) | **Qdrant Cloud** (`https://...aws.cloud.qdrant.io`, `Qdrant:Enabled: true`) with **DPAPI-encrypted API key** (`QdrantSettingsService`), strictly read-only `GET /collections` probes (`QdrantStartupService`, `GET/POST /api/vector/verify`), and automatic SQL lexical RAG fallback |
 | **Telemetry & Chat Persistence** | Flat `KnowledgeQueries` single-turn log | Relational **`ChatSessions`** + **`ChatMessages`** (re-signing expired image/doc HMAC URLs on replay) + **`ApiUsageLogs`** (rolling 1-min RPM/TPM & daily UTC RPD quota tracking) |
@@ -24,7 +24,7 @@ Commit `2976746` (`changes`, 110 files touched) transformed TARS from a single-w
 ### 1.2 Newly Added Components
 
 - **Backend Controllers (6 added):**
-  - `ProjectChatbotController` (`/api/v1/projects/{projectCode}/chat`, `/chat/stream`, `/health`, `/documents/{token}`, `/doc-images/{token}`) — handles `X-Project-Api-Key` / `Bearer` / `X-Tars-Playground: 1` authorization and SSE streaming.
+  - `ProjectChatbotController` (`/api/v1/projects/{projectCode}/chat/stream`, `/documents/{token}`, `/doc-images/{token}`) — handles `X-Project-Api-Key` / `Bearer` / `X-Tars-Playground: 1` authorization and SSE streaming.
   - `DocumentsController` (`/api/projects/{projectId}/documents`, `/documents/batch`, `/chunks`, `/images`, `/uploads`, `/reindex-documents`) — project-scoped document CRUD, 50-file batch uploads, and re-indexing.
   - `AiSettingsController` (`GET/PUT /api/settings/ai`, `POST /api/settings/ai/validate`) — Gemini key management, live model discovery, global profiles, and custom RPM/RPD/TPM limits.
   - `VectorController` (`GET/PUT /api/vector/settings`, `POST /api/vector/settings/validate`, `GET/POST /api/vector/verify`, `POST /api/vector/sync`) — Qdrant Cloud settings, read-only connectivity verification, and cluster-wide vector backfill.
@@ -47,7 +47,7 @@ Commit `2976746` (`changes`, 110 files touched) transformed TARS from a single-w
   - `dbo.ProjectModules` upgraded with optional `Description`, `Tags`, and nullable `RoutePattern`.
 - **Frontend Views & Components (`frontend/tars-ui/`):**
   - Pages: `dashboard-page.component.ts` (`/dashboard`), `projects-page.component.ts` (`/projects`), `knowledge-page.component.ts` (`/knowledge`), `playground-page.component.ts` (`/playground`), `history-page.component.ts` (`/history`), `settings-page.component.ts` (`/settings`).
-  - Shared/Feature Components: `ai-onboarding-banner.component.ts`, `chat-message-card.component.ts`, `snippet-viewer.component.ts` (cURL / JS Fetch SSE / Angular / C# snippets), plus rewritten `brd-dropzone.component.ts` (50-file queue + XHR upload progress bar) and `brd-upload-history.component.ts`.
+  - Shared/Feature Components: `chat-message-card.component.ts`, `snippet-viewer.component.ts` (cURL / JS Fetch SSE / Angular / C# snippets), plus rewritten `brd-dropzone.component.ts` (50-file queue + XHR upload progress bar) and `brd-upload-history.component.ts`.
 - **Unit Tests:**
   - `backend/Tars.Api.Tests/PlatformStudioTests.cs` (covers `ProjectKeyService`, `UsageTrackingService`, `ModelCatalog`/`AnalysisModes`, and `DocumentsController` 50-file batch limits).
 
@@ -78,7 +78,7 @@ The following subsystems were removed in commit `2976746`:
 
 **Core Capabilities:**
 1. **Multi-Project Authenticated Chatbot API + SSE Streaming (`ProjectChatbotController` + `ChatRagService`):**
-   - Exposes `POST /api/v1/projects/{projectCode}/chat` (blocking JSON) and `POST /api/v1/projects/{projectCode}/chat/stream` (Server-Sent Events: `status`, `delta`, `step`, `images`, `sources`, `reset`, `done`, `error`), plus `GET /api/v1/projects/{projectCode}/health`.
+   - Exposes `POST /api/v1/projects/{projectCode}/chat/stream` (Server-Sent Events: `status`, `delta`, `step`, `images`, `sources`, `reset`, `done`, `error`), plus `GET /api/v1/projects/{projectCode}/health`.
    - Authenticates external clients via `X-Project-Api-Key: tars_pk_...` (or `Authorization: Bearer tars_pk_...`) verified with SHA-256 + `CryptographicOperations.FixedTimeEquals`; internal Playground requests use `X-Tars-Playground: 1`.
    - Resolves model & retrieval strictness dynamically across 4 **Analysis Modes** (`Fast`, `Balanced`, `Deep`, `StrictVisual`) and project/global overrides.
 2. **Zero-Hallucination Hybrid Vector Retrieval + Visual SOP Evidence:**
@@ -140,7 +140,7 @@ All persistence uses raw parameterized T-SQL via Dapper (`IDbConnectionFactory`)
 ## 5. Complete API & Streaming Surface
 
 **Auth & Rate-Limiting Notes:**
-- **Public Project Chatbot (`/api/v1/projects/{projectCode}/chat` and `/chat/stream`):** Requires `X-Project-Api-Key: tars_pk_...` (or `Authorization: Bearer tars_pk_...`), or internal Playground header `X-Tars-Playground: 1`. Missing/invalid keys return `401 Unauthorized`; inactive projects return `409 Conflict`.
+- **Public Project Chatbot (`/api/v1/projects/{projectCode}/chat/stream`):** Requires `X-Project-Api-Key: tars_pk_...` (or `Authorization: Bearer tars_pk_...`), or internal Playground header `X-Tars-Playground: 1`. Missing/invalid keys return `401 Unauthorized`; inactive projects return `409 Conflict`.
 - **Studio Management Endpoints (`/api/*`):** No admin login/JWT middleware is wired in `Program.cs` yet; relies on CORS (`AllowedCorsOrigins` + loopback/`.localhost`), DPAPI key encryption, and HMAC-SHA256 signed asset tokens.
 - **Rate Limits (`Program.cs`):** Fixed-window per-IP limiters: `"chatbot"` (`Knowledge:RateLimitPerMinute`, default `30/min`) and `"doc-images"` (`120/min`). Exceeded limits return JSON `429` (`ApiError`).
 
@@ -148,9 +148,7 @@ All persistence uses raw parameterized T-SQL via Dapper (`IDbConnectionFactory`)
 |---|---|---|---|
 | `GET /` | `Program.cs` | — | Redirects to `/swagger` (excluded from OpenAPI) |
 | **Public Project Chatbot API** ||||
-| `POST /api/v1/projects/{projectCode}/chat` | `ProjectChatbotController` | `ChatRequestDto` (`128 KB` limit, `chatbot` rate limit) | `200` `ChatResponseDto` (persists session/turn in `ChatSessions` + `ChatMessages`); `400`/`401`/`404`/`409`/`429` |
 | `POST /api/v1/projects/{projectCode}/chat/stream` | `ProjectChatbotController` | `ChatRequestDto` (`128 KB` limit, `chatbot` rate limit) | `200 text/event-stream` (`status`, `delta`, `step`, `images`, `sources`, `reset`, `done`, `error`); pre-stream errors return JSON `400`/`401`/`404`/`409`/`429` |
-| `GET /api/v1/projects/{projectCode}/health` | `ProjectChatbotController` | — | `200` `ProjectHealthDto` (doc/chunk/image totals, active model/mode, live Qdrant connection & point count); `404` |
 | `GET /api/v1/documents/{token}` | `ProjectChatbotController` | Signed 15-min token (`chatbot` limit) | `200` original binary (`inline`, `private, no-store`); `404` invalid/inactive; `410` expired; `429` |
 | `GET /api/v1/doc-images/{token}` | `ProjectChatbotController` | Signed 30-min token (`doc-images` limit, 120/min) | `200` PNG/JPEG bytes (`private, max-age=900`); `404` invalid/inactive; `410` expired; `429` |
 | **Dashboard, Vector & Usage Telemetry** ||||
@@ -284,7 +282,7 @@ Built-in `ModelCatalog.BuiltIn` also includes `gemini-3.6-flash` (Balanced fallb
 | `backend/Tars.Api/Controllers/ChatHistoryController.cs` | Saved chat sessions & replay | `GET /api/chat-history` (paginated search/project/source filter), `GET /{sessionId}` (re-signs image/doc links via `ChatRagService.GetSessionDetailAsync`), `PATCH /{sessionId}` (rename), `DELETE /{sessionId}`, `DELETE` (bulk clear). |
 | `backend/Tars.Api/Controllers/DashboardController.cs` | Studio Command Center summary | `GET /api/dashboard/summary` — runs `DashboardRepository`, `AiSettingsService`, `UsageTrackingService`, and read-only `QdrantVectorService.GetReadOnlyStatusAsync` in parallel to compute `DashboardSummaryDto`. |
 | `backend/Tars.Api/Controllers/DocumentsController.cs` | Project-level document management | `GetDocuments`, `UploadDocument` (≤30 MB), `UploadDocumentsBatch` (`1–50` files, ≤30 MB each, ≤1.5 GB total), `RemoveDocument` (`DELETE ?fileName=`), `GetChunks`, `GetImages` (30-min signed URLs), `GetUploads` (`/uploads` & `/brd-uploads`), `ReindexDocuments` (`POST ?fileName=`). Automatically resolves/creates the project's default `'Project Knowledge'` container via `GetOrCreateDefaultModuleIdAsync`. |
-| `backend/Tars.Api/Controllers/ProjectChatbotController.cs` | Public authenticated Chatbot API | `POST /api/v1/projects/{projectCode}/chat`, `POST /api/v1/projects/{projectCode}/chat/stream` (SSE `status`, `delta`, `step`, `images`, `sources`, `reset`, `done`, `error`), `GET /health`, `GET /api/v1/documents/{token}` (15-min inline binary), `GET /api/v1/doc-images/{token}` (30-min image). Authorizes `X-Project-Api-Key` / `Bearer` / `X-Tars-Playground: 1`. |
+| `backend/Tars.Api/Controllers/ProjectChatbotController.cs` | Public authenticated Chatbot API | `POST /api/v1/projects/{projectCode}/chat/stream` (SSE `status`, `delta`, `step`, `images`, `sources`, `reset`, `done`, `error`), `GET /health`, `GET /api/v1/documents/{token}` (15-min inline binary), `GET /api/v1/doc-images/{token}` (30-min image). Authorizes `X-Project-Api-Key` / `Bearer` / `X-Tars-Playground: 1`. |
 | `backend/Tars.Api/Controllers/ProjectsController.cs` | Projects & API key lifecycle | `GetAll`, `Get`, `Create` (returns plaintext `tars_pk_...`), `Update`, `GetApiKey` (DPAPI-decrypted), `RotateApiKey`, `Delete` (cascades SQL + invalidates cache + deletes Qdrant points), `SyncToVectorStore` (`POST /{id}/vector/sync`). |
 | `backend/Tars.Api/Controllers/UsageController.cs` | Token & quota telemetry | `GET /api/usage/summary?projectId=&days=7` (`1–90` days clamped) via `UsageTrackingService`. |
 | `backend/Tars.Api/Controllers/VectorController.cs` | Qdrant Cloud settings, probe & sync | `GET/PUT /api/vector/settings`, `POST /api/vector/settings/validate`, `GET/POST /api/vector/verify` (strictly read-only `GET /collections`), `POST /api/vector/sync` (cluster-wide backfill). |
@@ -547,7 +545,7 @@ Every component in `src/app/` follows the dedicated folder 4-file convention (`<
 
 ### B. Configuration & Architecture Notes
 - **Hidden Default Container Module:** Although the UI is module-independent (`/knowledge`), `dbo.ProjectModules` remains in the schema; `DocumentsController` auto-creates a `'Project Knowledge'` container module per project via `ModuleRepository.GetOrCreateDefaultModuleIdAsync`.
-- **No Admin UI Auth Middleware Yet:** Management routes (`/api/projects`, `/api/settings/ai`, `/api/vector/*`, `/api/chat-history`) are unauthenticated in `Program.cs` (only `/api/v1/projects/{projectCode}/chat` and `/chat/stream` enforce `X-Project-Api-Key` / `X-Tars-Playground`).
+- **No Admin UI login:** `StudioAccessMiddleware` limits studio routes to this machine unless `App:AllowRemoteStudio` is set. Management routes (`/api/projects`, `/api/settings/ai`, `/api/vector/*`, `/api/chat-history`) are unauthenticated in `Program.cs` (only `/api/v1/projects/{projectCode}/chat/stream` enforce `X-Project-Api-Key` / `X-Tars-Playground`).
 - **Sanitized `appsettings.json` + `.env`:** `backend/Tars.Api/appsettings.json` stores only safe structural defaults (`ConnectionStrings:DefaultConnection` and `Qdrant:Url` are `""`); `DotEnvLoader` loads root/content-root `.env` before options bind (`appsettings` < `UserSecrets` in Dev < `.env` < OS env vars/CLI).
 
 ---

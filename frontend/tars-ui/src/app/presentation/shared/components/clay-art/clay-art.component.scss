@@ -1,0 +1,79 @@
+:host {
+  display: block;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.blue { fill: url(#clay-blue); }
+.red { fill: url(#clay-red); }
+.yellow { fill: url(#clay-yellow); }
+.green { fill: url(#clay-green); }
+.plain { fill: url(#clay-plain); }
+.green-top { fill: var(--green-mid); stroke: var(--green-hi); stroke-opacity: 0.5; }
+
+.ground { fill: var(--scrim); opacity: 0.28; }
+.round { stroke-linejoin: round; }
+.orbit { fill: none; stroke: var(--border-strong); stroke-width: 2; stroke-dasharray: 3 7; stroke-linecap: round; }
+.gloss { fill: none; stroke: var(--gloss); stroke-width: 5; stroke-linecap: round; opacity: 0.5; }
+.stand { fill: none; stroke: var(--clay-lo); stroke-width: 7; stroke-linecap: round; }
+.groove { fill: none; stroke: var(--red-lo); stroke-width: 3; stroke-linecap: round; opacity: 0.45; }
+.groove-pipe { fill: var(--canvas); stroke: var(--border-hover); }
+.line { fill: none; stroke: var(--gloss); stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
+.line.dark { stroke: var(--ink-on-yellow); opacity: 0.6; }
+.text-line { fill: none; stroke: var(--ink-4); stroke-width: 4; stroke-linecap: round; opacity: 0.55; }
+.face-dot { fill: var(--ink); }
+.hand { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; }
+.scan { fill: var(--accent); opacity: 0.4; animation: scan 3.6s var(--ease) infinite alternate; }
+
+.float { animation: float 5s ease-in-out infinite alternate; }
+.bob { animation: float 3.4s ease-in-out infinite alternate; }
+.late { animation-delay: -1.7s; }
+
+.twinkle,
+.wave,
+.bar,
+.mouth,
+.gear {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.twinkle { animation: twinkle 2.8s ease-in-out infinite alternate; }
+.wave { animation: wave 0.9s ease-in-out infinite alternate; }
+.w2 { animation-delay: -0.35s; }
+.w3 { animation-delay: -0.6s; }
+.mouth { animation: wave 0.45s ease-in-out infinite alternate; }
+
+.disc { animation: disc 3.6s ease-in-out infinite; }
+.d2 { animation-delay: 0.16s; }
+.d3 { animation-delay: 0.32s; }
+
+.packet { animation: packet 2.4s linear infinite; }
+.p2 { animation-delay: -0.8s; }
+.p3 { animation-delay: -1.6s; }
+
+.bar { transform-origin: bottom; animation: bar 3s ease-in-out infinite alternate; }
+.b2 { animation-delay: -0.8s; }
+.b3 { animation-delay: -1.7s; }
+.b4 { animation-delay: -2.4s; }
+
+.slow,
+.fast { transform-origin: 68px 56px; animation: turn 24s linear infinite; }
+.fast { animation-duration: 4s; }
+
+.gear { animation: turn 16s linear infinite; }
+.gear.small { animation-duration: 10s; animation-direction: reverse; }
+
+@keyframes float { from { transform: translateY(2px); } to { transform: translateY(-5px); } }
+@keyframes twinkle { from { transform: scale(0.72) rotate(-12deg); } to { transform: scale(1.08) rotate(8deg); } }
+@keyframes wave { from { transform: scaleY(0.4); } to { transform: scaleY(1.1); } }
+@keyframes disc { 0%, 60%, 100% { transform: none; } 25% { transform: translateY(-6px); } }
+@keyframes packet { from { transform: translateX(0); } to { transform: translateX(62px); } }
+@keyframes bar { from { transform: scaleY(0.72); } to { transform: none; } }
+@keyframes scan { from { transform: none; } to { transform: translateY(62px); } }
+@keyframes turn { to { transform: rotate(360deg); } }

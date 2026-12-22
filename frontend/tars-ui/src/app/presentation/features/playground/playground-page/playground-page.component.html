@@ -71,9 +71,7 @@
       <div class="pg-thread">
         @if (messages().length === 0) {
           <section class="pg-hero fade-in">
-            <div class="hero-crest">
-              <img class="welcome-logo" src="tars-logo-192.png" width="34" height="34" alt="TARS Studio Logo" />
-            </div>
+            <app-atom-agent class="hero-atom" />
             <div class="row wrap hero-pills">
               <span class="pill accent">
                 <span class="dot"></span>
@@ -127,6 +125,8 @@
                 [sessionId]="sessionId()"
                 [messageId]="m.messageId"
                 [voiceEnabled]="status.voiceEnabled()"
+                [voicePending]="m.voicePending ?? false"
+                [narration]="m.narration ?? null"
                 (zoomImage)="zoom($event)"
               />
             }
@@ -185,6 +185,20 @@
                 <app-icon name="image" [size]="13" />
                 <span>Visuals</span>
               </button>
+
+              @if (status.voiceEnabled()) {
+                <button
+                  type="button"
+                  class="visual-toggle"
+                  [class.active]="voice()"
+                  [attr.aria-pressed]="voice()"
+                  title="Read the answer aloud with ElevenLabs when it is ready"
+                  (click)="voice.set(!voice())"
+                >
+                  <app-icon name="volume" [size]="13" />
+                  <span>Voice</span>
+                </button>
+              }
             </div>
 
             <div class="row nowrap composer-submit-group">

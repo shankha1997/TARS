@@ -2,15 +2,15 @@
 
 > Read this first in every session. It says **how** we build TARS. The **what** lives in `docs/`:
 > `docs/sdd/` (SPEC, API contract, PLAN, TASKS, DECISIONS, CHANGELOG, specs/), `docs/add/` (AI-driven workflow and prompts),
-> `docs/DESIGN.md` (Nebula Glass tokens, 80 % density), `docs/CLAUDE-CODE-SETUP.md`.
+> `docs/DESIGN.md` (Clay Lab tokens, 80 % density), `docs/CLAUDE-CODE-SETUP.md`.
 > Always-on rules by topic: `.claude/rules/*.md`.
 
-**TARS** is a Multi-Project AI Chatbot API & RAG Studio grounded in uploaded SOPs, BRDs, PRDs, and technical guides, backed by **Supabase** (PostgreSQL 17 + `pgvector` + private Supabase Storage buckets) and Google Gemini.
+**TARS** is an open-source, self-hosted voice agent: each user connects their own Supabase, Gemini and ElevenLabs keys on `/setup`, uploads documents, and gets **one public endpoint** per project, `POST /api/v1/projects/{code}/chat/stream` (`voice: true` adds a spoken answer). Every other route serves the studio and answers only to this machine (`StudioAccessMiddleware`).
 
 ## 0. Golden rules
 1. **Spec first (SDD).** New behaviour → a spec in `docs/sdd/specs/` and contract rows in `docs/sdd/API.md` before code.
 2. **Plan before multi-file edits**; wait for "GO". One-file fixes need no plan.
-3. **Nebula Glass tokens only** in the UI (`frontend/tars-ui/src/styles.scss`). No raw colours, no Inter. Light and dark must both work.
+3. **Clay Lab tokens only** in the UI (`frontend/tars-ui/src/styles.scss`). No raw colours, no Inter. Light and dark must both work.
 4. **Verify by running it.** Build both apps and open touched screens in the browser. Never claim something works that you did not run.
 5. **Secrets stay out** of files, docs, logs and chat (`CONNECTION_STRING`, `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, `APP_HMAC_SECRET`). Put them in gitignored `.env` or `dotnet user-secrets`.
 6. **Database:** Supabase PostgreSQL (`pgvector` HNSW indexes + RLS enabled on all `public` tables + private Storage buckets `tars-files` and `tars-images`). Schema changes go through `database/supabase/001_schema.sql` and Supabase MCP. Parameterized Dapper + `Npgsql` only in `Tars.Infrastructure/Persistence/`.
@@ -26,7 +26,7 @@ backend/Tars.Application/  Interfaces, DTOs, options, ChatRagService, RagDocumen
 backend/Tars.Infrastructure/ Npgsql + Dapper repos, Supabase Storage & pgvector services, Gemini & BRD parsers
 backend/Tars.Api/          ASP.NET Core Web API (.NET 10): Controllers, Middleware, Program.cs
 backend/Tars.Api.Tests/    xUnit deterministic unit tests
-frontend/tars-ui/          Angular 22 standalone SPA (signals, zoneless, OnPush), Nebula Glass design system
+frontend/tars-ui/          Angular 22 standalone SPA (signals, zoneless, OnPush), Clay Lab design system
 database/supabase/         001_schema.sql (idempotent Postgres + pgvector + RLS + Storage buckets DDL)
 docs/                      sdd/ · add/ · DESIGN.md · brand/ · samples/
 .claude/                   settings.json (hooks) · hooks/ · rules/ · skills/ · agents/ · launch.json
@@ -52,4 +52,4 @@ npm test
 | API | ASP.NET Core .NET 10, controllers, Dapper 2.1 + Npgsql 9.0.5, Swashbuckle, PdfPig + OpenXml (BRD parsing) |
 | Database & Vector & Blob Storage | Supabase PostgreSQL 17 + `extensions.vector` (`pgvector` 768-d `gemini_vec` + 256-d `mock_vec` HNSW indexes) + private Supabase Storage (`tars-files`, `tars-images`) |
 | AI | Gemini (`gemini-embedding-001`, chat models + OCR); `MockGemini` for offline |
-| UI | Angular 22 standalone, signals, reactive forms, `provideHttpClient(withXhr())` (upload progress), Nebula Glass tokens |
+| UI | Angular 22 standalone, signals, reactive forms, `provideHttpClient(withXhr())` (upload progress), Clay Lab tokens |

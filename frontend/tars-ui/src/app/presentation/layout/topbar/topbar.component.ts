@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { LayoutService } from '../../../core/services/layout.service';
 import { PageService } from '../../../core/services/page.service';
 import { SetupStatusService } from '../../../core/services/setup-status.service';
@@ -7,7 +8,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
 
 @Component({
   selector: 'app-topbar',
-  imports: [IconComponent],
+  imports: [RouterLink, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './topbar.component.html',
   styleUrl: './topbar.component.scss'

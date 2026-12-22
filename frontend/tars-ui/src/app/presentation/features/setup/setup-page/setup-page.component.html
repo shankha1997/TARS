@@ -1,0 +1,176 @@
+<div class="page">
+  <section class="hero">
+    <app-atom-agent class="hero-atom" [talking]="readyCount() === 3" />
+    <div class="hero-copy">
+      <h1>Three keys in. <span class="gradient-text">One talking endpoint out.</span></h1>
+      <p>Connect your own Supabase, Gemini and ElevenLabs accounts. TARS then gives each project one streaming API that answers from your documents and says it aloud.</p>
+      <div class="row wrap hero-actions">
+        <span class="pill" [class.success]="readyCount() === 3" [class.warning]="readyCount() < 3">
+          <span class="dot"></span>{{ readyCount() }} of 3 connected
+        </span>
+        @if (readyCount() === 3) {
+          <a class="btn btn-primary" routerLink="/projects"><app-icon name="code" [size]="14" /> Get your endpoint</a>
+        }
+      </div>
+    </div>
+  </section>
+
+  <div class="flow" aria-hidden="true">
+    <div class="flow-node"><app-icon name="key" [size]="15" /><span>Your keys</span></div>
+    <div class="flow-pipe"><i></i><i></i><i></i></div>
+    <div class="flow-node"><app-icon name="sparkles" [size]="15" /><span>TARS</span></div>
+    <div class="flow-pipe"><i></i><i></i><i></i></div>
+    <div class="flow-node mono"><app-icon name="terminal" [size]="15" /><span>/chat/stream</span></div>
+    <div class="flow-pipe"><i></i><i></i><i></i></div>
+    <div class="flow-node"><app-icon name="volume" [size]="15" /><span>Your app speaks</span></div>
+  </div>
+
+  @if (loading()) {
+    <div class="card card-body"><app-skeleton [rows]="6" /></div>
+  } @else if (status.offline()) {
+    <div class="callout danger">
+      <app-icon name="alert" class="callout-icon" />
+      <div class="grow">
+        <h4>The TARS API is not reachable</h4>
+        <p>Start the backend, then reload this page.</p>
+      </div>
+    </div>
+  } @else {
+    <div class="stations">
+      <!-- 1. Supabase -->
+      <section class="card station station-wide" aria-labelledby="st-supabase">
+        <div class="station-side">
+          <app-clay-art class="station-art" name="database" />
+          <h2 id="st-supabase">1. Supabase</h2>
+          <p class="small secondary">Stores your documents and searches them</p>
+          @if (connected()) {
+            <span class="pill success"><span class="dot"></span>Connected</span>
+          } @else {
+            <span class="pill"><span class="dot"></span>Not connected</span>
+          }
+        </div>
+
+        <form class="station-form stack" (submit)="$event.preventDefault(); connectSupabase()">
+          @if (status.supabase(); as s) {
+            @if (s.connected) {
+              <div class="in-use">
+                <span class="mono truncate" [title]="s.projectUrl ?? ''">{{ s.projectUrl }}</span>
+                <span class="mono">key ••••{{ s.keyLast4 }}</span>
+                <span class="xs muted">{{ s.source === 'env' ? 'From .env' : 'Saved here' }}</span>
+              </div>
+            }
+          }
+          <div class="grid-2">
+            <div class="field">
+              <label class="label" for="sb-url">Project URL</label>
+              <input id="sb-url" name="sbUrl" class="input mono" [(ngModel)]="supabase.projectUrl" placeholder="https://abcd.supabase.co" autocomplete="off" spellcheck="false" />
+            </div>
+            <div class="field">
+              <label class="label" for="sb-key">Secret key</label>
+              <input id="sb-key" name="sbKey" class="input mono" [type]="shown().supabase ? 'text' : 'password'" [(ngModel)]="supabase.secretKey" placeholder="sb_secret_… or service_role" autocomplete="off" spellcheck="false" />
+            </div>
+          </div>
+          <div class="field">
+            <label class="label" for="sb-conn">Database connection string</label>
+            <div class="input-wrap">
+              <input id="sb-conn" name="sbConn" class="input mono" [type]="shown().supabase ? 'text' : 'password'" [(ngModel)]="supabase.connectionString" placeholder="postgresql://postgres.abcd:password@…pooler.supabase.com:5432/postgres" autocomplete="off" spellcheck="false" />
+              <button type="button" class="btn btn-ghost btn-icon btn-sm input-action" (click)="toggle('supabase')" [attr.aria-label]="shown().supabase ? 'Hide Supabase secrets' : 'Show Supabase secrets'">
+                <app-icon [name]="shown().supabase ? 'eyeOff' : 'eye'" [size]="14" />
+              </button>
+            </div>
+            <span class="hint">
+              In <a href="https://supabase.com/dashboard/project/_/settings/api-keys" target="_blank" rel="noopener">API keys</a> and the Connect button of your Supabase project. An empty project gets the TARS tables automatically.
+            </span>
+          </div>
+
+          @if (results().supabase; as r) {
+            <div class="callout" role="status" [class.success]="r.valid" [class.danger]="!r.valid">
+              <app-icon [name]="r.valid ? 'checkCircle' : 'alert'" class="callout-icon" />
+              <p class="grow result-text">{{ r.message }}</p>
+            </div>
+          }
+
+          <div class="row wrap">
+            <button type="submit" class="btn" [class.btn-primary]="!connected()" [class.btn-secondary]="connected()" [disabled]="!!busy() || !supabaseFilled()">
+              @if (busy() === 'supabase') {
+                <span class="spinner"></span>
+              } @else {
+                <app-icon name="zap" [size]="14" />
+              }
+              {{ connected() ? 'Validate & replace' : 'Validate & connect' }}
+            </button>
+            @if (connected()) {
+              <button type="button" class="btn btn-ghost" (click)="testSupabase()" [disabled]="!!busy()">Test connection</button>
+            }
+            @if (status.supabase()?.source === 'settings') {
+              <button type="button" class="btn btn-danger" (click)="disconnectSupabase()" [disabled]="!!busy()">Disconnect</button>
+            }
+          </div>
+        </form>
+      </section>
+
+      <!-- 2. Gemini, 3. ElevenLabs -->
+      @for (s of stations(); track s.id) {
+        <section class="card station" [class.locked]="!connected()" [attr.aria-labelledby]="'st-' + s.id">
+          <div class="station-head">
+            <div class="grow">
+              <h2 [id]="'st-' + s.id">{{ s.number }}. {{ s.name }}</h2>
+              <p class="small secondary">{{ s.role }}</p>
+              @if (s.ready) {
+                <span class="pill success"><span class="dot"></span>Connected</span>
+              } @else if (s.saved) {
+                <span class="pill warning"><span class="dot"></span>Not validated yet</span>
+              } @else {
+                <span class="pill"><span class="dot"></span>{{ connected() ? 'Not connected' : 'Connect Supabase first' }}</span>
+              }
+            </div>
+            <app-clay-art class="station-art" [name]="s.art" />
+          </div>
+
+          <form class="stack" (submit)="$event.preventDefault(); connectKey(s.id)">
+            <div class="field">
+              <label class="label" [for]="'key-' + s.id">{{ s.name }} API key</label>
+              <div class="input-wrap">
+                <input
+                  class="input mono"
+                  [id]="'key-' + s.id"
+                  [name]="'key-' + s.id"
+                  [type]="shown()[s.id] ? 'text' : 'password'"
+                  [(ngModel)]="keys[s.id]"
+                  [placeholder]="s.saved ? 'In use: ••••' + (s.last4 ?? '') : s.placeholder"
+                  [disabled]="!connected()"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+                <button type="button" class="btn btn-ghost btn-icon btn-sm input-action" (click)="toggle(s.id)" [attr.aria-label]="(shown()[s.id] ? 'Hide ' : 'Show ') + s.name + ' key'">
+                  <app-icon [name]="shown()[s.id] ? 'eyeOff' : 'eye'" [size]="14" />
+                </button>
+              </div>
+              <span class="hint">{{ s.help }}&nbsp;<a [href]="s.link" target="_blank" rel="noopener">Get a key</a></span>
+            </div>
+
+            @if (results()[s.id]; as r) {
+              <div class="callout" role="status" [class.success]="r.valid" [class.danger]="!r.valid">
+                <app-icon [name]="r.valid ? 'checkCircle' : 'alert'" class="callout-icon" />
+                <p class="grow result-text">{{ r.message }}</p>
+              </div>
+            }
+
+            <div>
+              <button type="submit" class="btn" [class.btn-primary]="connected() && !s.ready" [class.btn-secondary]="!connected() || s.ready" [disabled]="!connected() || !!busy() || (!keys[s.id].trim() && !s.saved)">
+                @if (busy() === s.id) {
+                  <span class="spinner"></span>
+                } @else {
+                  <app-icon name="zap" [size]="14" />
+                }
+                {{ keys[s.id].trim() || !s.saved ? 'Validate & save' : 'Test key' }}
+              </button>
+            </div>
+          </form>
+        </section>
+      }
+    </div>
+
+    <p class="xs muted keys-note">Keys are encrypted on the machine that runs TARS and are never sent back to this page.</p>
+  }
+</div>

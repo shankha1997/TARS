@@ -6,6 +6,7 @@ import { SetupStatusService } from '../../../../core/services/setup-status.servi
 import { ToastService } from '../../../../core/services/toast.service';
 import { BatchUploadError, Chunk, ModuleImage, Project, ProjectDocument } from '../../../../domain/models';
 import { ApiService } from '../../../../infrastructure/api/api.service';
+import { ClayArtComponent } from '../../../shared/components/clay-art/clay-art.component';
 import { DrawerComponent } from '../../../shared/components/drawer/drawer.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
@@ -18,7 +19,7 @@ import { BrdUploadHistoryComponent } from '../brd-upload-history/brd-upload-hist
 @Component({
   selector: 'app-knowledge-page',
   imports: [
-    RouterLink,
+    ClayArtComponent, RouterLink,
     DrawerComponent,
     EmptyStateComponent,
     IconComponent,

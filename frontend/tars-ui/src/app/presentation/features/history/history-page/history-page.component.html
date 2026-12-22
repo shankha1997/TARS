@@ -1,5 +1,6 @@
 <div class="page">
   <div class="page-intro">
+    <app-clay-art name="history" />
     <h1>Chat <span class="gradient-text">History</span></h1>
     <p>Inspect saved Playground and External API conversations, replay extracted SOP/BRD visuals with freshly signed links, rename or delete threads, and resume any session in Playground.</p>
   </div>
@@ -44,7 +45,7 @@
       <app-empty-state
         icon="history"
         title="No chat sessions recorded"
-        description="Conversations from the Chat Playground and external /api/v1/projects/{slug}/chat calls appear here automatically."
+        description="Conversations from the Chat Playground and external /api/v1/projects/{slug}/chat/stream calls appear here automatically."
       >
         <a class="btn btn-primary" routerLink="/playground"><app-icon name="messageSquare" /> Open Chat Playground</a>
       </app-empty-state>

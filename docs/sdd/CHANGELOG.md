@@ -1,5 +1,30 @@
 # CHANGELOG.md
 
+## 2026-12-22: Open-source voice agent and Clay Lab UI
+
+**Added**
+- Setup page (`/setup`): paste, validate and save Supabase, Gemini and ElevenLabs credentials. A key is saved only after the provider accepts it. An empty Supabase project gets the TARS tables.
+- `"voice": true` on `/chat/stream`: the spoken answer arrives as an `audio` event after `done`. Playground has a Voice toggle.
+- MIT `LICENSE`.
+- README rewritten around five animated SVGs in `docs/readme/` (CSS only, no scripts; still image under reduced motion).
+- Clay Lab design system (dark and light), animated clay illustrations and the 3D atom mascot.
+
+**Changed**
+- Studio routes answer only to this machine. `App:AllowRemoteStudio=true` lifts that.
+- Snippets: cURL, JavaScript and C#, all streaming and with voice.
+
+**Removed**
+- `POST /api/v1/projects/{code}/chat` and `GET /api/v1/projects/{code}/health`. **Breaking:** apps using them must move to `/chat/stream`.
+- The Gemini-only onboarding banner (Setup replaces it) and the Angular snippet.
+
+**Fixed**
+- "Could not copy API key" when this install cannot decrypt the saved project key: the drawer now explains it and offers a new key.
+
+**Verified**
+- `dotnet test` 187/187; `npm run build` passed; `ng test` 59/59 (the stale Playground "Auto" test now matches how Auto works).
+- Live: a Playground question with Voice on returned the answer in 9 s and played the audio 3.5 s later. The JavaScript snippet was run against a stubbed stream.
+- **Not run:** saving real keys on Setup, schema install into an empty Supabase project, the C# snippet, the endpoint called from another app with a project key.
+
 ## 2026-12-22 — ElevenLabs key in AI Settings
 
 **Added**

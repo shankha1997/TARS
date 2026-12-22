@@ -8,6 +8,12 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       {
+        path: 'setup',
+        title: 'Setup · TARS',
+        loadComponent: () =>
+          import('./presentation/features/setup/setup-page/setup-page.component').then(m => m.SetupPageComponent)
+      },
+      {
         path: 'dashboard',
         title: 'Command Center · TARS',
         loadComponent: () =>
@@ -17,7 +23,7 @@ export const routes: Routes = [
       },
       {
         path: 'projects',
-        title: 'Projects & APIs · TARS',
+        title: 'Projects & API · TARS',
         loadComponent: () =>
           import('./presentation/features/projects/projects-page/projects-page.component').then(
             m => m.ProjectsPageComponent

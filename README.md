@@ -1,40 +1,178 @@
 <div align="center">
 
-<img src="docs/brand/tars-logo-192.png" width="96" alt="TARS Studio Logo">
+<img src="docs/readme/hero.svg" width="100%" alt="TARS. Your docs, out loud. A clay robot with Gemini, Supabase and ElevenLabs orbiting it.">
 
-# TARS — Multi-Project AI Chatbot API Studio
+<h3>An open-source voice agent that answers from your own documents.</h3>
 
-**High-speed, zero-hallucination AI Chatbot API platform grounded strictly in your uploaded SOPs, BRDs, PRDs, and technical guides.**
+<a href="LICENSE"><img alt="license MIT" src="https://img.shields.io/badge/license-MIT-2FB065?style=flat-square"></a>
+<img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-512BD4?style=flat-square&logo=dotnet&logoColor=white">
+<img alt="Angular 22" src="https://img.shields.io/badge/Angular-22-DD0031?style=flat-square&logo=angular&logoColor=white">
+<img alt="Supabase pgvector" src="https://img.shields.io/badge/Supabase-pgvector-0F6A35?style=flat-square&logo=supabase&logoColor=white">
+<img alt="Google Gemini" src="https://img.shields.io/badge/Google-Gemini-3B6FF0?style=flat-square&logo=googlegemini&logoColor=white">
+<img alt="ElevenLabs voice" src="https://img.shields.io/badge/ElevenLabs-voice-1B2030?style=flat-square&logo=elevenlabs&logoColor=white">
+
+[See it answer](#see-it-answer) · [How it works](#how-it-works) · [Quickstart](#quickstart) · [Use the endpoint](#use-the-endpoint) · [Security](#security)
 
 </div>
 
-TARS transforms uploaded project documentation (`.pdf`, `.docx`, `.md`, `.txt`) into dedicated, authenticated **REST & SSE streaming Chatbot APIs** (`/api/v1/projects/{projectCode}/chat`). It extracts section-aware text chunks, tables, OCR'd scanned pages, and embedded diagrams/screenshots (`module_doc_images`), stores original documents and visuals in private **Supabase Storage** buckets (`tars-files`, `tars-images`), indexes hybrid semantic + lexical vectors in **Supabase `pgvector`** (`gemini_vec` 768-d + `mock_vec` 256-d HNSW cosine indexes, with automatic in-memory lexical fallback), enforces strict vector score gating (`StrictnessThreshold`), tracks real-time per-model token & remaining-quota telemetry, and persists every conversation in **Chat History**.
+You have guides, SOPs and manuals that nobody reads. TARS turns them into an assistant you can put inside your own app. People ask a question, and it writes the answer, shows the matching screenshots and reads the steps aloud.
 
-```text
-backend/
-  Tars.Domain/           Zero-dependency entities, catalogs, enums, domain exceptions, math/text helpers
-  Tars.Application/      DTOs, repository/service interfaces, RAG & document services, options, DI
-  Tars.Infrastructure/   Npgsql + Dapper repos, .env loader, DPAPI security, Gemini/Supabase pgvector/Storage clients, BRD parsers
-  Tars.Api/              ASP.NET Core Web API (.NET 10) composition root, thin controllers & exception middleware
-  Tars.Api.Tests/        xUnit deterministic test suite (RAG gating, visual extraction, Clean Architecture, .env, Supabase)
-frontend/tars-ui/        Angular 22 Clean Architecture SPA ("Nebula Glass" Dark + Light theme) with 4-file components & Vitest specs
-database/
-  supabase/001_schema.sql  Idempotent PostgreSQL 17 + pgvector + RLS + Storage bucket DDL (10 tables, zero seed data)
+You run it yourself, with your own Gemini, Supabase and ElevenLabs keys.
+
+## See it answer
+
+<img src="docs/readme/demo.svg" width="100%" alt="Illustration: a question is asked, the answer appears word by word with three steps, a screenshot follows, and a voice reads each step while the matching part of the screenshot is highlighted.">
+
+<sub>Illustration with sample content. How your app displays the answer is up to you.</sub>
+
+| Feature | What it means |
+|---|---|
+| 📚 **Answers only from your documents** | If they don't cover the question, TARS says so instead of guessing. Every answer lists its sources. |
+| 🖼️ **Shows the screen** | Screenshots and diagrams inside your files come back next to the steps they belong to. |
+| 🔊 **Explains out loud** | The voice comes with the start and end time of each step, so your app can follow along. |
+| ⚡ **Streams as it writes** | Text appears while Gemini is still writing. The voice follows once the text is complete. |
+| 🧩 **One endpoint per project** | Each project has its own documents, API key and address. |
+| 🔎 **Reads scanned pages** | PDF, Word, Markdown and text files, with text recognition for scanned PDF pages. |
+
+## How it works
+
+<img src="docs/readme/pipeline.svg" width="100%" alt="Documents go into Supabase, Gemini answers from them, ElevenLabs reads the answer aloud, and your app gets it all from one endpoint.">
+
+1. **Upload.** TARS splits your documents into sections, pulls out the pictures and stores everything in your Supabase project.
+2. **Ask.** It finds the sections closest to the question. If none is close enough, it declines to answer.
+3. **Answer.** Gemini writes the answer from those sections only.
+4. **Speak.** ElevenLabs turns the answer into audio, if you asked for voice.
+
+## Quickstart
+
+**You need** [.NET SDK 10](https://dotnet.microsoft.com/download), [Node.js 20.19+](https://nodejs.org), and accounts at [Supabase](https://supabase.com), [Google AI Studio](https://aistudio.google.com/apikey) and [ElevenLabs](https://elevenlabs.io).
+
+**1. Get the code and start the API**
+
+```shell
+git clone https://github.com/shankha1997/TARS.git
+cd TARS
+dotnet run --project backend/Tars.Api
 ```
 
-## Prerequisites
-| Tool | Version / Details |
+**2. Start the studio in a second terminal**
+
+```shell
+cd TARS/frontend/tars-ui
+npm install
+npm start
+```
+
+**3. Open http://localhost:4200 and paste your keys**
+
+<img src="docs/readme/setup.svg" width="100%" alt="Three keys, Supabase, Gemini and ElevenLabs, are checked one after the other. Then the endpoint is ready.">
+
+| Service | What to paste |
 |---|---|
-| Supabase | PostgreSQL 17 with `extensions.vector` (`pgvector`), Session Pooler connection string, and private Storage buckets (`tars-files`, `tars-images`) |
-| .NET SDK | 10.0 (`Npgsql` 9.0.5 + `Dapper`) |
-| Node.js / npm | Node 20.19+ / npm 10+ |
-| Gemini API key | Configured via `.env` (`GEMINI_API_KEY`), ASP.NET Core User Secrets, or the **AI Settings & Usage** UI (DPAPI-encrypted at rest) |
+| **Supabase** | Project URL, secret key (`sb_secret_…` or `service_role`) and the Session pooler connection string. TARS needs the connection string to create its tables. |
+| **Gemini** | API key |
+| **ElevenLabs** | API key with **Text to Speech** access |
 
-## 1. Database & Storage Setup
-Run `database/supabase/001_schema.sql` in the Supabase SQL Editor (or via Supabase MCP `apply_migration`). It is 100% idempotent with zero seed data, enables `extensions.vector`, creates all 10 `public.*` tables with RLS enabled, and provisions private `tars-files` and `tars-images` Storage buckets.
+**4. Create your agent.** Add a project under **Projects & API**, upload files in **Knowledge Base**, try it in **Chat Playground**, then copy the ready-made code from **API & Key**.
 
-## 2. Secrets & `.env` Configuration
-Plaintext API keys, connection strings, and secrets never live in `backend/Tars.Api/appsettings.json`. Copy `.env.example` to `.env` at the repository root and fill in your environment values:
+## Use the endpoint
+
+```bash
+curl -N -X POST "http://localhost:5055/api/v1/projects/your-project/chat/stream" \
+  -H "Content-Type: application/json" \
+  -H "X-Project-Api-Key: <YOUR_PROJECT_API_KEY>" \
+  -d '{"question":"How do I approve a leave request?","voice":true}'
+```
+
+The reply is a stream of server-sent events:
+
+<img src="docs/readme/stream.svg" width="100%" alt="Event order: status, delta, step, images, sources, done, audio.">
+
+| Event | What it carries |
+|---|---|
+| `status` | What TARS is doing now |
+| `delta` | The next piece of text |
+| `step` | One finished step |
+| `images` | Matching screenshots, as signed links |
+| `sources` | The document sections used |
+| `done` | The complete answer |
+| `audio` | The spoken answer: MP3 as base64, with step times. Only with `"voice": true` |
+
+Also handle `reset` (discard the text so far), `error` and `audio_error`. The full contract is in [docs/sdd/API.md](docs/sdd/API.md).
+
+<details>
+<summary><b>JavaScript: show the text and play the voice</b></summary>
+
+```js
+async function ask(question, onText) {
+  const res = await fetch("http://localhost:5055/api/v1/projects/your-project/chat/stream", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Project-Api-Key": "<YOUR_PROJECT_API_KEY>"
+    },
+    body: JSON.stringify({ question, voice: true })
+  });
+  if (!res.ok) throw new Error((await res.json()).error);
+
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "", answer = null;
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) return answer;
+    buffer += value;
+    const blocks = buffer.split("\n\n");
+    buffer = blocks.pop();
+    for (const block of blocks) {
+      const type = block.match(/^event: ?(.*)$/m)?.[1];
+      const json = block.match(/^data: ?(.*)$/m)?.[1];
+      if (!json) continue;
+      const data = JSON.parse(json);
+      if (type === "delta") onText(data.text);
+      if (type === "done") answer = data; // answer, steps, images, sources
+      if (type === "audio")
+        new Audio(`data:${data.contentType};base64,${data.audioBase64}`).play();
+      if (type === "error") throw new Error(data.error);
+    }
+  }
+}
+
+// Call it from a click, so the browser allows sound.
+ask("Walk me through the steps", text => console.log(text));
+```
+
+</details>
+
+**Calling it from a website?** Allow the site's address with `App__AllowedCorsOrigins__0=https://your-app.example`. Visitors can see any key used in browser code, so call TARS from your server if that matters.
+
+## Security
+
+- **Your Gemini, Supabase and ElevenLabs keys stay on your machine.** They are encrypted there and never sent back to the browser.
+- **Only the endpoint is public.** The studio has no login, so its API answers only to the computer running it. Signed file links also work from elsewhere. Set `App__AllowRemoteStudio=true` only behind your own login.
+- **Keep `backend/Tars.Api/keys/` when you move TARS.** Without that folder, saved keys can't be read. Never commit it.
+
+## More
+
+<details>
+<summary><b>The studio, page by page</b></summary>
+
+| Page | What you do there |
+|---|---|
+| **Setup** | Paste, check and replace your three keys |
+| **Command Center** | See connection health, remaining Gemini quota and totals |
+| **Analytics** | Follow usage, answer quality and failures |
+| **Projects & API** | Create projects, manage keys, copy code |
+| **Knowledge Base** | Upload up to 50 files at once (30 MB each) and inspect what was read |
+| **Chat Playground** | Try questions with voice and screenshots |
+| **Chat History** | Replay past conversations, including those from your app |
+| **AI Settings & Usage** | Choose models, set limits, test connections |
+
+</details>
+
+<details>
+<summary><b>Configure with a file instead of the Setup page</b></summary>
+
+Run `database/supabase/001_schema.sql` in the Supabase SQL Editor (safe to run again) and copy the environment template:
 
 ```powershell
 Copy-Item .env.example .env
@@ -48,26 +186,41 @@ Supported `.env` variables (loaded early by `DotEnvLoader` in `backend/Tars.Api/
 - `SUPABASE_FILES_BUCKET` / `SUPABASE_IMAGES_BUCKET` → `tars-files` / `tars-images`
 - `GEMINI_API_KEY` → `Gemini:ApiKey`
 - `APP_HMAC_SECRET` → `App:HmacSecret`
+- `ELEVENLABS_API_KEY` → voice (optional `ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL_ID`)
 
-You can also configure Gemini API keys directly in the Admin UI (**Connect Gemini Key** / **AI Settings & Usage**), which stores them encrypted via ASP.NET Core Data Protection (`SetApplicationName("SupportAgent")`, DPAPI on Windows), or via `dotnet user-secrets`.
+A key saved in Setup wins over the one in `.env`.
 
-## 3. Run Locally
-```powershell
-dotnet run --project backend\Tars.Api          # http://localhost:5055 · Swagger /swagger
-cd frontend\tars-ui; npm install; npm start   # http://localhost:4200
+</details>
+
+<details>
+<summary><b>Repository layout</b></summary>
+
+```text
+backend/
+  Tars.Domain/           Zero-dependency entities, catalogs, enums, domain exceptions, math/text helpers
+  Tars.Application/      DTOs, repository/service interfaces, RAG & document services, options, DI
+  Tars.Infrastructure/   Npgsql + Dapper repos, .env loader, DPAPI security, Gemini/Supabase pgvector/Storage clients, BRD parsers
+  Tars.Api/              ASP.NET Core Web API (.NET 10) composition root, thin controllers & exception middleware
+  Tars.Api.Tests/        xUnit deterministic test suite (RAG gating, visual extraction, Clean Architecture, .env, Supabase)
+frontend/tars-ui/        Angular 22 Clean Architecture SPA ("Clay Lab" dark and light themes) with 4-file components & Vitest specs
+database/
+  supabase/001_schema.sql  Idempotent PostgreSQL 17 + pgvector + RLS + Storage bucket DDL (10 tables, zero seed data)
 ```
 
-## 4. Studio Navigation
-1. **Command Center (`/dashboard`)** — Live Gemini & Supabase `pgvector` health, active model remaining quota gauge, KPI overview, and project quick-launch cards.
-2. **Projects & APIs (`/projects`)** — Project CRUD, strictness threshold slider, visual attachment settings, API key reveal/rotation (`tars_pk_...`), and copyable cURL / JS Fetch / Angular / C# snippets.
-3. **Knowledge Base (`/knowledge`)** — Direct project-level drag-and-drop multi-document batch upload (up to 50 `.pdf`, `.docx`, `.md`, `.txt` files altogether, max 30 MB/file), `pgvector` sync, per-document/project re-indexing, upload audit log, and Chunk & Visual Inspector with lightbox zoom.
-4. **Chat Playground (`/playground`)** — Real-time SSE streaming Q&A, optional document scoping, Analysis Mode & Model switcher, inline SOP/BRD visual examples, citations, and deterministic out-of-scope refusals.
-5. **Chat History (`/history`)** — Searchable session replay across Playground and External API calls with re-signed visual links, rename/delete, and one-click **Continue in Playground**.
-6. **AI Settings & Usage (`/settings`)** — Encrypted Gemini key validation + live model discovery, global model/mode profiles, Free/Paid/Custom RPM/RPD/TPM limits, 7-day SVG telemetry chart, and Supabase `pgvector` verification & sync.
+</details>
 
-## 5. Build & Test Verification
-```powershell
-dotnet build backend\Tars.sln
-dotnet test backend\Tars.Api.Tests --no-build
-cd frontend\tars-ui; npm run build; npm test
+<details>
+<summary><b>Build and test</b></summary>
+
+```shell
+dotnet test backend/Tars.Api.Tests
+cd frontend/tars-ui
+npm run build
+npm test
 ```
+
+</details>
+
+## License
+
+[MIT](LICENSE). Use it, change it and ship it, commercially too.

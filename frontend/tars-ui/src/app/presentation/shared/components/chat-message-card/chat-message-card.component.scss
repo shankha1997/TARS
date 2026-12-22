@@ -277,3 +277,11 @@
   display: block;
   margin-bottom: 10px;
 }
+
+.voice-pending { display: inline-flex; align-items: center; gap: 8px; margin: 4.8px 0 8px; padding: 6.4px 11.2px; border-radius: var(--r-full); background: var(--canvas); box-shadow: var(--clay-in); }
+.voice-bars { display: inline-flex; align-items: center; gap: 2.4px; height: 14.4px; }
+.voice-bars i { width: 3.2px; height: 100%; border-radius: var(--r-full); background: var(--blue-mid); animation: voice-bar .7s ease-in-out infinite alternate; }
+.voice-bars i:nth-child(2) { background: var(--red-mid); animation-delay: -.2s; }
+.voice-bars i:nth-child(3) { background: var(--yellow-mid); animation-delay: -.45s; }
+.voice-bars i:nth-child(4) { background: var(--green-mid); animation-delay: -.6s; }
+@keyframes voice-bar { from { transform: scaleY(.3); } }

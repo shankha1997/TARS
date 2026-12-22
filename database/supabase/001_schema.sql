@@ -234,8 +234,27 @@ ALTER TABLE public.chat_sessions         ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.chat_messages         ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.api_usage_logs        ENABLE ROW LEVEL SECURITY;
 
-REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated;
-REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated;
+-- Only TARS objects: a project shared with another app must keep that app's grants.
+DO $$
+DECLARE
+    t text;
+    s text;
+BEGIN
+    FOREACH t IN ARRAY ARRAY[
+        'ai_provider_settings', 'projects', 'project_modules', 'module_doc_chunks', 'module_doc_images',
+        'module_document_files', 'brd_uploads', 'chat_sessions', 'chat_messages', 'api_usage_logs']
+    LOOP
+        EXECUTE format('REVOKE ALL ON TABLE public.%I FROM anon, authenticated', t);
+        FOR s IN
+            SELECT d.objid::regclass::text
+            FROM pg_depend d
+            JOIN pg_class c ON c.oid = d.objid AND c.relkind = 'S'
+            WHERE d.refobjid = format('public.%I', t)::regclass
+        LOOP
+            EXECUTE format('REVOKE ALL ON SEQUENCE %s FROM anon, authenticated', s);
+        END LOOP;
+    END LOOP;
+END $$;
 
 -- 5. Private Supabase Storage Buckets
 INSERT INTO storage.buckets (id, name, public, file_size_limit)

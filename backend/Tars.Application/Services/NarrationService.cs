@@ -27,6 +27,8 @@ public sealed class NarrationService(
     // shortcut: in-memory cache, lost on restart and per API instance; persist MP3s to Storage if credits matter.
     private readonly ConcurrentDictionary<long, NarrationDto> _cache = new();
 
+    public void ClearCache() => _cache.Clear();
+
     public async Task<bool> IsEnabledAsync(CancellationToken ct = default) => (await voice.GetRuntimeAsync(ct)).HasApiKey;
 
     public async Task<NarrationDto> NarrateAsync(Guid sessionId, long messageId, CancellationToken ct = default)

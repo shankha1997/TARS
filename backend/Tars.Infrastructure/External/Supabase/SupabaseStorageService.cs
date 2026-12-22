@@ -153,11 +153,11 @@ public sealed class SupabaseStorageService(
         var url = _o.ResolvedUrl;
         var key = _o.ResolvedServiceKey;
         if (string.IsNullOrWhiteSpace(url) || string.IsNullOrWhiteSpace(key))
-            throw new InvalidOperationException("Supabase Storage is not configured (set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env).");
+            throw new InvalidOperationException("Supabase Storage is not configured (connect it in Setup, or set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env).");
         return (url, key);
     }
 
-    private static void ApplyAuthHeaders(HttpRequestMessage req, string key)
+    internal static void ApplyAuthHeaders(HttpRequestMessage req, string key)
     {
         req.Headers.Add("apikey", key);
         // Legacy JWT service_role keys require Authorization: Bearer <jwt>; sb_secret_ keys are translated by the Supabase gateway via apikey.

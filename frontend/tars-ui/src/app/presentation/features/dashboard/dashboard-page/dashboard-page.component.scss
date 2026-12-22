@@ -6,7 +6,6 @@
 
 .strip-cell {
   position: relative;
-  background: radial-gradient(176px 96px at 0% 0%, var(--tone-soft), transparent 75%);
   padding: 12.8px 14.4px;
   border-right: 1px solid var(--border);
   min-width: 0;
@@ -108,18 +107,9 @@
   }
 }
 
-.strip-cell::before,
-.proj-card::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 2.4px;
-  background: var(--tone);
-}
-
 .proj-initial {
-  width: 30.4px;
-  height: 30.4px;
+  width: 32px;
+  height: 32px;
   font: 800 12.8px var(--font-display);
   text-transform: uppercase;
 }
@@ -144,9 +134,16 @@
 
 .bento > .page-intro {
   grid-column: span 7;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+}
+
+.intro-atom {
+  float: right;
+  margin: -3.2px -8px -9.6px 8px;
+  font-size: 12.8px;
+}
+
+.intro-actions {
+  margin-top: 14.4px;
 }
 
 .bento > .status-strip {
@@ -175,6 +172,11 @@
 }
 
 @media (max-width: 480px) {
+  .intro-atom {
+    float: none;
+    margin: 0 auto 4.8px;
+  }
+
   .bento > .status-strip {
     grid-template-columns: 1fr;
   }

@@ -125,6 +125,14 @@ public sealed partial class ProjectSearchMetaCache(IModuleRepository modules) : 
         }
     }
 
+    public void Clear()
+    {
+        // Through InvalidateProject, so a load already running does not store rows of the old database.
+        foreach (var id in _projectVersions.Keys) InvalidateProject(id);
+        foreach (var id in _moduleVersions.Keys) InvalidateModule(id);
+        _moduleToProject.Clear();
+    }
+
     private static readonly HashSet<string> TitleStopWords =
     [
         "what", "which", "who", "whom", "why", "when", "where", "how", "can", "could", "should", "would", "will", "does", "did", "the",

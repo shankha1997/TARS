@@ -42,9 +42,9 @@ builder.Services.AddSwaggerGen(o =>
 {
     o.SwaggerDoc("v1", new OpenApiInfo
     {
-        Title = "TARS Chatbot API Studio",
+        Title = "TARS Voice Agent API",
         Version = "v1",
-        Description = "Zero-hallucination Multi-Project AI Chatbot API Studio backed by Supabase PostgreSQL, pgvector retrieval, Supabase Storage, usage telemetry, and chat history."
+        Description = "One streaming endpoint that answers from your own documents and can explain the answer out loud."
     });
 
     var xmlPath = Path.Combine(AppContext.BaseDirectory, $"{Assembly.GetExecutingAssembly().GetName().Name}.xml");
@@ -56,7 +56,7 @@ builder.Services.AddSwaggerGen(o =>
         Type = SecuritySchemeType.ApiKey,
         In = ParameterLocation.Header,
         Name = "X-Project-Api-Key",
-        Description = "Project API key (tars_pk_...) required for /api/v1/projects/{projectCode}/chat endpoints."
+        Description = "Project API key (tars_pk_...) required for /api/v1/projects/{projectCode}/chat/stream."
     });
 
     o.AddSecurityRequirement(document => new OpenApiSecurityRequirement
@@ -88,6 +88,7 @@ var app = builder.Build();
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseCors();
+app.UseMiddleware<StudioAccessMiddleware>();
 app.UseRateLimiter();
 app.UseSwagger();
 app.UseSwaggerUI(o =>

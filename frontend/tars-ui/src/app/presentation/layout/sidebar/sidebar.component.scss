@@ -1,4 +1,4 @@
-/* Glass icon rail. Collapsed to --rail-w; the shell widens it on hover/focus,
+/* Clay icon rail. Collapsed to --rail-w; the shell widens it on hover/focus,
    and :host(:hover)/:host(:has(:focus-visible)) reveal labels. Always open on mobile. */
 :host {
   display: flex;
@@ -7,9 +7,6 @@
   padding: 11.2px 9.6px 9.6px;
   color: var(--ink);
   background: var(--sidebar-bg);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--border);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-card);
   overflow-x: hidden;
@@ -70,9 +67,8 @@
   object-fit: contain;
   padding: 4px;
   border-radius: 11.2px;
-  background: var(--accent-gradient-soft);
-  border: 1px solid var(--accent-border);
-  box-shadow: 0 0 19.2px var(--accent-glow);
+  background: var(--logo-tile);
+  box-shadow: var(--clay-sm);
 }
 
 .brand-text {
@@ -103,13 +99,14 @@
   padding: 9.6px 8px 4.8px;
 }
 
-.nav-item:nth-of-type(1) { --tone: var(--blue); --tone-soft: var(--blue-soft); }
-.nav-item:nth-of-type(2) { --tone: var(--violet); --tone-soft: var(--violet-soft); }
-.nav-item:nth-of-type(3) { --tone: var(--pink); --tone-soft: var(--pink-soft); }
-.nav-item:nth-of-type(4) { --tone: var(--teal); --tone-soft: var(--teal-soft); }
-.nav-item:nth-of-type(5) { --tone: var(--amber); --tone-soft: var(--amber-soft); }
-.nav-item:nth-of-type(6) { --tone: var(--green); --tone-soft: var(--green-soft); }
-.nav-item:nth-of-type(7) { --tone: var(--violet); --tone-soft: var(--violet-soft); }
+.nav-item:nth-of-type(1) { --tone: var(--blue); --tone-soft: var(--blue-soft); --tone-face: var(--face-blue); --tone-ink: var(--ink-on-face); }
+.nav-item:nth-of-type(2) { --tone: var(--red); --tone-soft: var(--red-soft); --tone-face: var(--face-red); --tone-ink: var(--ink-on-face); }
+.nav-item:nth-of-type(3) { --tone: var(--amber); --tone-soft: var(--amber-soft); --tone-face: var(--face-yellow); --tone-ink: var(--ink-on-yellow); }
+.nav-item:nth-of-type(4) { --tone: var(--green); --tone-soft: var(--green-soft); --tone-face: var(--face-green); --tone-ink: var(--ink-on-face); }
+.nav-item:nth-of-type(5) { --tone: var(--violet); --tone-soft: var(--violet-soft); --tone-face: var(--face-violet); --tone-ink: var(--ink-on-face); }
+.nav-item:nth-of-type(6) { --tone: var(--teal); --tone-soft: var(--teal-soft); --tone-face: var(--face-teal); --tone-ink: var(--ink-on-face); }
+.nav-item:nth-of-type(7) { --tone: var(--blue); --tone-soft: var(--blue-soft); --tone-face: var(--face-blue); --tone-ink: var(--ink-on-face); }
+.nav-item:nth-of-type(8) { --tone: var(--red); --tone-soft: var(--red-soft); --tone-face: var(--face-red); --tone-ink: var(--ink-on-face); }
 
 .nav-item {
   position: relative;
@@ -135,7 +132,8 @@
   display: grid;
   place-items: center;
   color: var(--tone);
-  background: var(--tone-soft);
+  background: var(--surface-raised);
+  box-shadow: var(--clay-sm);
   transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
 }
 
@@ -153,14 +151,14 @@
 .nav-item.active {
   color: var(--ink);
   font-weight: 600;
-  background: var(--accent-gradient-soft);
-  border-color: var(--accent-border);
+  background: var(--canvas);
+  box-shadow: var(--clay-in);
 }
 
 .nav-item.active app-icon {
-  background: var(--accent-gradient);
-  color: var(--on-accent);
-  box-shadow: 0 0 14.4px var(--accent-glow);
+  background: var(--tone-face);
+  color: var(--tone-ink);
+  box-shadow: var(--clay-color);
 }
 
 /* Count: a corner badge on the icon while collapsed, right-aligned when open */
@@ -192,11 +190,11 @@
 }
 
 .setup {
-  border: 1px solid var(--accent-border);
   border-radius: var(--r-md);
+  box-shadow: var(--clay-in);
   padding: 9.6px;
   margin: 6.4px 0;
-  background: var(--accent-gradient-soft);
+  background: var(--canvas);
 }
 
 .setup-title {
@@ -273,13 +271,13 @@
   margin-top: 6.4px;
   border-radius: 50%;
   background: var(--success-dot);
-  box-shadow: 0 0 0 3.2px var(--success-bg), 0 0 11.2px var(--success-dot);
+  box-shadow: 0 0 0 3.2px var(--success-bg);
   flex: none;
 }
 
 .rail-status.off {
   background: var(--danger-dot);
-  box-shadow: 0 0 0 3.2px var(--danger-bg), 0 0 11.2px var(--danger-dot);
+  box-shadow: 0 0 0 3.2px var(--danger-bg);
 }
 
 :host(:hover) .rail-status,
@@ -290,7 +288,6 @@
 @media (max-width: 819.2px) {
   :host {
     border-radius: 0 var(--r-lg) var(--r-lg) 0;
-    border-left: 0;
   }
 
   .brand-text,

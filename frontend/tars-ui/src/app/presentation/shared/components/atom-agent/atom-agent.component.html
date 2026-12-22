@@ -1,0 +1,17 @@
+<div class="scene">
+  <div class="nucleus" [class.talking]="talking()">
+    <div class="visor">
+      <i class="eye"></i>
+      <i class="eye"></i>
+      <i class="mouth"></i>
+    </div>
+  </div>
+  @for (e of electrons; track e.icon) {
+    <div class="ring" [class]="e.tone">
+      <div class="spin">
+        <div class="electron"><app-icon [name]="e.icon" [size]="13" /></div>
+      </div>
+    </div>
+  }
+</div>
+<div class="shadow"></div>

@@ -45,6 +45,7 @@ public static class DependencyInjection
         services.AddSingleton<IVectorSyncService, PgVectorSyncService>();
 
         // Repositories (Supabase PostgreSQL via Npgsql + Dapper)
+        services.AddSingleton(sp => ActivatorUtilities.CreateInstance<SupabaseConnectionStore>(sp, Path.Combine(env.ContentRootPath, "keys", "supabase.connection")));
         services.AddSingleton<IDbConnectionFactory, DbConnectionFactory>();
         services.AddSingleton<IAiSettingsRepository, AiSettingsRepository>();
         services.AddSingleton<IProjectRepository, ProjectRepository>();
@@ -62,6 +63,7 @@ public static class DependencyInjection
         services.AddSingleton<IProjectKeyService, ProjectKeyService>();
         services.AddSingleton<IAiSettingsService, AiSettingsService>();
         services.AddSingleton<IVoiceSettingsService, VoiceSettingsService>();
+        services.AddSingleton<ISupabaseSettingsService, SupabaseSettingsService>();
 
         // External Clients & Document Processing
         services.AddSingleton<IGeminiClientService, GeminiClientService>();

@@ -1,7 +1,12 @@
 <div class="page bento">
   <div class="page-intro">
-    <h1>Command <span class="gradient-text">Center</span></h1>
-    <p>Monitor live Gemini connectivity, remaining model quota, vector search readiness, and jump straight into any chatbot project.</p>
+    <app-atom-agent class="intro-atom" />
+    <h1>Your docs, <span class="gradient-text">out loud</span></h1>
+    <p>One streaming endpoint per project. It answers from your documents, shows the screenshots and reads the steps aloud.</p>
+    <div class="row wrap intro-actions">
+      <a class="btn btn-primary" routerLink="/playground"><app-icon name="messageSquare" [size]="14" /> Try it</a>
+      <a class="btn btn-secondary" routerLink="/projects"><app-icon name="code" [size]="14" /> Get the endpoint</a>
+    </div>
   </div>
 
   @if (loading()) {
@@ -92,7 +97,7 @@
       <div class="row between launch-head">
         <div>
           <h2 class="section-heading">Project Quick Launch</h2>
-          <p class="xs muted">Jump directly to live grounded chat testing, document indexing, or copy the REST endpoint.</p>
+          <p class="xs muted">Jump directly to live grounded chat testing, document indexing, or copy the streaming endpoint.</p>
         </div>
         <a class="btn btn-secondary btn-sm" routerLink="/projects"><app-icon name="layers" [size]="14" /> Manage Projects</a>
       </div>
@@ -102,7 +107,7 @@
           <app-empty-state
             [useBrandLogo]="true"
             title="No chatbot projects yet"
-            description="Create your first project to generate a dedicated /api/v1/projects/{slug}/chat endpoint and project API key."
+            description="Create your first project to get its streaming endpoint and API key."
           >
             <a class="btn btn-primary" routerLink="/projects" [queryParams]="{ new: 1 }">
               <app-icon name="plus" /> Create Project
@@ -139,7 +144,7 @@
                 </div>
               </div>
               <div class="card-footer proj-actions">
-                <a class="btn btn-primary btn-sm" [routerLink]="['/playground', p.projectCode]">
+                <a class="btn btn-tonal btn-sm" [routerLink]="['/playground', p.projectCode]">
                   <app-icon name="messageSquare" [size]="13" /> Test Chat
                 </a>
                 <a class="btn btn-secondary btn-sm" routerLink="/knowledge" [queryParams]="{ project: p.projectId }">

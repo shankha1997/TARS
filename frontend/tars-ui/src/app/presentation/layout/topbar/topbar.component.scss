@@ -1,4 +1,4 @@
-/* Floating glass command bar */
+/* Clay command bar */
 :host {
   flex: none;
   height: var(--topbar-h);
@@ -6,11 +6,8 @@
   align-items: center;
   gap: 8px;
   padding: 0 9.6px 0 16px;
-  margin-bottom: 3.2px;
-  background: var(--glass);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--border);
+  margin-bottom: 8px;
+  background: var(--clay-face);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-card);
   position: relative;
@@ -19,8 +16,11 @@
 
 .topbar-logo {
   display: none;
-  width: 19.2px;
-  height: 19.2px;
+  width: 22.4px;
+  height: 22.4px;
+  padding: 2.4px;
+  border-radius: var(--r-xs);
+  background: var(--logo-tile);
   flex: none;
   object-fit: contain;
 }
@@ -50,9 +50,10 @@ h1 {
   width: min(272px, 32vw);
   height: 30.4px;
   padding: 0 6.4px 0 11.2px;
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   border-radius: var(--r-full);
-  background: var(--subtle);
+  background: var(--canvas);
+  box-shadow: var(--clay-in);
   color: var(--ink-3);
   font: 500 10.4px var(--font);
   cursor: pointer;
@@ -61,8 +62,6 @@ h1 {
 
 .search-pill:hover {
   border-color: var(--accent-border);
-  background: var(--accent-softer);
-  box-shadow: 0 0 16px var(--accent-softer);
 }
 
 .search-pill:focus-visible {
@@ -89,9 +88,9 @@ h1 {
   gap: 6.4px;
   padding: 0 11.2px;
   height: 27.2px;
-  border: 1px solid var(--border);
   border-radius: var(--r-full);
-  background: var(--subtle);
+  background: var(--canvas);
+  box-shadow: var(--clay-in);
   white-space: nowrap;
 }
 
@@ -100,7 +99,7 @@ h1 {
   height: 6.4px;
   border-radius: 50%;
   background: var(--success-dot);
-  box-shadow: 0 0 0 2.4px var(--success-bg), 0 0 8px var(--success-dot);
+  box-shadow: 0 0 0 2.4px var(--success-bg);
   flex: none;
 }
 
@@ -110,7 +109,7 @@ h1 {
 
 .dot.off {
   background: var(--danger-dot);
-  box-shadow: 0 0 0 2.4px var(--danger-bg), 0 0 8px var(--danger-dot);
+  box-shadow: 0 0 0 2.4px var(--danger-bg);
 }
 
 .menu {

@@ -7,6 +7,7 @@ import { SetupStatusService } from '../../../../core/services/setup-status.servi
 import { ToastService } from '../../../../core/services/toast.service';
 import { ChatImage, ChatSessionDetail, ChatSessionSummary, Project } from '../../../../domain/models';
 import { ApiService } from '../../../../infrastructure/api/api.service';
+import { ClayArtComponent } from '../../../shared/components/clay-art/clay-art.component';
 import { ChatMessageCardComponent } from '../../../shared/components/chat-message-card/chat-message-card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
@@ -17,7 +18,7 @@ import { FullDatePipe, TimeAgoPipe } from '../../../shared/pipes/time-ago.pipe';
 @Component({
   selector: 'app-history-page',
   imports: [
-    FormsModule,
+    ClayArtComponent, FormsModule,
     RouterLink,
     ChatMessageCardComponent,
     EmptyStateComponent,

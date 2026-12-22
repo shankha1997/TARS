@@ -9,4 +9,5 @@ public interface IProjectSearchMetaCache
     Task<ModuleSearchVocab> GetModuleVocabularyAsync(int moduleId, CancellationToken ct = default);
     void InvalidateProject(int projectId);
     void InvalidateModule(int moduleId, int? projectId = null);
+    void Clear();
 }

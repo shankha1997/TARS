@@ -13,6 +13,8 @@ export interface ChatRequest {
   modelOverride?: string | null;
   analysisMode?: string | null;
   includeImages?: boolean;
+  /** Also speak a grounded answer: an "audio" event follows "done". */
+  voice?: boolean;
   history?: ChatTurnInput[];
 }
 

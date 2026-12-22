@@ -17,6 +17,9 @@
           (error)="markBroken(img.imageId)"
         />
       }
+      @if (frameImages().length === 0) {
+        <app-atom-agent class="speaker" [talking]="playing()" />
+      }
       @if (currentSegment(); as seg) {
         <div class="caption">
           <span class="caption-tag mono">{{ segmentLabel(seg) }}</span>

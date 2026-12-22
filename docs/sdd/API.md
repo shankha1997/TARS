@@ -2,16 +2,20 @@
 
 Base URL (dev): `http://localhost:5055` · Swagger: `/swagger` · JSON (`camelCase`) · Errors: `{ "error": "..." }`.
 
-## Public Project Chatbot Endpoints (`/api/v1`)
-Authentication on `/chat` and `/chat/stream`: `X-Project-Api-Key: tars_pk_...` (or `Authorization: Bearer tars_pk_...`, or internal Playground header `X-Tars-Playground: 1`). Missing or invalid keys return `401 Unauthorized`.
+## Public endpoint (the only one other apps call)
+Authentication: `X-Project-Api-Key: tars_pk_...` or `Authorization: Bearer tars_pk_...`. Missing or invalid keys return `401`. The internal Playground header `X-Tars-Playground: 1` replaces the key only for requests from the machine running TARS.
 
-| Method & Path | Caller | Request | Response | Codes |
-|---|---|---|---|---|
-| `POST /api/v1/projects/{projectCode}/chat` | External App / SDK | `{ question, sessionId?, documentName?, modelOverride? ("auto" = per-question model, spec `specs/auto-model.md`), analysisMode?, includeImages?, history? }` | `{ sessionId, messageId, inScope, reason, answer, steps[], images[], sources[], documents[], modelUsed, analysisMode, usage: { promptTokens, outputTokens, totalTokens }, latencyMs, topScore, intent, candidates }` | 200 · 400 · 401 · 404 · 409 · 429 |
-| `POST /api/v1/projects/{projectCode}/chat/stream` | Playground / Streaming Client | Same as `/chat` | `text/event-stream` events: `status {phase}`, `delta {text}`, `step {index, text}`, `images {images}`, `sources {sources}`, `reset {}`, `done` (`ChatResponse`), `error {error}` | 200 stream · 400 · 401 · 404 · 409 · 429 |
-| `GET /api/v1/projects/{projectCode}/health` | External App / UI | — | `{ projectId, projectCode, projectName, isActive, totalDocuments, totalChunks, totalImages, activeModel, activeAnalysisMode, vectorProvider, vectorEnabled, vectorConnected, vectorPointCount }` | 200 · 404 |
-| `GET /api/v1/doc-images/{token}` | UI / Client | Signed HMAC-SHA256 token (30 min) | Extracted SOP/BRD diagram/screenshot binary (`image/png` \| `image/jpeg`) | 200 · 404 · 410 · 429 |
-| `GET /api/v1/documents/{token}` | UI / Client | Signed HMAC-SHA256 token (15 min) | Original uploaded document binary (`Content-Disposition: inline`) | 200 · 404 · 410 · 429 |
+| Method & Path | Request | Response | Codes |
+|---|---|---|---|
+| `POST /api/v1/projects/{projectCode}/chat/stream` | `{ question, sessionId?, voice? (default false), documentName?, modelOverride? ("auto" = per-question model, spec `specs/auto-model.md`), analysisMode?, includeImages?, history? }` | `text/event-stream` | 200 stream · 400 · 401 · 404 · 409 · 429 |
+
+Events, in order: `status {phase}`, `delta {text}`, `step {index, text}`, `images {images}`, `sources {sources}`, `reset {}` (discard the text so far), `done` (`{ sessionId, messageId, inScope, reason, answer, steps[], images[], sources[], documents[], modelUsed, analysisMode, usage, latencyMs, topScore, intent, candidates }`), or `error {error}`.
+With `voice: true` and `inScope: true`, one more event follows `done`: `audio { messageId, audioBase64 (MP3), contentType, durationSec, segments[{ index, stepNumber (0 = intro), text, startSec, endSec, imageIds[] }] }`, or `audio_error {error}`. Read until the stream closes. Spec: `specs/open-source-voice-agent.md`.
+
+**Links inside an answer** (not endpoints to integrate; signed and short-lived): `GET /api/v1/doc-images/{token}` (30 min) and `GET /api/v1/documents/{token}` (15 min) → file · 404 · 410 · 429.
+
+# Studio routes (used by the TARS UI only)
+Not in Swagger. They answer only requests from the machine running TARS (`403` otherwise) unless `App:AllowRemoteStudio` is true. Without a Supabase connection, routes that need the database return `503`.
 
 ## Dashboard & Telemetry
 | Method & Path | Caller | Request | Response | Codes |
@@ -28,6 +32,10 @@ Authentication on `/chat` and `/chat/stream`: `X-Project-Api-Key: tars_pk_...` (
 | `GET /api/settings/ai` | UI | — | `{ provider, hasApiKey, apiKeyLast4, isValidated, lastValidatedAt, isMock, defaultModel, defaultAnalysisMode, embeddingModel, quotaTier, modelLimits, availableModels[], analysisModes[] }` | 200 |
 | `PUT /api/settings/ai` | UI | `{ apiKey?, clearApiKey?, defaultModel?, defaultAnalysisMode?, embeddingModel?, quotaTier?, modelLimits? }` | Updated `AiSettingsDto` | 200 · 400 |
 | `POST /api/settings/ai/validate` | UI | `{ apiKey? }` | Live check against `GET https://generativelanguage.googleapis.com/v1beta/models` → `{ valid, message, apiKeyLast4, checkedAt, discoveredModels[] }` | 200 |
+| `GET /api/settings/supabase` | UI | — | `{ connected, source: "settings"|"env"|null, projectUrl, host, keyLast4 }` (never the key or password; makes no database call) | 200 |
+| `PUT /api/settings/supabase` | UI | `{ projectUrl, secretKey, connectionString }` | Checks Storage and Postgres, installs the schema in an empty project, then saves → `{ valid, message, schemaInstalled }`; nothing is saved when `valid` is false | 200 · 400 |
+| `POST /api/settings/supabase/validate` | UI | — | Checks the connection in use → same shape | 200 |
+| `DELETE /api/settings/supabase` | UI | — | Forgets the saved connection (falls back to `.env`) → settings | 200 |
 | `GET /api/settings/voice` | UI | — | `{ hasApiKey, apiKeySource: "settings"|"env"|null, apiKeyLast4, isValidated, lastValidatedAt, storedKeyUnreadable, voiceId, modelId }` (ElevenLabs, spec `answer-narration.md` AC-8) | 200 |
 | `PUT /api/settings/voice` | UI | `{ apiKey?, clearApiKey? }` | Updated voice settings | 200 · 400 |
 | `POST /api/settings/voice/validate` | UI | `{ apiKey? }` (blank = test the key in use) | 2-character TTS call → `{ valid, message, apiKeyLast4, checkedAt }` | 200 |
