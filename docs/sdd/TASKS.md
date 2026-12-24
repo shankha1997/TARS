@@ -2,6 +2,11 @@
 
 Tick a box only after the checks named in `.claude/rules/02-guardrails.md` pass. Resume from the first unticked task.
 
+## README graphics match the app icon (2026-12-24)
+- [x] Clean `tars-logo.png` (no Gemini watermark, transparent background, full-size crop)
+- [x] Restyle `docs/readme/*.svg` around the icon; rendered on light and dark
+- [ ] Look at the README on github.com after the push
+
 ## Open-source voice agent (2026-12-22, spec `specs/open-source-voice-agent.md`)
 - [x] One public endpoint `/chat/stream`; `/chat` and `/health` removed; studio routes loopback-only (`StudioAccessMiddleware`)
 - [x] `voice: true` → `audio` / `audio_error` after `done`; Voice toggle in the Playground

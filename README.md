@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/readme/hero.svg" width="100%" alt="TARS. Your docs, out loud. A clay robot with Gemini, Supabase and ElevenLabs orbiting it.">
+<img src="docs/readme/hero.svg" width="100%" alt="TARS. Your docs, out loud. The TARS robot speaks through its glowing visor.">
 
 <h3>An open-source voice agent that answers from your own documents.</h3>
 

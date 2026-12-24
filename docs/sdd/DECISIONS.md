@@ -2,6 +2,7 @@
 
 | Date | Question | Decision | Reason |
 |---|---|---|---|
+| 2026-12-24 | How does the README show the app icon? | Traced as vector inside the SVGs, not an embedded PNG | The PNG is 3.5 MB, GitHub may block images nested in an SVG, and vector parts can be animated |
 | 2026-12-22 | Open source: shared service or self-hosted? | Self-hosted: one install uses one set of keys | No sign-up, no holding of other people's keys; smallest change that lets anyone run it |
 | 2026-12-22 | Is a Supabase API key enough? | No: Setup also asks for the project URL and the Postgres connection string | An API key cannot create tables or run the pgvector SQL |
 | 2026-12-22 | Where is the Supabase connection saved? | Encrypted file `backend/Tars.Api/keys/supabase.connection` (gitignored); wins over `.env` | It cannot live in the database it opens |

@@ -421,7 +421,7 @@ Deterministic unit tests verifying parsing, matching, security signatures, strea
 | `frontend/tars-ui/.vscode/extensions.json` | Recommended IDE extensions | Suggests `angular.ng-template`. |
 | `frontend/tars-ui/.vscode/launch.json` | Chrome attach debug config | Configures `ng serve` (`:4200`) & `ng test` Chrome launch profiles. |
 | `frontend/tars-ui/.vscode/tasks.json` | Background npm watch tasks | Defines background problem matchers for `npm: start` and `npm: test`. |
-| `frontend/tars-ui/public/tars-logo.png` | Master monolith robot PNG | High-resolution `2048×2048` ARGB brand artwork. |
+| `frontend/tars-ui/public/tars-logo.png` | Master monolith robot PNG | High-resolution `1714×1714` RGBA brand artwork, transparent background, cropped to the robot. |
 | `frontend/tars-ui/public/tars-logo-192.png` | Studio UI PNG mark | Tight-centered `192×192` RGBA PNG used in sidebar, onboarding, empty states, welcome screens, and touch icon. |
 | `frontend/tars-ui/public/tars-logo-48.png` | Compact PNG brand mark | `48×48` RGBA PNG used in favicon, compact mobile topbar, and message badges. |
 | `frontend/tars-ui/public/favicon.ico` | Browser favicon | Multi-resolution ICO (`16×16`, `32×32`, `48×48`) generated from the monolith logo. |
@@ -484,7 +484,7 @@ Every component in `src/app/` follows the dedicated folder 4-file convention (`<
 | `docs/add/AI-DRIVEN-DEVELOPMENT.md` | Team AI-DLC playbook | Spec-driven + AI-driven loop and review checklists. |
 | `docs/add/PROMPTS.md` | Reusable engineering prompt library | Templates for starting new features, bugfixes, UI glitch hunts, and SDD reviews. |
 | **Brand Assets (`docs/brand/` — 5 files)** |||
-| `docs/brand/tars-logo.png` | Master monolith robot PNG | High-resolution `2048×2048` ARGB source icon matching `frontend/tars-ui/public/tars-logo.png`. |
+| `docs/brand/tars-logo.png` | Master monolith robot PNG | High-resolution `1714×1714` RGBA source icon (transparent background) matching `frontend/tars-ui/public/tars-logo.png`. |
 | `docs/brand/tars-logo-192.png` | Studio UI PNG mark | `192×192` tight-centered RGBA PNG logo. |
 | `docs/brand/tars-logo-48.png` | Compact PNG brand mark | `48×48` tight-centered RGBA PNG logo. |
 | `docs/brand/favicon.ico` | Multi-res favicon | Multi-resolution `16/32/48` ICO. |

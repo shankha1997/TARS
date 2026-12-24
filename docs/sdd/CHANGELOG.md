@@ -1,5 +1,14 @@
 # CHANGELOG.md
 
+## 2026-12-24: README graphics match the app icon
+
+**Changed**
+- The five SVGs in `docs/readme/` use the app icon's look: slate panels, black outlines, indigo edges, cyan visor glow. The hero and demo show the icon itself, traced as vector, instead of the clay robot.
+- `tars-logo.png` (`docs/brand/` and `frontend/tars-ui/public/`): Gemini watermark and leftover background removed, cropped to the robot at native resolution (2048 px to 1714 px).
+
+**Verified**
+- All five SVGs rendered in headless Chrome on GitHub's light and dark page colours. **Not run:** the README on github.com.
+
 ## 2026-12-22: Open-source voice agent and Clay Lab UI
 
 **Added**
